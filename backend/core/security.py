@@ -6,6 +6,10 @@ from google.auth.transport import requests
 from backend.core.config import settings
 
 
+JWT_ISSUER = "clar"
+JWT_AUDIENCE = "clar-api"
+
+
 # =========================
 # GOOGLE OAUTH VERIFICATION
 # =========================
@@ -21,26 +25,30 @@ def verify_google_token(token: str) -> dict:
         )
 
         return {
+            "sub": idinfo["sub"],
             "user_id": idinfo["sub"],
-            "email": idinfo["email"],
+            "email": idinfo.get("email"),
+            "name": idinfo.get("name"),
         }
     except Exception:
         raise ValueError("Invalid Google token")
 
 
 # =========================
-# JWT CREATION (FIXED)
+# JWT CREATION
 # =========================
 def create_jwt(payload: dict) -> str:
-    expire = datetime.now(tz=timezone.utc) + timedelta(
-        minutes=settings.JWT_EXPIRE_MINUTES
-    )
+    now = datetime.now(tz=timezone.utc)
+    expire = now + timedelta(minutes=settings.JWT_EXPIRE_MINUTES)
 
-    payload = payload.copy()
-    payload["exp"] = int(expire.timestamp())  # ✅ CORRECT
+    token_payload = payload.copy()
+    token_payload.setdefault("iss", JWT_ISSUER)
+    token_payload.setdefault("aud", JWT_AUDIENCE)
+    token_payload["iat"] = int(now.timestamp())
+    token_payload["exp"] = int(expire.timestamp())
 
     return jwt.encode(
-        payload,
+        token_payload,
         settings.JWT_SECRET_KEY,
         algorithm=settings.JWT_ALGORITHM,
     )
@@ -55,7 +63,8 @@ def decode_jwt(token: str) -> dict:
             token,
             settings.JWT_SECRET_KEY,
             algorithms=[settings.JWT_ALGORITHM],
-            options={"verify_aud": False},
+            issuer=JWT_ISSUER,
+            audience=JWT_AUDIENCE,
         )
     except JWTError:
         raise ValueError("Invalid or expired JWT")

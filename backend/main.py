@@ -1,11 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from backend.db.session import engine
 
 from backend.routers.auth import router as auth_router
 from backend.routers.simulate import router as simulate_router
 from backend.routers.sandbox import router as sandbox_router
 from backend.routers.decisions import router as decisions_router
-from backend.core.security import decode_jwt
 from backend.routers.insights import router as insights_router
 from backend.routers.dashboard import router as dashboard_router
 from backend.benchmarks.router import router as benchmarks_router
@@ -53,9 +56,15 @@ app.include_router(benchmarks_router)
 def health_check():
     return {"status": "ok"}
 
-# =========================================================
-# Debug (DEV ONLY)
-# =========================================================
-@app.get("/debug/jwt", tags=["Debug"])
-def debug_jwt(token: str):
-    return decode_jwt(token)
+
+@app.get("/healthz", tags=["System"])
+def healthz():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "up"}
+    except Exception:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "degraded", "database": "down"},
+        )
