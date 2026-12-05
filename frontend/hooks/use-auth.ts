@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  API_BASE_URL,
   loginWithToken,
   logout as apiLogout,
   clearToken,
@@ -10,9 +11,6 @@ import {
   setToken,
   APIError,
 } from '@/lib/api/client';
-
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000/api';
 
 interface UseAuthResult {
   isAuthenticated: boolean;
