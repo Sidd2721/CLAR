@@ -9,6 +9,7 @@ __pycache__
 !.env.example
 frontend/node_modules
 frontend/.next
+frontend/.next-clar
 frontend/test-results
 frontend/playwright-report
 frontend/e2e/screenshots

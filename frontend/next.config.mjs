@@ -4,6 +4,7 @@ const isProductionApp =
   process.env.NEXT_PUBLIC_APP_ENV === 'production';
 
 const nextConfig = {
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   images: {
     unoptimized: true,
   },
@@ -40,8 +41,15 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value:
-              "frame-ancestors 'none'; base-uri 'self'; object-src 'none';",
+            value: [
+              "frame-ancestors 'none'",
+              "base-uri 'self'",
+              "object-src 'none'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com/gsi/client",
+              "frame-src 'self' https://accounts.google.com/gsi/",
+              "connect-src 'self' https://accounts.google.com/gsi/",
+              "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+            ].join('; ') + ';',
           },
         ],
       },

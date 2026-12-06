@@ -59,6 +59,9 @@ def main() -> int:
     _load_dotenv_defaults(env, ROOT / ".env")
     _load_dotenv_defaults(env, FRONTEND_DIR / ".env.local")
     env["BACKEND_URL"] = BACKEND_URL
+    if not os.environ.get("PORT"):
+        env.setdefault("NEXT_DIST_DIR", ".next-clar")
+    dist_dir = env.get("NEXT_DIST_DIR") or ".next"
 
     uvicorn_exe = ROOT / ".venv" / "Scripts" / "uvicorn.exe"
     if uvicorn_exe.exists():
@@ -105,6 +108,29 @@ def main() -> int:
             "-H",
             PUBLIC_HOST,
         ]
+
+    dist_path = FRONTEND_DIR / dist_dir
+    routes_manifest = dist_path / "routes-manifest.json"
+    build_id = dist_path / "BUILD_ID"
+    needs_build = not (
+        build_id.is_file()
+        and routes_manifest.is_file()
+        and f"{BACKEND_URL}/api/" in routes_manifest.read_text(encoding="utf-8")
+    )
+    if needs_build and os.environ.get("CLAR_SKIP_BUILD") != "1":
+        npm_cmd = "npm.cmd" if os.name == "nt" else "npm"
+        print(
+            f"Building CLAR UI into {dist_dir} for {BACKEND_URL}...",
+            flush=True,
+        )
+        build_res = subprocess.run(
+            [npm_cmd, "run", "build"],
+            cwd=str(FRONTEND_DIR),
+            env=env,
+        )
+        if build_res.returncode != 0:
+            print("Failed to build Next.js frontend.", file=sys.stderr)
+            return build_res.returncode
 
     api_proc = subprocess.Popen(uvicorn_cmd, cwd=str(ROOT), env=env)
     if not wait_for_health(f"{BACKEND_URL}/api/health", timeout=30.0):
