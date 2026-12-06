@@ -30,13 +30,11 @@ Run the 60-test engine + API verification suite (from the repository/package roo
 
 ```bash
 # From repository / package root:
-python3 -m pytest backend/tests/test_engine.py backend/tests/test_api.py -q
+python3 -m pytest backend/tests/test_engine.py backend/tests/test_api.py backend/tests/test_auth_jwt.py backend/reasoning/test_engine.py backend/schemas/test_schemas.py -q
 
 # Or from inside backend/:
 cd backend && PYTHONPATH=.. python3 -m pytest tests/test_engine.py tests/test_api.py -q
 ```
-
-*(Note: See `COMPLETION_REPORT.txt` for the exact latest observed test run — 58 passed, 2 failed in `test_api.py` due to an Agent 1 / Agent 5 assertion mismatch on `test_12` and `test_15`.)*
 
 ---
 

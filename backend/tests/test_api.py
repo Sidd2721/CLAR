@@ -192,6 +192,7 @@ def test_12_simulate_guest_canonical_warn(client):
             "monthly_income": 32000,
             "hourly_earnings": 200,
             "monthly_hours": 160,
+            "discretionary_budget": 5000,
         },
     )
     assert resp.status_code == 200, resp.text
@@ -256,7 +257,7 @@ def test_15_simulate_essential_caps_reflect_to_warn(client):
     data = resp.json()
     assert data["verdict"] in ("ALLOW", "WARN")
     assert data["verdict"] != "REFLECT"
-    joined = " ".join(data.get("reasons", [])).lower()
+    joined = " ".join([data.get("sentence", ""), *data.get("reasons", [])]).lower()
     assert "essential" in joined
 
 

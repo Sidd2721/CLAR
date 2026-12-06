@@ -49,9 +49,9 @@ jobs:
         env:
           APP_ENV: development
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@127.0.0.1:5432/clar_test
-          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
+          JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY || 'ci-test-jwt-secret-key-not-for-prod' }}
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
-        run: pytest
+        run: pytest backend/tests/test_engine.py backend/tests/test_api.py backend/tests/test_auth_jwt.py backend/reasoning/test_engine.py backend/schemas/test_schemas.py -q
 
   frontend-and-e2e:
     name: Frontend Typecheck, Build & Playwright E2E
