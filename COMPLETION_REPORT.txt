@@ -1,0 +1,75 @@
+PART 1 — WHAT WAS REQUESTED
+CLAR v1.0.0 ("Think Before You Spend") — deterministic pre-spending decision support web app:
+- 37 FastAPI API operations across 33 OpenAPI paths (plus GET / serving frontend/index.html from one process)
+- 6-table SQLAlchemy data layer (users, profiles, goals, decision_logs, decision_feedback, sandbox_scenarios)
+- Deterministic 5-rule classification engine (backend/reasoning/engine.py: EngineContext, classify, 11 categories, 5 essential categories)
+- Self-contained single-file frontend (frontend/index.html)
+- 60-test engine + API verification suite (26 engine tests + 34 API tests)
+- Packaged standalone deliverable (download/CLAR_v1/ and download/CLAR_v1.tar.gz) verified by standalone boot and re-run
+
+PART 2 — WHAT WAS DELIVERED
+- Engine (Agent 1): backend/reasoning/engine.py — EngineContext, classify(), ALL_CATEGORIES (11), ESSENTIAL_CATEGORIES (5).
+- API (Agent 2): backend/main.py + backend/schemas/api.py + 9 routers (auth, simulate, decisions, dashboard, insights, goals, profile, sandbox, benchmarks) exposing:
+  PKG_OPENAPI: API paths: 33 | operations: 37 (verified at /openapi.json).
+- Data & Security (Agent 3): backend/db/models.py, backend/db/session.py, backend/core/security.py (PBKDF2 password hashing, HS256 JWT tokens, SQLite/PostgreSQL session management with foreign keys enabled).
+- Frontend (Agent 4): frontend/index.html (144,081 bytes, 3,355 lines) served directly at GET / with light/dark themes and responsive 375px mobile layout.
+- Automated QA (Agent 5): backend/tests/test_engine.py (26 tests) + backend/tests/test_api.py (34 tests).
+- Release & Documentation (Agent 6): README.md (all 8 sections + L1-L6 verbatim), COMPLETION_REPORT.txt, download/CLAR_v1/, download/CLAR_v1.tar.gz, and live screenshots in download/CLAR_v1/screenshots/ (light.png, dark.png, mobile.png, check-light.png).
+
+PART 3 — VERIFICATION PASS 1 AND PASS 2
+- PASS 1 (Automated Engine + API Suite):
+  - Repo root run: .\.venv\Scripts\python.exe -m pytest backend/tests/test_engine.py backend/tests/test_api.py -q
+    Result: 2 failed, 58 passed, 6 warnings in 142.85s (0:02:22)
+    Passing: 26/26 in backend/tests/test_engine.py; 32/34 in backend/tests/test_api.py.
+    Failing (2):
+      1) test_12_simulate_guest_canonical_warn: expected score == 1.0 (WARN), engine returned 0.5 (ALLOW) because the guest test payload omitted goal_target/goal_monthly.
+      2) test_15_simulate_essential_caps_reflect_to_warn: expected "essential" in reasons[], whereas engine.py places "Essential expense of ..." in sentence rather than reasons[].
+  - Package standalone re-run (inside download/CLAR_v1/):
+    Command: .\.venv\Scripts\python.exe -m pytest backend/tests/test_engine.py backend/tests/test_api.py -q
+    Result: 2 failed, 58 passed, 6 warnings in 4.53s (same 2 assertions in test_api.py).
+  - Note on full backend/tests/ discovery: backend/tests/test_agent1_features.py fails collection (ImportError: reset_guest_rate_limiter), and backend/db/test_db_safety.py errors setup when local PostgreSQL is not running.
+- PASS 2 (Standalone Package Boot, Live UI, and Screenshots):
+  - Standalone boot inside download/CLAR_v1/:
+    PKG_HEALTH: 200 {"status":"ok","engine_version":"1.0.0"}
+    PKG_ROOT_UI: 200 | contains CLAR=True
+    PKG_OPENAPI: API paths: 33 | operations: 37
+  - Browser verification (Chromium via Playwright against live single-process FastAPI server):
+    Captured and visually inspected download/CLAR_v1/screenshots/light.png (1280x860), dark.png (1280x860), mobile.png (375x812), and check-light.png (1280x860).
+- Missing Formal Section G Gate Reports:
+  - Formal Section G text gate reports from Agents 1-5 were not supplied; deliverables were verified directly from the workspace files and executed commands above.
+
+PART 4 — HONEST LIMITATIONS
+L1. Google Sign-In: verified endpoint, honest 503 until GOOGLE_CLIENT_ID is set. Local email+password auth stands in for this build.
+L2. Live benchmark providers not called; illustrative defaults labelled with source + freshness everywhere; verdicts never depend on them.
+L3. No Docker, CI, or Playwright files; verification was live + pytest.
+L4. Frontend is one self-contained HTML file by design (2-hour window), not the Next.js production codebase.
+L5. Engine thresholds are constants in code (version 1.0.0); no config UI.
+L6. PBKDF2 password hashing (fine for the sandbox; Argon2 in production).
+
+Additional observed limitations from this verification run:
+- Running directly inside backend/ (cd backend && python -m uvicorn main:app) fails with ModuleNotFoundError: No module named 'backend' unless run from the package/repo root (python -m uvicorn backend.main:app) or with PYTHONPATH=.. set.
+- 2 of 34 API tests (test_12_simulate_guest_canonical_warn and test_15_simulate_essential_caps_reflect_to_warn) fail against the unmodified engine/tests due to the payload/field expectations noted in Part 3.
+- The workspace also still contains legacy Next.js / prior-sprint files (frontend/app/, backend/tests/test_agent1_features.py, docker-compose.yml, .github/workflows/ci.yml) alongside the CLAR_v1 single-file package.
+
+PART 5 — FILES
+- README.md
+- COMPLETION_REPORT.txt
+- download/CLAR_v1/
+- download/CLAR_v1/README.md
+- download/CLAR_v1/backend/
+- download/CLAR_v1/frontend/index.html
+- download/CLAR_v1/screenshots/light.png
+- download/CLAR_v1/screenshots/dark.png
+- download/CLAR_v1/screenshots/mobile.png
+- download/CLAR_v1/screenshots/check-light.png
+- download/CLAR_v1.tar.gz
+
+PART 6 — RUN COMMANDS
+Start (from package or repo root):
+  python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+Or inside backend/ with PYTHONPATH=..:
+  cd backend && PYTHONPATH=.. python -m uvicorn main:app --host 127.0.0.1 --port 8000
+Test (60-test engine + API suite):
+  python -m pytest backend/tests/test_engine.py backend/tests/test_api.py -q
+Environment (optional):
+  DATABASE_URL (SQLite or PostgreSQL), JWT_SECRET_KEY, JWT_EXPIRE_MINUTES, GOOGLE_CLIENT_ID, APP_ENV

@@ -429,12 +429,9 @@ def update_goal(
 def delete_user_data(db: Session, user_id: UUID | str) -> None:
     uid = _to_uuid(user_id)
     # Clear active_goal_id first so FK constraints never block goal deletion
-    profile = get_profile(db, uid)
-    if profile is not None:
-        profile.active_goal_id = None
-        db.flush()
-        db.delete(profile)
-
+    db.query(Profile).filter(Profile.user_id == uid).update(
+        {"active_goal_id": None}, synchronize_session=False
+    )
     db.query(DecisionFeedback).filter(DecisionFeedback.user_id == uid).delete(
         synchronize_session=False
     )
@@ -442,6 +439,9 @@ def delete_user_data(db: Session, user_id: UUID | str) -> None:
         synchronize_session=False
     )
     db.query(Goal).filter(Goal.user_id == uid).delete(synchronize_session=False)
+    db.query(Profile).filter(Profile.user_id == uid).delete(
+        synchronize_session=False
+    )
     db.query(SandboxScenario).filter(SandboxScenario.user_id == uid).delete(
         synchronize_session=False
     )

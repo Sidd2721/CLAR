@@ -9,6 +9,7 @@ from sqlalchemy import (
     Column,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Integer,
     JSON,
@@ -20,7 +21,10 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 
-from backend.db.base import Base
+try:
+    from backend.db.base import Base
+except ImportError:
+    from db.base import Base
 
 
 class CoercedUUID(TypeDecorator):
@@ -52,7 +56,10 @@ class User(Base):
     __tablename__ = "users"
 
     id = Column(CoercedUUID(), primary_key=True, default=uuid.uuid4)
-    email = Column(String(320), unique=True, nullable=False, index=True)
+    email = Column(String(320), unique=True, nullable=True, index=True)
+    password_hash = Column(String(255), nullable=True)
+    name = Column(String(200), nullable=True)
+    is_guest = Column(Boolean, nullable=False, default=False)
     google_sub = Column(String(255), unique=True, nullable=True, index=True)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
     updated_at = Column(
@@ -63,6 +70,9 @@ class User(Base):
         "Profile", back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
     goals = relationship("Goal", back_populates="user", cascade="all, delete-orphan")
+    decisions = relationship(
+        "Decision", back_populates="user", cascade="all, delete-orphan"
+    )
     decision_logs = relationship(
         "DecisionLog", back_populates="user", cascade="all, delete-orphan"
     )
@@ -85,7 +95,11 @@ class Goal(Base):
         index=True,
     )
     title = Column(String(200), nullable=False, default="Financial Goal")
-    target_amount_paise = Column(BigInteger, nullable=False)
+    target_amount = Column(Float, nullable=False, default=0.0)
+    saved_amount = Column(Float, nullable=False, default=0.0)
+    monthly_contribution = Column(Float, nullable=False, default=0.0)
+    active = Column(Boolean, nullable=False, default=True)
+    target_amount_paise = Column(BigInteger, nullable=False, default=0)
     saved_amount_paise = Column(BigInteger, nullable=False, default=0)
     target_date = Column(Date, nullable=True)
     monthly_amount_paise = Column(BigInteger, nullable=False, default=0)
@@ -115,9 +129,16 @@ class Profile(Base):
         nullable=False,
         index=True,
     )
+    monthly_income = Column(Float, nullable=False, default=0.0)
+    hourly_earnings = Column(Float, nullable=False, default=0.0)
+    monthly_hours = Column(Float, nullable=False, default=160.0)
+    discretionary_budget = Column(Float, nullable=False, default=0.0)
+    essential_expenses = Column(Float, nullable=False, default=0.0)
+    spends_per_day = Column(Integer, nullable=False, default=0)
+    small_spend_total = Column(Float, nullable=False, default=0.0)
+    persona = Column(String(32), nullable=False, default="aspirant")
     monthly_income_paise = Column(BigInteger, nullable=False, default=0)
     hourly_income_paise = Column(BigInteger, nullable=False, default=0)
-    persona = Column(String(32), nullable=False, default="aspirant")
     daily_spend_count = Column(Integer, nullable=False, default=0)
     monthly_micro_spend_total_paise = Column(BigInteger, nullable=False, default=0)
     active_goal_id = Column(
@@ -143,6 +164,57 @@ class Profile(Base):
 
     user = relationship("User", back_populates="profile")
     active_goal = relationship("Goal", foreign_keys=[active_goal_id])
+
+
+class Decision(Base):
+    __tablename__ = "decisions"
+
+    id = Column(CoercedUUID(), primary_key=True, default=uuid.uuid4)
+    user_id = Column(
+        CoercedUUID(),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    amount = Column(Float, nullable=False)
+    category = Column(String(64), nullable=False)
+    is_essential = Column(Boolean, nullable=False, default=False)
+    verdict = Column(String(16), nullable=False)
+    score = Column(Integer, nullable=False, default=0)
+    reasons_json = Column(Text, nullable=False, default="[]")
+    sentence = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
+
+    user = relationship("User", back_populates="decisions")
+    outcome = relationship(
+        "Outcome",
+        back_populates="decision",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+
+class Outcome(Base):
+    __tablename__ = "outcomes"
+
+    decision_id = Column(
+        CoercedUUID(),
+        ForeignKey("decisions.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    status = Column(String(32), nullable=False, default="undecided")
+    updated_at = Column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        CheckConstraint(
+            "status IN ('purchased', 'delayed', 'skipped', 'undecided')",
+            name="ck_outcomes_status_valid",
+        ),
+    )
+
+    decision = relationship("Decision", back_populates="outcome")
 
 
 class DecisionLog(Base):
@@ -227,15 +299,18 @@ class SandboxScenario(Base):
         nullable=False,
         index=True,
     )
+    kind = Column(String(64), nullable=False, default="simulation")
+    inputs_json = Column(Text, nullable=False, default="{}")
+    projections_json = Column(Text, nullable=False, default="{}")
     name = Column(String(128), nullable=False, default="Sandbox Scenario")
-    amount_paise = Column(BigInteger, nullable=False)
-    category = Column(String(64), nullable=False)
-    decision = Column(String(16), nullable=False)
-    reasons = Column(JSON, nullable=False)
+    amount_paise = Column(BigInteger, nullable=False, default=0)
+    category = Column(String(64), nullable=False, default="other")
+    decision = Column(String(16), nullable=False, default="ALLOW")
+    reasons = Column(JSON, nullable=False, default=list)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False)
 
     __table_args__ = (
-        CheckConstraint("amount_paise > 0", name="ck_sandbox_scenarios_amount_pos"),
+        CheckConstraint("amount_paise >= 0", name="ck_sandbox_scenarios_amount_nonneg"),
         CheckConstraint(
             "decision IN ('ALLOW', 'WARN', 'REFLECT')",
             name="ck_sandbox_scenarios_decision_valid",
