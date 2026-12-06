@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Download, Eye, History as HistoryIcon, LogIn, Trash2 } from 'lucide-react';
+import { Download, Eye, History as HistoryIcon, LogIn, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { TopBar } from '@/components/clar/top-bar';
-import { BottomBar } from '@/components/clar/bottom-bar';
+import { PageShell, Reveal } from '@/components/page-shell';
 import { MonthStepper, toMonthParam } from '@/components/clar/month-stepper';
 import { VerdictBadge } from '@/components/clar/verdict-badge';
 import { ReasonList } from '@/components/clar/reason-list';
@@ -52,10 +52,17 @@ import {
   CATEGORY_META,
   formatDateShort,
   formatINR,
+  formatNumberIN,
   formatRelative,
 } from '@/lib/format';
 
 type DecisionRow = DecisionItemResponse;
+
+const VERDICT_EDGE: Record<Decision, string> = {
+  ALLOW: 'border-l-[3px] border-l-[var(--verdict-allow)]',
+  WARN: 'border-l-[3px] border-l-[var(--verdict-warn)]',
+  REFLECT: 'border-l-[3px] border-l-[var(--verdict-reflect)]',
+};
 
 function apiToSpendOutcome(raw: string | null | undefined): SpendOutcome | null {
   switch (raw?.toLowerCase()) {
@@ -73,17 +80,44 @@ function apiToSpendOutcome(raw: string | null | undefined): SpendOutcome | null 
   }
 }
 
-export default function HistoryPage() {
+function parseMonthQuery(raw: string | null): { year: number; month: number } {
+  const now = new Date();
+  if (raw && /^\d{4}-\d{2}$/.test(raw)) {
+    const [y, m] = raw.split('-').map(Number);
+    if (y >= 2000 && y <= 2100 && m >= 1 && m <= 12) {
+      return { year: y, month: m };
+    }
+  }
+  return { year: now.getFullYear(), month: now.getMonth() + 1 };
+}
+
+function HistoryContent() {
   const queryClient = useQueryClient();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { isSignedIn, handleSessionExpired } = useSession();
 
-  const now = new Date();
-  const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [verdictFilter, setVerdictFilter] = useState<'all' | Decision>('all');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | Category>('all');
-  const [outcomeFilter, setOutcomeFilter] = useState<'all' | ApiOutcome>('all');
+  const initialYM = parseMonthQuery(searchParams.get('month'));
+  const initialVerdict = (searchParams.get('verdict') || 'all') as 'all' | Decision;
+  const initialCategory = (searchParams.get('category') || 'all') as 'all' | Category;
+  const initialOutcome = (searchParams.get('outcome') || 'all') as 'all' | ApiOutcome;
+  const targetIdParam = searchParams.get('id');
+
+  const [year, setYear] = useState(initialYM.year);
+  const [month, setMonth] = useState(initialYM.month);
+  const [verdictFilter, setVerdictFilter] = useState<'all' | Decision>(
+    ['ALLOW', 'WARN', 'REFLECT'].includes(initialVerdict) ? initialVerdict : 'all'
+  );
+  const [categoryFilter, setCategoryFilter] = useState<'all' | Category>(
+    CANONICAL_CATEGORIES.includes(initialCategory as Category) ? initialCategory : 'all'
+  );
+  const [outcomeFilter, setOutcomeFilter] = useState<'all' | ApiOutcome>(
+    ['skipped', 'delayed', 'purchased', 'undecided'].includes(initialOutcome)
+      ? initialOutcome
+      : 'all'
+  );
   const [mounted, setMounted] = useState(false);
+  const [limit, setLimit] = useState(50);
 
   const [selectedRow, setSelectedRow] = useState<DecisionRow | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -93,17 +127,38 @@ export default function HistoryPage() {
     setMounted(true);
   }, []);
 
+  const syncUrlParams = useCallback(
+    (next: {
+      monthStr?: string;
+      verdict?: string;
+      category?: string;
+      outcome?: string;
+    }) => {
+      const p = new URLSearchParams();
+      const m = next.monthStr ?? toMonthParam(year, month);
+      const v = next.verdict ?? verdictFilter;
+      const c = next.category ?? categoryFilter;
+      const o = next.outcome ?? outcomeFilter;
+      p.set('month', m);
+      if (v && v !== 'all') p.set('verdict', v);
+      if (c && c !== 'all') p.set('category', c);
+      if (o && o !== 'all') p.set('outcome', o);
+      router.replace(`/history?${p.toString()}`, { scroll: false });
+    },
+    [year, month, verdictFilter, categoryFilter, outcomeFilter, router]
+  );
+
   const hasToken = mounted && (isSignedIn || Boolean(getToken()));
   const monthParam = toMonthParam(year, month);
 
   const decisionsQuery = useQuery({
-    queryKey: ['decisions', 'history', monthParam, verdictFilter, categoryFilter],
+    queryKey: ['decisions', 'history', monthParam, verdictFilter, categoryFilter, limit],
     queryFn: () =>
       fetchDecisionsList({
         month: monthParam,
         verdict: verdictFilter === 'all' ? '' : verdictFilter,
         category: categoryFilter === 'all' ? '' : categoryFilter,
-        limit: 50,
+        limit,
         offset: 0,
       }),
     enabled: hasToken,
@@ -122,6 +177,25 @@ export default function HistoryPage() {
     if (outcomeFilter === 'all') return items;
     return items.filter((item) => item.outcome === outcomeFilter);
   }, [decisionsQuery.data?.items, outcomeFilter]);
+
+  useEffect(() => {
+    if (!targetIdParam || !decisionsQuery.data?.items?.length) return;
+    const match = decisionsQuery.data.items.find((r) => r.id === targetIdParam);
+    if (match) {
+      setSelectedRow(match);
+    }
+  }, [targetIdParam, decisionsQuery.data?.items]);
+
+  const serverTotal = decisionsQuery.data?.total ?? rows.length;
+  const hasFilters =
+    verdictFilter !== 'all' || categoryFilter !== 'all' || outcomeFilter !== 'all';
+
+  const handleClearFilters = () => {
+    setVerdictFilter('all');
+    setCategoryFilter('all');
+    setOutcomeFilter('all');
+    syncUrlParams({ verdict: 'all', category: 'all', outcome: 'all' });
+  };
 
   const handleExportCsv = async () => {
     setExporting(true);
@@ -182,206 +256,335 @@ export default function HistoryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <TopBar />
+    <PageShell
+      title="Check history"
+      subtitle="Filter saved checks by month, verdict, category, or outcome, inspect rules, or export CSV."
+      action={
+        hasToken ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <MonthStepper
+              year={year}
+              month={month}
+              onChange={(y, m) => {
+                setYear(y);
+                setMonth(m);
+                syncUrlParams({ monthStr: toMonthParam(y, m) });
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleExportCsv}
+              disabled={exporting}
+              className="glass min-h-[44px] rounded-[12px]"
+            >
+              <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+              {exporting ? 'Exporting...' : 'Export CSV'}
+            </Button>
+          </div>
+        ) : undefined
+      }
+    >
+      {!mounted ? (
+        <Skeleton variant="panel" className="h-72" />
+      ) : !hasToken ? (
+        <div className="glass rounded-[20px] p-6 sm:p-8 space-y-4">
+          <h2 className="text-xl font-semibold font-display text-foreground">
+            Sign in to view your history
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-lg">
+            Your checked spends, chosen outcomes, and CSV exports are private to your account.
+          </p>
+          <Button asChild className="btn-primary min-h-[44px] rounded-[12px] px-5">
+            <Link href="/login?next=/history">
+              <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
+              Sign in
+            </Link>
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-5">
+          {/* Glass Filter Bar */}
+          <div className="glass rounded-[18px] p-4 space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Select
+                value={verdictFilter}
+                onValueChange={(v) => {
+                  const next = v as 'all' | Decision;
+                  setVerdictFilter(next);
+                  syncUrlParams({ verdict: next });
+                }}
+              >
+                <SelectTrigger aria-label="Filter by verdict" className="h-11 rounded-[10px]">
+                  <SelectValue placeholder="All verdicts" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All verdicts</SelectItem>
+                  <SelectItem value="ALLOW">Looks fine</SelectItem>
+                  <SelectItem value="WARN">Think twice</SelectItem>
+                  <SelectItem value="REFLECT">Pause and reconsider</SelectItem>
+                </SelectContent>
+              </Select>
 
-      <main className="flex-1 pb-24 md:pb-12">
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-          <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2.5">
-                <HistoryIcon className="h-6 w-6 text-[var(--clarity)] shrink-0" aria-hidden="true" />
-                <h1 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
-                  Check history
-                </h1>
-              </div>
-              <p className="text-base text-muted-foreground">
-                Filter saved checks by month, verdict, category, or outcome, or export CSV.
-              </p>
+              <Select
+                value={categoryFilter}
+                onValueChange={(v) => {
+                  const next = v as 'all' | Category;
+                  setCategoryFilter(next);
+                  syncUrlParams({ category: next });
+                }}
+              >
+                <SelectTrigger aria-label="Filter by category" className="h-11 rounded-[10px]">
+                  <SelectValue placeholder="All categories" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All categories</SelectItem>
+                  {CANONICAL_CATEGORIES.map((cat) => (
+                    <SelectItem key={cat} value={cat}>
+                      {CATEGORY_META[cat].label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={outcomeFilter}
+                onValueChange={(v) => {
+                  const next = v as 'all' | ApiOutcome;
+                  setOutcomeFilter(next);
+                  syncUrlParams({ outcome: next });
+                }}
+              >
+                <SelectTrigger aria-label="Filter by outcome" className="h-11 rounded-[10px]">
+                  <SelectValue placeholder="All outcomes" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All outcomes</SelectItem>
+                  <SelectItem value="skipped">Skipped</SelectItem>
+                  <SelectItem value="delayed">Waiting</SelectItem>
+                  <SelectItem value="purchased">Bought it</SelectItem>
+                  <SelectItem value="undecided">Still deciding</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            {hasToken && (
-              <div className="flex flex-wrap items-center gap-3">
-                <MonthStepper
-                  year={year}
-                  month={month}
-                  onChange={(y, m) => {
-                    setYear(y);
-                    setMonth(m);
-                  }}
-                />
-                <Button
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+              <div className="flex items-center gap-2">
+                <HistoryIcon className="h-3.5 w-3.5 text-[var(--clarity)]" aria-hidden="true" />
+                <span>
+                  Showing {formatNumberIN(rows.length)} of {formatNumberIN(serverTotal)} check
+                  {serverTotal === 1 ? '' : 's'}
+                </span>
+              </div>
+              {hasFilters && (
+                <button
                   type="button"
-                  variant="outline"
-                  onClick={handleExportCsv}
-                  disabled={exporting}
-                  className="min-h-[44px] rounded-[10px] bg-card"
+                  onClick={handleClearFilters}
+                  className="inline-flex items-center gap-1 text-[var(--clarity)] font-medium hover:underline"
                 >
-                  <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {exporting ? 'Exporting...' : 'Export CSV'}
-                </Button>
-              </div>
-            )}
-          </header>
-
-          {!mounted ? (
-            <Skeleton variant="panel" className="h-72" />
-          ) : !hasToken ? (
-            <div className="rounded-[16px] border border-border bg-card p-6 sm:p-8 space-y-4">
-              <h2 className="text-xl font-semibold font-display text-foreground">
-                Sign in to view your history
-              </h2>
-              <p className="text-sm text-muted-foreground max-w-lg">
-                Your checked spends, chosen outcomes, and CSV exports are private to your account.
-              </p>
-              <Button asChild className="min-h-[44px] rounded-[10px]">
-                <Link href="/login?next=/history">
-                  <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Sign in
-                </Link>
-              </Button>
+                  <X className="h-3 w-3" aria-hidden="true" />
+                  Clear filters
+                </button>
+              )}
             </div>
+          </div>
+
+          {decisionsQuery.isLoading ? (
+            <Skeleton variant="panel" className="h-72" />
+          ) : decisionsQuery.error ? (
+            <ErrorState
+              message={
+                decisionsQuery.error instanceof Error
+                  ? decisionsQuery.error.message
+                  : 'Could not load history.'
+              }
+              onRetry={() => decisionsQuery.refetch()}
+            />
+          ) : rows.length === 0 ? (
+            <EmptyState
+              illustration="slabs"
+              title="No checks match this view"
+              description="Try clearing a filter, stepping to another month, or running a new check."
+              actionLabel="Check a spend"
+              actionHref="/check"
+            />
           ) : (
-            <>
-              {/* Filters */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[16px] border border-border bg-card p-4">
-                <Select
-                  value={verdictFilter}
-                  onValueChange={(v) => setVerdictFilter(v as 'all' | Decision)}
-                >
-                  <SelectTrigger aria-label="Filter by verdict" className="h-11 rounded-[10px]">
-                    <SelectValue placeholder="All verdicts" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All verdicts</SelectItem>
-                    <SelectItem value="ALLOW">Looks fine</SelectItem>
-                    <SelectItem value="WARN">Think twice</SelectItem>
-                    <SelectItem value="REFLECT">Pause and reconsider</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={categoryFilter}
-                  onValueChange={(v) => setCategoryFilter(v as 'all' | Category)}
-                >
-                  <SelectTrigger aria-label="Filter by category" className="h-11 rounded-[10px]">
-                    <SelectValue placeholder="All categories" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All categories</SelectItem>
-                    {CANONICAL_CATEGORIES.map((cat) => (
-                      <SelectItem key={cat} value={cat}>
-                        {CATEGORY_META[cat].label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-
-                <Select
-                  value={outcomeFilter}
-                  onValueChange={(v) => setOutcomeFilter(v as 'all' | ApiOutcome)}
-                >
-                  <SelectTrigger aria-label="Filter by outcome" className="h-11 rounded-[10px]">
-                    <SelectValue placeholder="All outcomes" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All outcomes</SelectItem>
-                    <SelectItem value="skipped">Skipped</SelectItem>
-                    <SelectItem value="delayed">Waiting</SelectItem>
-                    <SelectItem value="purchased">Bought it</SelectItem>
-                    <SelectItem value="undecided">Still deciding</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {decisionsQuery.isLoading ? (
-                <Skeleton variant="panel" className="h-72" />
-              ) : decisionsQuery.error ? (
-                <ErrorState
-                  message={
-                    decisionsQuery.error instanceof Error
-                      ? decisionsQuery.error.message
-                      : 'Could not load history.'
-                  }
-                  onRetry={() => decisionsQuery.refetch()}
-                />
-              ) : rows.length === 0 ? (
-                <EmptyState
-                  title="No checks match this view"
-                  description="Try clearing a filter, stepping to another month, or running a new check."
-                  actionLabel="Check a spend"
-                  actionHref="/check"
-                />
-              ) : (
-                <div className="rounded-[16px] border border-border bg-card overflow-hidden">
-                  <ul className="divide-y divide-border">
+            <Reveal className="space-y-4">
+              {/* Desktop sticky-header table */}
+              <div className="hidden md:block glass rounded-[20px] overflow-hidden">
+                <table className="w-full text-left border-collapse">
+                  <thead className="sticky top-0 bg-card/90 backdrop-blur border-b border-border text-xs font-medium text-muted-foreground">
+                    <tr>
+                      <th scope="col" className="py-3 pl-5 pr-3">
+                        Verdict
+                      </th>
+                      <th scope="col" className="py-3 px-3">
+                        Amount
+                      </th>
+                      <th scope="col" className="py-3 px-3">
+                        Category
+                      </th>
+                      <th scope="col" className="py-3 px-3">
+                        Choice
+                      </th>
+                      <th scope="col" className="py-3 px-3">
+                        Checked
+                      </th>
+                      <th scope="col" className="py-3 pl-3 pr-5 text-right">
+                        Actions
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border text-sm">
                     {rows.map((row) => {
+                      const verdict = (row.verdict as Decision) || 'WARN';
                       const catLabel =
                         CATEGORY_META[row.category as Category]?.label ?? row.category;
-                      const outcomeLabel = formatOutcomeLabel(row.outcome);
+                      const outcomeLabel = formatOutcomeLabel(row.outcome) || 'Pending';
                       return (
-                        <li
+                        <tr
                           key={row.id}
-                          className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className={[
+                            'hover:bg-card/70 transition-colors',
+                            VERDICT_EDGE[verdict],
+                          ].join(' ')}
                         >
-                          <div className="flex items-start sm:items-center gap-3 min-w-0">
-                            <VerdictBadge verdict={row.verdict as Decision} size="sm" />
-                            <div className="space-y-0.5 min-w-0">
-                              <p className="text-sm font-semibold text-foreground tabular-nums">
-                                {formatINR(row.amount)} ·{' '}
-                                <span className="font-normal text-muted-foreground">
-                                  {catLabel}
-                                </span>
-                              </p>
-                              <p className="text-xs text-muted-foreground tabular-nums">
-                                {formatDateShort(row.created_at)} ({formatRelative(row.created_at)})
-                                {outcomeLabel ? ` · Choice: ${outcomeLabel}` : ''}
-                              </p>
+                          <td className="py-3.5 pl-5 pr-3">
+                            <VerdictBadge verdict={verdict} size="sm" />
+                          </td>
+                          <td className="py-3.5 px-3 font-semibold text-foreground tabular-nums">
+                            {formatINR(row.amount)}
+                          </td>
+                          <td className="py-3.5 px-3 text-muted-foreground">{catLabel}</td>
+                          <td className="py-3.5 px-3 text-muted-foreground">{outcomeLabel}</td>
+                          <td className="py-3.5 px-3 text-xs text-muted-foreground tabular-nums">
+                            {formatDateShort(row.created_at)} ({formatRelative(row.created_at)})
+                          </td>
+                          <td className="py-3.5 pl-3 pr-5 text-right">
+                            <div className="inline-flex items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => setSelectedRow(row)}
+                                className="min-h-[36px] rounded-[10px] bg-card"
+                              >
+                                <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                Inspect
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Delete check"
+                                disabled={busyId === row.id}
+                                onClick={() => handleDelete(row.id)}
+                                className="min-h-[36px] min-w-[36px] rounded-[10px] text-destructive hover:text-destructive"
+                              >
+                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                              </Button>
                             </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() => setSelectedRow(row)}
-                              className="min-h-[38px] rounded-[10px] bg-card"
-                            >
-                              <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                              Inspect
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              aria-label="Delete check"
-                              disabled={busyId === row.id}
-                              onClick={() => handleDelete(row.id)}
-                              className="min-h-[38px] min-w-[38px] rounded-[10px] text-destructive hover:text-destructive"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                          </div>
-                        </li>
+                          </td>
+                        </tr>
                       );
                     })}
-                  </ul>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile card list */}
+              <div className="md:hidden space-y-3">
+                {rows.map((row) => {
+                  const verdict = (row.verdict as Decision) || 'WARN';
+                  const catLabel =
+                    CATEGORY_META[row.category as Category]?.label ?? row.category;
+                  const outcomeLabel = formatOutcomeLabel(row.outcome);
+                  return (
+                    <div
+                      key={row.id}
+                      className={[
+                        'glass rounded-[16px] p-4 flex flex-col gap-3',
+                        VERDICT_EDGE[verdict],
+                      ].join(' ')}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3 min-w-0">
+                          <VerdictBadge verdict={verdict} size="sm" />
+                          <div className="space-y-0.5 min-w-0">
+                            <p className="text-sm font-semibold text-foreground tabular-nums flex flex-wrap items-baseline gap-x-2">
+                              <span>{formatINR(row.amount)}</span>
+                              <span className="font-normal text-xs text-muted-foreground">
+                                {catLabel}
+                              </span>
+                            </p>
+                            <p className="text-xs text-muted-foreground tabular-nums">
+                              {formatDateShort(row.created_at)} ({formatRelative(row.created_at)})
+                            </p>
+                            {outcomeLabel && (
+                              <p className="text-xs text-muted-foreground">
+                                Choice: {outcomeLabel}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setSelectedRow(row)}
+                          className="min-h-[38px] rounded-[10px] bg-card"
+                        >
+                          <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                          Inspect
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Delete check"
+                          disabled={busyId === row.id}
+                          onClick={() => handleDelete(row.id)}
+                          className="min-h-[38px] min-w-[38px] rounded-[10px] text-destructive hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {serverTotal > rows.length && outcomeFilter === 'all' && (
+                <div className="flex justify-center pt-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setLimit((prev) => prev + 50)}
+                    className="glass min-h-[42px] rounded-[12px] px-5"
+                  >
+                    Load older checks ({formatNumberIN(serverTotal - rows.length)} remaining)
+                  </Button>
                 </div>
               )}
-            </>
+            </Reveal>
           )}
         </div>
-      </main>
+      )}
 
       <Sheet open={Boolean(selectedRow)} onOpenChange={(open) => !open && setSelectedRow(null)}>
         <SheetContent className="sm:max-w-md clar-scroll-contain overflow-y-auto">
           {selectedRow && (
             <>
               <SheetHeader>
-                <SheetTitle className="tabular-nums">
-                  {formatINR(selectedRow.amount)} ·{' '}
-                  {CATEGORY_META[selectedRow.category as Category]?.label ?? selectedRow.category}
+                <SheetTitle className="tabular-nums flex flex-wrap items-baseline gap-x-2">
+                  <span>{formatINR(selectedRow.amount)}</span>
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {CATEGORY_META[selectedRow.category as Category]?.label ??
+                      selectedRow.category}
+                  </span>
                 </SheetTitle>
                 <SheetDescription>
                   Checked {formatDateShort(selectedRow.created_at)}
@@ -411,8 +614,23 @@ export default function HistoryPage() {
           )}
         </SheetContent>
       </Sheet>
+    </PageShell>
+  );
+}
 
-      <BottomBar />
-    </div>
+export default function HistoryPage() {
+  return (
+    <Suspense
+      fallback={
+        <PageShell
+          title="Check history"
+          subtitle="Filter saved checks by month, verdict, category, or outcome."
+        >
+          <Skeleton variant="panel" className="h-72" />
+        </PageShell>
+      }
+    >
+      <HistoryContent />
+    </Suspense>
   );
 }

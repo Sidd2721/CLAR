@@ -18,6 +18,14 @@ The Playwright E2E suite (`frontend/playwright.config.ts`) manages both servers 
 | `a4_guest.spec.ts` | Landing preview (`/`) computes work hours with zero `/api/` requests; guest check (`POST /api/simulate/guest`) returns verdict and writes nothing to DB. |
 | `a4_recovery.spec.ts` | Session expiry mid-form restores draft after re-login; `"Using example numbers"` banner visible until profile numbers are saved. |
 | `a4_a11y.spec.ts` | `axe-core` scan across `/`, `/login`, `/overview`, `/check` (form + result), `/insights`, `/sandbox` asserting 0 critical findings. |
+| `v2_gates.spec.ts` | v2 gates: Google stubbed auth (401/503/network/unconfigured/blocked timeout), `parseIndianAmount` checks, WebGL-off hero poster fallback, reduced-motion, 3 palettes x 2 modes axe & 0 horizontal overflow (`390`/`768`/`1440`), `data-atmosphere` transitions, and failure matrix recovery. |
+
+### Automated Scripts (Repo Root)
+
+```bash
+node scripts/contrast.mjs                     # WCAG contrast across 3 palettes x 2 modes
+node scripts/verify_live.mjs http://127.0.0.1:8000  # Live SSR + /auth-config + /api/health smoke
+```
 
 ## 3. Running Locally
 

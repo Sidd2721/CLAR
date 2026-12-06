@@ -57,8 +57,11 @@ export function ProgressBar({
         className="h-3 w-full rounded-full bg-muted overflow-hidden flex border border-input"
       >
         <div
-          className={cn('h-full transition-all duration-300', FILL_CLASSES[tone])}
-          style={{ width: `${pct}%` }}
+          className={cn('h-full transition-all duration-300', tone !== 'clarity' && FILL_CLASSES[tone])}
+          style={{
+            width: `${pct}%`,
+            ...(tone === 'clarity' ? { background: 'var(--grad)' } : {}),
+          }}
         />
         {ghostPct > 0 && (
           <div

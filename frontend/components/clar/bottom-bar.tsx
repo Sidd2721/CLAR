@@ -11,7 +11,7 @@ export function BottomBar() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="clar-translucent-bar md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-border bg-[var(--surface)]/92 backdrop-blur-md pb-[env(safe-area-inset-bottom)]"
+      className="clar-translucent-bar glass md:hidden fixed bottom-0 inset-x-0 z-40 border-t border-line border-x-0 border-b-0 rounded-none pb-[env(safe-area-inset-bottom)]"
     >
       <div className="grid grid-cols-5 gap-1 px-1.5 py-1.5 items-end">
         {PRIMARY_NAV_ITEMS.map(({ href, shortLabel, icon: Icon }) => {
@@ -27,12 +27,12 @@ export function BottomBar() {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-[12px] text-[11px] font-medium transition-colors',
+                'flex flex-col items-center justify-center gap-0.5 min-h-[48px] rounded-xl text-[11px] font-medium transition-transform',
                 isCheck
-                  ? 'bg-[var(--clarity)] text-white shadow-sm -translate-y-0.5 py-1.5'
+                  ? 'btn-primary -translate-y-1 py-1.5 px-1 text-white shadow-md active:translate-y-0'
                   : active
-                    ? 'text-[var(--clarity)] bg-[var(--clarity)]/8'
-                    : 'text-muted-foreground hover:text-foreground'
+                    ? 'text-brand-text bg-brand/10 font-semibold'
+                    : 'text-ink-2 hover:text-ink'
               )}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

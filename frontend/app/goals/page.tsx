@@ -1,14 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, LogIn, Pencil, Plus, Target, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { TopBar } from '@/components/clar/top-bar';
-import { BottomBar } from '@/components/clar/bottom-bar';
+import { PageShell, Reveal } from '@/components/page-shell';
 import { ProgressBar } from '@/components/clar/progress-bar';
+import { CoinTower } from '@/components/clar/coin-tower';
 import { EmptyState } from '@/components/clar/empty-state';
 import { ErrorState } from '@/components/clar/error-state';
 import { Skeleton } from '@/components/clar/skeleton';
@@ -59,7 +59,8 @@ function GoalImpactReadout({ goalId }: { goalId: string }) {
 
   return (
     <p className="text-xs text-muted-foreground tabular-nums leading-relaxed">
-      Current pace finishes in <span className="font-medium text-foreground">{d.months_now} months</span>
+      Current pace finishes in{' '}
+      <span className="font-semibold text-foreground">{d.months_now} months</span>
       {d.months_if_all_funded_from_goal != null && d.decisions_considered > 0
         ? ` (or ${d.months_if_all_funded_from_goal} months if ${d.decisions_considered} evaluated spend${d.decisions_considered === 1 ? '' : 's'} came from savings).`
         : '.'}
@@ -70,7 +71,13 @@ function GoalImpactReadout({ goalId }: { goalId: string }) {
 export default function GoalsPage() {
   const queryClient = useQueryClient();
   const { isSignedIn, handleSessionExpired } = useSession();
-  const hasToken = isSignedIn || (typeof window !== 'undefined' && Boolean(getToken()));
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const hasToken = mounted && (isSignedIn || Boolean(getToken()));
 
   const goalsQuery = useQuery({
     queryKey: ['goals'],
@@ -158,6 +165,7 @@ export default function GoalsPage() {
       });
       await queryClient.invalidateQueries({ queryKey: ['goals'] });
       await queryClient.invalidateQueries({ queryKey: ['active-goal'] });
+      await queryClient.invalidateQueries({ queryKey: ['overview-summary'] });
       toast.success(nextActive ? 'Goal set active.' : 'Goal paused.');
     } catch (err) {
       if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
@@ -192,155 +200,170 @@ export default function GoalsPage() {
   const goals = goalsQuery.data ?? [];
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <TopBar />
-
-      <main className="flex-1 pb-24 md:pb-12">
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-          <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <h1 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
-                Savings goals
-              </h1>
-              <p className="text-base text-muted-foreground">
-                Your active goal powers the timeline impact line inside every spending check.
-              </p>
-            </div>
-
-            {hasToken && (
-              <Button onClick={openCreateSheet} className="min-h-[44px] rounded-[10px] shrink-0">
-                <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-                Add goal
-              </Button>
-            )}
-          </header>
-
-          {!hasToken ? (
-            <div className="rounded-[16px] border border-border bg-card p-6 sm:p-8 space-y-4">
-              <h2 className="text-xl font-semibold font-display text-foreground">
-                Sign in to manage goals
-              </h2>
-              <p className="text-sm text-muted-foreground max-w-lg">
-                Save your target amount and monthly contribution so each spend check reflects real goal delay.
-              </p>
-              <Button asChild className="min-h-[44px] rounded-[10px]">
-                <Link href="/login?next=/goals">
-                  <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Sign in
-                </Link>
-              </Button>
-            </div>
-          ) : goalsQuery.isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <Skeleton variant="panel" className="h-52" />
-              <Skeleton variant="panel" className="h-52" />
-            </div>
-          ) : goalsQuery.error ? (
-            <ErrorState
-              message={
-                goalsQuery.error instanceof Error
-                  ? goalsQuery.error.message
-                  : 'Could not load your goals.'
-              }
-              onRetry={() => goalsQuery.refetch()}
-            />
-          ) : goals.length === 0 ? (
-            <EmptyState
-              title="No savings goals yet"
-              description="Add a goal such as an emergency fund, trip, or laptop so CLAR can measure every spend against what matters to you."
-              actionLabel="Add your first goal"
-              onAction={openCreateSheet}
-              icon={Target}
-            />
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {goals.map((goal) => (
-                <section
-                  key={goal.id}
-                  aria-label={goal.title}
-                  className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4 flex flex-col justify-between"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-lg font-semibold font-display text-foreground">
-                            {goal.title}
-                          </h2>
-                          {goal.is_active && (
-                            <Badge variant="outline" className="border-[var(--clarity)]/40 text-[var(--clarity)]">
-                              Active
-                            </Badge>
-                          )}
-                        </div>
-                        <p className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
-                          <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                          Created {formatDateShort(goal.created_at)}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <Label htmlFor={`active-${goal.id}`} className="sr-only">
-                          Active goal
-                        </Label>
-                        <Switch
-                          id={`active-${goal.id}`}
-                          disabled={busyId === goal.id}
-                          checked={goal.is_active}
-                          onCheckedChange={(checked) => handleToggleActive(goal, checked)}
-                        />
-                      </div>
-                    </div>
-
-                    <ProgressBar
-                      label="Saved toward target"
-                      value={goal.saved_amount}
-                      max={goal.target_amount}
-                      valueLabel={`${formatINR(goal.saved_amount)} of ${formatINR(goal.target_amount)}`}
-                      tone="clarity"
-                    />
-
-                    <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                      <span>Monthly contribution: {formatINR(goal.monthly_contribution)}</span>
-                      <span>
-                        Remaining: {formatINR(Math.max(0, goal.target_amount - goal.saved_amount))}
-                      </span>
-                    </div>
-
-                    <div className="rounded-[10px] border border-border bg-background/60 p-3">
-                      <GoalImpactReadout goalId={goal.id} />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEditSheet(goal)}
-                      className="min-h-[38px] rounded-[10px] bg-card"
-                    >
-                      <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                      Edit
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      disabled={busyId === goal.id}
-                      onClick={() => handleDelete(goal)}
-                      className="min-h-[38px] rounded-[10px] text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                      Delete
-                    </Button>
-                  </div>
-                </section>
-              ))}
-            </div>
-          )}
+    <PageShell
+      title="Savings goals"
+      subtitle="Only one goal is active at a time. Your active goal powers the timeline impact line inside every spending check."
+      action={
+        hasToken ? (
+          <Button
+            onClick={openCreateSheet}
+            className="btn-primary min-h-[44px] rounded-[12px] shrink-0 px-5"
+          >
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            Add goal
+          </Button>
+        ) : undefined
+      }
+    >
+      {!mounted ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton variant="panel" className="h-52" />
+          <Skeleton variant="panel" className="h-52" />
         </div>
-      </main>
+      ) : !hasToken ? (
+        <div className="glass rounded-[20px] p-6 sm:p-8 space-y-4">
+          <h2 className="text-xl font-semibold font-display text-foreground">
+            Sign in to manage goals
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-lg">
+            Save your target amount and monthly contribution so each spend check reflects real goal delay.
+          </p>
+          <Button asChild className="btn-primary min-h-[44px] rounded-[12px] px-5">
+            <Link href="/login?next=/goals">
+              <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
+              Sign in
+            </Link>
+          </Button>
+        </div>
+      ) : goalsQuery.isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Skeleton variant="panel" className="h-52" />
+          <Skeleton variant="panel" className="h-52" />
+        </div>
+      ) : goalsQuery.error ? (
+        <ErrorState
+          message={
+            goalsQuery.error instanceof Error
+              ? goalsQuery.error.message
+              : 'Could not load your goals.'
+          }
+          onRetry={() => goalsQuery.refetch()}
+        />
+      ) : goals.length === 0 ? (
+        <EmptyState
+          illustration="coins"
+          title="No savings goals yet"
+          description="Add a goal such as an emergency fund, trip, or laptop so CLAR can measure every spend against what matters to you."
+          actionLabel="Add your first goal"
+          onAction={openCreateSheet}
+          icon={Target}
+        />
+      ) : (
+        <Reveal>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {goals.map((goal) => (
+              <section
+                key={goal.id}
+                aria-label={goal.title}
+                className={[
+                  'rounded-[20px] p-5 sm:p-6 space-y-4 flex flex-col justify-between transition-all',
+                  goal.is_active
+                    ? 'raised ring-1 ring-[var(--clarity)]/40'
+                    : 'glass',
+                ].join(' ')}
+              >
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-lg font-semibold font-display text-foreground">
+                          {goal.title}
+                        </h2>
+                        {goal.is_active && (
+                          <Badge
+                            variant="outline"
+                            className="border-[var(--clarity)]/45 bg-[var(--clarity)]/10 text-[var(--clarity)]"
+                          >
+                            Active goal
+                          </Badge>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
+                        <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
+                        Created {formatDateShort(goal.created_at)}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor={`active-${goal.id}`} className="sr-only">
+                        Active goal
+                      </Label>
+                      <Switch
+                        id={`active-${goal.id}`}
+                        disabled={busyId === goal.id}
+                        checked={goal.is_active}
+                        onCheckedChange={(checked) => handleToggleActive(goal, checked)}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-end gap-4">
+                    <div className="flex-1 min-w-0">
+                      <ProgressBar
+                        label="Saved toward target"
+                        value={goal.saved_amount}
+                        max={goal.target_amount}
+                        valueLabel={`${formatINR(goal.saved_amount)} of ${formatINR(goal.target_amount)}`}
+                        tone="clarity"
+                      />
+                    </div>
+                    <CoinTower
+                      saved={goal.saved_amount}
+                      target={goal.target_amount}
+                      max={8}
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground tabular-nums">
+                    <span>Monthly contribution: {formatINR(goal.monthly_contribution)}</span>
+                    <span>
+                      Remaining: {formatINR(Math.max(0, goal.target_amount - goal.saved_amount))}
+                    </span>
+                  </div>
+
+                  <div className="rounded-[12px] border border-border bg-card/70 p-3">
+                    <GoalImpactReadout goalId={goal.id} />
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEditSheet(goal)}
+                    className="min-h-[38px] rounded-[10px] bg-card"
+                  >
+                    <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Edit
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={busyId === goal.id}
+                    onClick={() => handleDelete(goal)}
+                    className="min-h-[38px] rounded-[10px] text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Delete
+                  </Button>
+                </div>
+              </section>
+            ))}
+          </div>
+        </Reveal>
+      )}
 
       <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent className="sm:max-w-md clar-scroll-contain">
@@ -415,15 +438,17 @@ export default function GoalsPage() {
             </div>
 
             <SheetFooter className="pt-2">
-              <Button type="submit" disabled={submitting} className="w-full min-h-[44px] rounded-[10px]">
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary w-full min-h-[44px] rounded-[12px]"
+              >
                 {submitting ? 'Saving...' : editingGoal ? 'Update goal' : 'Save goal'}
               </Button>
             </SheetFooter>
           </form>
         </SheetContent>
       </Sheet>
-
-      <BottomBar />
-    </div>
+    </PageShell>
   );
 }

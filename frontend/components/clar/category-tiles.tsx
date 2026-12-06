@@ -105,30 +105,33 @@ export function CategoryTiles({
               onClick={() => onChange(cat)}
               onKeyDown={(e) => handleKeyDown(e, index)}
               className={cn(
-                'relative flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 rounded-[10px] text-left text-sm font-medium transition-colors',
+                'relative flex items-center gap-2.5 min-h-[48px] px-3 py-2.5 rounded-xl text-left text-sm font-medium transition-all duration-150',
                 selected
-                  ? 'border-2 border-[var(--clarity)] bg-[var(--clarity)]/8 text-foreground'
-                  : 'border border-input bg-card text-foreground hover:border-foreground/50'
+                  ? 'border-2 border-brand bg-brand/10 text-ink shadow-sm'
+                  : 'glass border-line text-ink hover:border-brand/50'
               )}
             >
-              <Icon
+              <span
                 className={cn(
-                  'h-4 w-4 shrink-0',
-                  selected ? 'text-[var(--clarity)]' : 'text-muted-foreground'
+                  'inline-grid h-7 w-7 place-items-center rounded-lg shrink-0 transition-colors',
+                  selected ? 'text-white' : 'bg-canvas-2 text-ink-2'
                 )}
+                style={selected ? { background: 'var(--grad)' } : undefined}
                 aria-hidden="true"
-              />
+              >
+                <Icon className="h-3.5 w-3.5" />
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate">{meta.shortLabel}</span>
                 {isEssential && (
-                  <span className="block text-[11px] font-normal text-muted-foreground leading-tight">
+                  <span className="inline-block rounded-full bg-canvas-2 px-1.5 py-0.5 text-[10px] font-medium text-ink-3 leading-none">
                     Essential
                   </span>
                 )}
               </span>
               {selected && (
                 <Check
-                  className="h-4 w-4 shrink-0 text-[var(--clarity)]"
+                  className="h-4 w-4 shrink-0 text-brand-text"
                   aria-hidden="true"
                 />
               )}

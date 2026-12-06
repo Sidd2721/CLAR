@@ -203,16 +203,24 @@ let accessToken: string | null = null;
 export function setToken(token: string | null) {
   accessToken = token;
   if (typeof window === 'undefined') return;
-  if (token) {
-    localStorage.setItem('clar_token', token);
-  } else {
-    localStorage.removeItem('clar_token');
+  try {
+    if (token) {
+      localStorage.setItem('clar_token', token);
+    } else {
+      localStorage.removeItem('clar_token');
+    }
+  } catch {
+    // ignore storage restriction
   }
 }
 
 export function getToken(): string | null {
   if (typeof window !== 'undefined') {
-    accessToken = localStorage.getItem('clar_token');
+    try {
+      accessToken = localStorage.getItem('clar_token');
+    } catch {
+      return accessToken;
+    }
   }
   return accessToken;
 }
@@ -220,23 +228,168 @@ export function getToken(): string | null {
 export function clearToken() {
   accessToken = null;
   if (typeof window !== 'undefined') {
-    localStorage.removeItem('clar_token');
+    try {
+      localStorage.removeItem('clar_token');
+    } catch {
+      // ignore storage restriction
+    }
   }
 }
 
 // =====================
-// Error handling
+// Error handling & Resilience (Timeouts, Retries, Diagnostics)
 // =====================
 
+export type ClarErrorKind =
+  | 'network'
+  | 'timeout'
+  | 'offline'
+  | 'auth'
+  | 'validation'
+  | 'rate_limit'
+  | 'unavailable'
+  | 'server'
+  | 'unknown';
+
+export interface DiagnosticEvent {
+  kind: ClarErrorKind;
+  status: number;
+  path: string;
+  time: string;
+}
+
+const DIAGNOSTICS_MAX = 5;
+const diagnosticsBuffer: DiagnosticEvent[] = [];
+
+export function getDiagnosticsBuffer(): DiagnosticEvent[] {
+  return [...diagnosticsBuffer];
+}
+
+function recordDiagnostic(kind: ClarErrorKind, status: number, url: string) {
+  const pathOnly = url.split('?')[0].replace(/^https?:\/\/[^/]+/, '');
+  diagnosticsBuffer.unshift({
+    kind,
+    status,
+    path: pathOnly,
+    time: new Date().toISOString(),
+  });
+  if (diagnosticsBuffer.length > DIAGNOSTICS_MAX) {
+    diagnosticsBuffer.length = DIAGNOSTICS_MAX;
+  }
+}
+
 export class APIError extends Error {
+  public kind: ClarErrorKind;
+  public retryable: boolean;
+  public requestId?: string;
+  public userMessage: string;
+
   constructor(
     public status: number,
     message: string,
-    public detail?: string
+    public detail?: string,
+    kind?: ClarErrorKind,
+    retryable?: boolean,
+    requestId?: string
   ) {
     super(message);
     this.name = 'APIError';
+    this.userMessage = message;
+    this.kind =
+      kind ??
+      (status === 401 || status === 403
+        ? 'auth'
+        : status === 422
+          ? 'validation'
+          : status === 429
+            ? 'rate_limit'
+            : status === 503
+              ? 'unavailable'
+              : status >= 500
+                ? 'server'
+                : 'unknown');
+    this.retryable =
+      retryable ?? (status === 0 || status === 429 || status >= 500);
+    this.requestId = requestId;
   }
+}
+
+const GET_TIMEOUT_MS = 15_000;
+const MUTATION_TIMEOUT_MS = 20_000;
+const GET_RETRY_DELAYS = [500, 1500];
+
+async function clarFetch(
+  url: string,
+  init: RequestInit = {}
+): Promise<Response> {
+  const method = (init.method || 'GET').toUpperCase();
+  const isGet = method === 'GET' || method === 'HEAD';
+  const timeoutMs = isGet ? GET_TIMEOUT_MS : MUTATION_TIMEOUT_MS;
+  const maxAttempts = isGet ? 1 + GET_RETRY_DELAYS.length : 1;
+
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    recordDiagnostic('offline', 0, url);
+    throw new APIError(
+      0,
+      "You're offline. Your draft is saved.",
+      undefined,
+      'offline',
+      true
+    );
+  }
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    if (init.signal) {
+      init.signal.addEventListener('abort', () => controller.abort(), { once: true });
+    }
+
+    try {
+      const response = await fetch(url, {
+        ...init,
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+
+      if (isGet && (response.status === 502 || response.status === 503 || response.status === 504) && attempt < maxAttempts - 1) {
+        const delay = GET_RETRY_DELAYS[attempt] + Math.round(Math.random() * 150);
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
+      }
+      return response;
+    } catch (err) {
+      clearTimeout(timer);
+      lastError = err;
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      if (isGet && attempt < maxAttempts - 1 && !init.signal?.aborted) {
+        const delay = GET_RETRY_DELAYS[attempt] + Math.round(Math.random() * 150);
+        await new Promise((r) => setTimeout(r, delay));
+        continue;
+      }
+      const kind: ClarErrorKind = isAbort ? 'timeout' : 'network';
+      recordDiagnostic(kind, 0, url);
+      throw new APIError(
+        0,
+        "Couldn't reach CLAR. Check your connection and try again.",
+        err instanceof Error ? err.message : undefined,
+        kind,
+        true
+      );
+    }
+  }
+
+  recordDiagnostic('network', 0, url);
+  throw lastError instanceof APIError
+    ? lastError
+    : new APIError(
+        0,
+        "Couldn't reach CLAR. Check your connection and try again.",
+        undefined,
+        'network',
+        true
+      );
 }
 
 function extractDetail(body: unknown): string | undefined {
@@ -254,6 +407,8 @@ async function handleResponse<T>(
   response: Response,
   options?: { suppressAuthClear?: boolean; custom401?: string }
 ): Promise<T> {
+  const reqId = response.headers.get('x-request-id') ?? undefined;
+
   if (response.status === 401 || response.status === 403) {
     if (!options?.suppressAuthClear) {
       clearToken();
@@ -264,10 +419,14 @@ async function handleResponse<T>(
     } catch {
       detail = undefined;
     }
+    recordDiagnostic('auth', response.status, response.url || '/api');
     throw new APIError(
       response.status,
       options?.custom401 || detail || 'Session expired. Please sign in again.',
-      detail
+      detail,
+      'auth',
+      false,
+      reqId
     );
   }
 
@@ -280,47 +439,92 @@ async function handleResponse<T>(
     }
 
     if (response.status === 422) {
+      recordDiagnostic('validation', 422, response.url || '/api');
       throw new APIError(
         422,
         detail || 'Please check the numbers or fields you entered.',
-        detail
+        detail,
+        'validation',
+        false,
+        reqId
+      );
+    }
+
+    if (response.status === 429) {
+      recordDiagnostic('rate_limit', 429, response.url || '/api');
+      const retryAfter = response.headers.get('retry-after');
+      const mins = retryAfter && Number(retryAfter) > 0 ? Math.max(1, Math.ceil(Number(retryAfter) / 60)) : null;
+      throw new APIError(
+        429,
+        mins
+          ? `You've reached the limit for checks without an account. Sign in to keep going, or try again in ${mins} minutes.`
+          : "You've reached the limit for checks without an account. Sign in to keep going, or try again in a few minutes.",
+        detail,
+        'rate_limit',
+        true,
+        reqId
       );
     }
 
     if (response.status === 409) {
+      recordDiagnostic('validation', 409, response.url || '/api');
       throw new APIError(
         409,
-        detail || 'An account with this email already exists.',
-        detail
+        detail || 'An account with this email already exists. Sign in instead.',
+        detail,
+        'validation',
+        false,
+        reqId
       );
     }
 
     if (response.status === 404) {
-      throw new APIError(404, detail || 'This record was not found.', detail);
+      recordDiagnostic('unknown', 404, response.url || '/api');
+      throw new APIError(404, detail || 'This record was not found.', detail, 'unknown', false, reqId);
     }
 
     if (response.status === 503) {
+      recordDiagnostic('unavailable', 503, response.url || '/api');
       throw new APIError(
         503,
-        detail || 'This sign-in method is currently unavailable.',
-        detail
+        detail || "Google sign-in isn't available right now. Use email or continue as guest.",
+        detail,
+        'unavailable',
+        true,
+        reqId
       );
     }
 
+    recordDiagnostic('server', response.status, response.url || '/api');
     throw new APIError(
       response.status,
-      detail || 'Something went wrong reaching the server. Please try again.',
-      detail
+      'Something went wrong on our side. Try again.',
+      detail,
+      'server',
+      true,
+      reqId
     );
   }
 
-  return response.json() as Promise<T>;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    recordDiagnostic('server', response.status, response.url || '/api');
+    throw new APIError(
+      response.status || 500,
+      'Something went wrong on our side. Try again.',
+      'Malformed JSON response',
+      'server',
+      true,
+      reqId
+    );
+  }
 }
 
 function authHeaders(token?: string): Record<string, string> {
   const active = token ?? getToken();
   if (!active) {
-    throw new APIError(401, 'Please sign in to continue.');
+    throw new APIError(401, 'Please sign in to continue.', undefined, 'auth', false);
   }
   return {
     Authorization: `Bearer ${active}`,
@@ -332,7 +536,7 @@ function authHeaders(token?: string): Record<string, string> {
 // =====================
 
 export async function registerUser(payload: RegisterRequest): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/register`, {
+  const response = await clarFetch(`${API_BASE_URL}/auth/register`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -347,21 +551,21 @@ export async function registerUser(payload: RegisterRequest): Promise<AuthRespon
 export async function loginWithEmailPassword(
   payload: LoginRequest
 ): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/login`, {
+  const response = await clarFetch(`${API_BASE_URL}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
   const data = await handleResponse<AuthResponse>(response, {
     suppressAuthClear: true,
-    custom401: 'Invalid email or password.',
+    custom401: 'Email or password is incorrect.',
   });
   setToken(data.token);
   return data;
 }
 
 export async function loginAsGuest(): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/guest`, {
+  const response = await clarFetch(`${API_BASE_URL}/auth/guest`, {
     method: 'POST',
   });
   const data = await handleResponse<AuthResponse>(response, {
@@ -372,21 +576,21 @@ export async function loginAsGuest(): Promise<AuthResponse> {
 }
 
 export async function loginWithGoogle(idToken: string): Promise<AuthResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/google`, {
+  const response = await clarFetch(`${API_BASE_URL}/auth/google`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id_token: idToken }),
   });
   const data = await handleResponse<AuthResponse>(response, {
     suppressAuthClear: true,
-    custom401: 'Google sign-in could not be verified.',
+    custom401: "Google couldn't verify that sign-in. Try again.",
   });
   setToken(data.token);
   return data;
 }
 
 export async function getMe(): Promise<MeResponse> {
-  const response = await fetch(`${API_BASE_URL}/auth/me`, {
+  const response = await clarFetch(`${API_BASE_URL}/auth/me`, {
     headers: authHeaders(),
   });
   return handleResponse<MeResponse>(response);
@@ -396,7 +600,7 @@ export async function logoutUser(): Promise<void> {
   const token = getToken();
   try {
     if (token) {
-      await fetch(`${API_BASE_URL}/auth/logout`, {
+      await clarFetch(`${API_BASE_URL}/auth/logout`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -417,7 +621,7 @@ export function logout() {
 // =====================
 
 export async function simulate(request: SimulateRequest): Promise<SimulateResponse> {
-  const response = await fetch(`${API_BASE_URL}/simulate`, {
+  const response = await clarFetch(`${API_BASE_URL}/simulate`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -431,7 +635,7 @@ export async function simulate(request: SimulateRequest): Promise<SimulateRespon
 export async function simulateGuest(
   request: Partial<GuestSimulateRequest> & { amount: number; category: string }
 ): Promise<SimulateResponse> {
-  const response = await fetch(`${API_BASE_URL}/simulate/guest`, {
+  const response = await clarFetch(`${API_BASE_URL}/simulate/guest`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -446,7 +650,7 @@ export async function simulateGuest(
 }
 
 export async function getCategories(): Promise<Category[]> {
-  const response = await fetch(`${API_BASE_URL}/categories`);
+  const response = await clarFetch(`${API_BASE_URL}/categories`);
   return handleResponse<Category[]>(response, { suppressAuthClear: true });
 }
 
@@ -464,14 +668,14 @@ export async function getDecisions(
   if (typeof params.limit === 'number') sp.set('limit', String(params.limit));
   if (typeof params.offset === 'number') sp.set('offset', String(params.offset));
   const qs = sp.toString();
-  const response = await fetch(`${API_BASE_URL}/decisions${qs ? `?${qs}` : ''}`, {
+  const response = await clarFetch(`${API_BASE_URL}/decisions${qs ? `?${qs}` : ''}`, {
     headers: authHeaders(),
   });
   return handleResponse<DecisionsListResponse>(response);
 }
 
 export async function getDecisionById(id: string): Promise<DecisionLogEntry> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/decisions/${encodeURIComponent(id)}`,
     {
       headers: authHeaders(),
@@ -484,7 +688,7 @@ export async function recordDecisionOutcome(
   decisionId: string,
   outcome: ApiOutcome
 ): Promise<OutcomeResponse> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/decisions/${encodeURIComponent(decisionId)}/outcome`,
     {
       method: 'POST',
@@ -499,7 +703,7 @@ export async function recordDecisionOutcome(
 }
 
 export async function exportDecisionsCsv(): Promise<Blob> {
-  const response = await fetch(`${API_BASE_URL}/decisions/export/csv`, {
+  const response = await clarFetch(`${API_BASE_URL}/decisions/export/csv`, {
     headers: authHeaders(),
   });
   if (response.status === 401 || response.status === 403) {
@@ -515,7 +719,7 @@ export async function exportDecisionsCsv(): Promise<Blob> {
 export async function deleteDecision(
   decisionId: string
 ): Promise<{ ok: boolean; deleted_id: string }> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/decisions/${encodeURIComponent(decisionId)}`,
     {
       method: 'DELETE',
@@ -530,7 +734,7 @@ export async function deleteDecision(
 // =====================
 
 export async function getDashboardSummary(): Promise<DashboardSummary> {
-  const response = await fetch(`${API_BASE_URL}/dashboard/summary`, {
+  const response = await clarFetch(`${API_BASE_URL}/dashboard/summary`, {
     headers: authHeaders(),
   });
   return handleResponse<DashboardSummary>(response);
@@ -538,7 +742,7 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
 
 export async function getMonthlyInsights(month?: string): Promise<MonthlyInsights> {
   const qs = month ? `?month=${encodeURIComponent(month)}` : '';
-  const response = await fetch(`${API_BASE_URL}/insights/monthly${qs}`, {
+  const response = await clarFetch(`${API_BASE_URL}/insights/monthly${qs}`, {
     headers: authHeaders(),
   });
   return handleResponse<MonthlyInsights>(response);
@@ -549,14 +753,14 @@ export async function getMonthlyInsights(month?: string): Promise<MonthlyInsight
 // =====================
 
 export async function getGoals(): Promise<GoalResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/goals`, {
+  const response = await clarFetch(`${API_BASE_URL}/goals`, {
     headers: authHeaders(),
   });
   return handleResponse<GoalResponse[]>(response);
 }
 
 export async function createGoal(payload: GoalCreateRequest): Promise<GoalResponse> {
-  const response = await fetch(`${API_BASE_URL}/goals`, {
+  const response = await clarFetch(`${API_BASE_URL}/goals`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -571,7 +775,7 @@ export async function updateGoal(
   goalId: string,
   payload: GoalUpdateRequest
 ): Promise<GoalResponse> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/goals/${encodeURIComponent(goalId)}`,
     {
       method: 'PUT',
@@ -588,7 +792,7 @@ export async function updateGoal(
 export async function deleteGoal(
   goalId: string
 ): Promise<{ ok: boolean; deleted_id: string }> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/goals/${encodeURIComponent(goalId)}`,
     {
       method: 'DELETE',
@@ -599,7 +803,7 @@ export async function deleteGoal(
 }
 
 export async function getGoalImpact(goalId: string): Promise<GoalImpactResponse> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/goals/${encodeURIComponent(goalId)}/impact`,
     {
       headers: authHeaders(),
@@ -613,7 +817,7 @@ export async function getGoalImpact(goalId: string): Promise<GoalImpactResponse>
 // =====================
 
 export async function getProfile(): Promise<ProfileResponse> {
-  const response = await fetch(`${API_BASE_URL}/profile`, {
+  const response = await clarFetch(`${API_BASE_URL}/profile`, {
     headers: authHeaders(),
   });
   return handleResponse<ProfileResponse>(response);
@@ -622,7 +826,7 @@ export async function getProfile(): Promise<ProfileResponse> {
 export async function updateProfile(
   payload: ProfileUpdateRequest
 ): Promise<ProfileResponse> {
-  const response = await fetch(`${API_BASE_URL}/profile`, {
+  const response = await clarFetch(`${API_BASE_URL}/profile`, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
@@ -634,14 +838,14 @@ export async function updateProfile(
 }
 
 export async function exportProfileData(): Promise<Record<string, unknown>> {
-  const response = await fetch(`${API_BASE_URL}/profile/export`, {
+  const response = await clarFetch(`${API_BASE_URL}/profile/export`, {
     headers: authHeaders(),
   });
   return handleResponse<Record<string, unknown>>(response);
 }
 
 export async function deleteAccountData(): Promise<{ ok: boolean; deleted: boolean }> {
-  const response = await fetch(`${API_BASE_URL}/profile/delete`, {
+  const response = await clarFetch(`${API_BASE_URL}/profile/delete`, {
     method: 'DELETE',
     headers: authHeaders(),
   });
@@ -657,7 +861,7 @@ export async function deleteAccountData(): Promise<{ ok: boolean; deleted: boole
 export async function computeSandbox(
   payload: Partial<SandboxComputeRequest>
 ): Promise<SandboxComputeResponse> {
-  const response = await fetch(`${API_BASE_URL}/sandbox/compute`, {
+  const response = await clarFetch(`${API_BASE_URL}/sandbox/compute`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
@@ -677,7 +881,7 @@ export async function computeSandbox(
 export async function saveSandboxScenario(
   payload: SandboxSaveRequest
 ): Promise<SandboxItemResponse> {
-  const response = await fetch(`${API_BASE_URL}/sandbox/save`, {
+  const response = await clarFetch(`${API_BASE_URL}/sandbox/save`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -689,7 +893,7 @@ export async function saveSandboxScenario(
 }
 
 export async function getSandboxScenarios(): Promise<SandboxItemResponse[]> {
-  const response = await fetch(`${API_BASE_URL}/sandbox`, {
+  const response = await clarFetch(`${API_BASE_URL}/sandbox`, {
     headers: authHeaders(),
   });
   return handleResponse<SandboxItemResponse[]>(response);
@@ -698,7 +902,7 @@ export async function getSandboxScenarios(): Promise<SandboxItemResponse[]> {
 export async function deleteSandboxScenario(
   scenarioId: string
 ): Promise<{ ok: boolean; deleted_id: string }> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/sandbox/${encodeURIComponent(scenarioId)}`,
     {
       method: 'DELETE',
@@ -715,7 +919,7 @@ export async function deleteSandboxScenario(
 export async function getBenchmarkGold(
   amount = 10000
 ): Promise<BenchmarkGoldResponse> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/benchmarks/gold?amount=${encodeURIComponent(String(amount))}`
   );
   return handleResponse<BenchmarkGoldResponse>(response, { suppressAuthClear: true });
@@ -725,7 +929,7 @@ export async function getBenchmarkFd(
   amount = 10000,
   years = 1
 ): Promise<BenchmarkFdResponse> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/benchmarks/fd?amount=${encodeURIComponent(String(amount))}&years=${encodeURIComponent(String(years))}`
   );
   return handleResponse<BenchmarkFdResponse>(response, { suppressAuthClear: true });
@@ -741,7 +945,7 @@ export async function getTimeCost(
   if (monthlyIncome && monthlyIncome > 0) {
     sp.set('monthly_income', String(monthlyIncome));
   }
-  const response = await fetch(`${API_BASE_URL}/benchmarks/time-cost?${sp.toString()}`);
+  const response = await clarFetch(`${API_BASE_URL}/benchmarks/time-cost?${sp.toString()}`);
   return handleResponse<BenchmarkTimeCostResponse>(response, {
     suppressAuthClear: true,
   });
@@ -750,7 +954,7 @@ export async function getTimeCost(
 export async function getBenchmarkAlternatives(
   amount: number
 ): Promise<BenchmarkAlternativesResponse> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/benchmarks/alternatives?amount=${encodeURIComponent(String(amount))}`
   );
   return handleResponse<BenchmarkAlternativesResponse>(response, {
@@ -759,7 +963,7 @@ export async function getBenchmarkAlternatives(
 }
 
 export async function getBenchmarkFestivals(): Promise<BenchmarkFestivalsResponse> {
-  const response = await fetch(`${API_BASE_URL}/benchmarks/festivals`);
+  const response = await clarFetch(`${API_BASE_URL}/benchmarks/festivals`);
   return handleResponse<BenchmarkFestivalsResponse>(response, {
     suppressAuthClear: true,
   });
@@ -768,7 +972,7 @@ export async function getBenchmarkFestivals(): Promise<BenchmarkFestivalsRespons
 export async function getBenchmarkCurrency(
   amount = 1000
 ): Promise<BenchmarkCurrencyResponse> {
-  const response = await fetch(
+  const response = await clarFetch(
     `${API_BASE_URL}/benchmarks/currency?amount=${encodeURIComponent(String(amount))}`
   );
   return handleResponse<BenchmarkCurrencyResponse>(response, {
@@ -777,13 +981,13 @@ export async function getBenchmarkCurrency(
 }
 
 export async function getBenchmarkSources(): Promise<BenchmarkSourcesResponse> {
-  const response = await fetch(`${API_BASE_URL}/benchmarks/sources`);
+  const response = await clarFetch(`${API_BASE_URL}/benchmarks/sources`);
   return handleResponse<BenchmarkSourcesResponse>(response, {
     suppressAuthClear: true,
   });
 }
 
 export async function getApiHealth(): Promise<HealthResponse> {
-  const response = await fetch(`${API_BASE_URL}/health`);
+  const response = await clarFetch(`${API_BASE_URL}/health`);
   return handleResponse<HealthResponse>(response, { suppressAuthClear: true });
 }

@@ -13,14 +13,19 @@ import {
   ChevronDown,
   Lock,
   UserRound,
+  Eye,
+  EyeOff,
+  ShieldCheck,
 } from 'lucide-react';
 import { TopBar } from '@/components/clar/top-bar';
 import { BottomBar } from '@/components/clar/bottom-bar';
+import { HeroScene } from '@/components/clar/hero-scene';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthActions } from '@/hooks/use-auth';
 import { loadCheckDraft, useSession } from '@/contexts/SessionContext';
+import { COPY } from '@/lib/copy';
 import { setToken } from '@/lib/api/client';
 
 declare global {
@@ -48,12 +53,24 @@ const IS_PRODUCTION =
   process.env.NODE_ENV === 'production' ||
   process.env.NEXT_PUBLIC_APP_ENV === 'production';
 
+export function sanitizeNextRoute(nextParam: string | null): string | null {
+  if (!nextParam) return null;
+  const trimmed = nextParam.trim();
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.startsWith('/\\')) {
+    return null;
+  }
+  return trimmed;
+}
+
 function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { resolvedTheme } = useTheme();
   const { refreshAuth } = useSession();
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
+  const initializedClientRef = useRef<string | null>(null);
+  const callbackRef = useRef<(response: { credential?: string }) => void>(() => {});
+
   const {
     isLoading,
     error: authError,
@@ -65,10 +82,13 @@ function LoginPageContent() {
   } = useAuthActions();
 
   const [googleClientId, setGoogleClientId] = useState(BUILD_GOOGLE_CLIENT_ID);
+  const [configResolved, setConfigResolved] = useState(Boolean(BUILD_GOOGLE_CLIENT_ID));
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [capsLockOn, setCapsLockOn] = useState(false);
   const [quickEmail, setQuickEmail] = useState('demo@clar.local');
   const [localError, setLocalError] = useState<string | null>(null);
   const [quickLoading, setQuickLoading] = useState(false);
@@ -79,66 +99,82 @@ function LoginPageContent() {
   const busy = isLoading || quickLoading;
 
   const getPostLoginRoute = () => {
-    const nextParam = searchParams.get('next');
-    if (nextParam && nextParam.startsWith('/') && !nextParam.startsWith('//')) {
-      return nextParam;
-    }
-    if (loadCheckDraft()?.amount) {
-      return '/check';
-    }
+    const safeNext = sanitizeNextRoute(searchParams.get('next'));
+    if (safeNext) return safeNext;
+    if (loadCheckDraft()?.amount) return '/check';
     return '/overview';
   };
 
-  useEffect(() => {
-    if (!googleClientId) {
-      fetch('/auth-config', { cache: 'no-store' })
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data: { googleClientId?: string } | null) => {
-          if (data?.googleClientId) {
-            setGoogleClientId(data.googleClientId);
-          }
-        })
-        .catch(() => {
-          // Ignore runtime config fetch failure cleanly
-        });
+  callbackRef.current = async (response) => {
+    if (!response.credential) {
+      setLocalError(COPY.auth.googleInvalid);
+      return;
     }
+    setLocalError(null);
+    const ok = await loginWithGoogle(response.credential);
+    if (ok) {
+      router.push(getPostLoginRoute());
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch('/auth-config', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { googleClientId?: string } | null) => {
+        if (!active || !data) return;
+        setGoogleClientId(data.googleClientId || '');
+      })
+      .catch(() => {
+        // Keep build-time value only if runtime config endpoint is unreachable
+      })
+      .finally(() => {
+        if (active) setConfigResolved(true);
+      });
+
     if (typeof window !== 'undefined' && window.google?.accounts?.id) {
       setGsiReady(true);
     }
-  }, [googleClientId]);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Timeout if Google script is blocked by privacy extensions / offline
+  useEffect(() => {
+    if (!googleClientId || gsiReady || gsiLoadError) return;
+    const timer = window.setTimeout(() => {
+      if (!window.google?.accounts?.id) {
+        setGsiLoadError(true);
+      }
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [googleClientId, gsiReady, gsiLoadError]);
 
   useEffect(() => {
     if (!gsiReady || !googleClientId || !googleBtnRef.current) return;
-    if (!window.google?.accounts?.id) return;
+    const gsi = window.google?.accounts?.id;
+    if (!gsi) return;
 
-    window.google.accounts.id.initialize({
-      client_id: googleClientId,
-      callback: async (response) => {
-        if (!response.credential) {
-          setLocalError('Google did not return a sign-in token. Try again.');
-          return;
-        }
-        setLocalError(null);
-        const ok = await loginWithGoogle(response.credential);
-        if (ok) {
-          router.push(getPostLoginRoute());
-        }
-      },
-    });
+    if (initializedClientRef.current !== googleClientId) {
+      gsi.initialize({
+        client_id: googleClientId,
+        callback: (res) => callbackRef.current(res),
+      });
+      initializedClientRef.current = googleClientId;
+    }
 
     const containerWidth = googleBtnRef.current.clientWidth || 360;
     const buttonWidth = Math.min(380, Math.max(240, Math.floor(containerWidth)));
-
     googleBtnRef.current.innerHTML = '';
-    window.google.accounts.id.renderButton(googleBtnRef.current, {
+    gsi.renderButton(googleBtnRef.current, {
       theme: resolvedTheme === 'dark' ? 'filled_black' : 'outline',
       size: 'large',
       width: buttonWidth,
       text: 'signin_with',
       shape: 'rectangular',
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gsiReady, googleClientId, loginWithGoogle, resolvedTheme, router]);
+  }, [gsiReady, googleClientId, resolvedTheme]);
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -206,10 +242,13 @@ function LoginPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-screen flex flex-col">
       <TopBar showLogout={false} />
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10 pb-24 md:pb-12">
+      <main
+        id="main"
+        className="relative z-10 flex-1 mx-auto w-full max-w-[1120px] px-4 sm:px-6 md:px-8 py-10 pb-28 md:pb-14 flex items-center"
+      >
         {googleClientId && (
           <Script
             src="https://accounts.google.com/gsi/client"
@@ -222,235 +261,292 @@ function LoginPageContent() {
           />
         )}
 
-        <div className="w-full max-w-md space-y-4">
-          <div className="flex justify-center">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border border-border bg-card text-muted-foreground">
-              <Lock className="h-3.5 w-3.5 text-[var(--clarity)]" aria-hidden="true" />
-              No bank access. No payments. No tracking.
-            </span>
-          </div>
+        <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Left: Auth Card */}
+          <div className="lg:col-span-6 w-full max-w-md mx-auto">
+            <div className="raised gborder rounded-[28px] p-6 sm:p-7 space-y-5">
+              <div className="space-y-1.5">
+                <h1 className="font-display text-[28px] sm:text-[34px] font-bold leading-tight text-ink">
+                  {mode === 'signin' ? 'Sign in to CLAR' : 'Create your CLAR account'}
+                </h1>
+                <p className="text-sm text-ink-2">
+                  Keep your spending checks, savings goals, and monthly insights private.
+                </p>
+              </div>
 
-          <div className="rounded-[16px] border border-border bg-card p-6 space-y-5">
-            <div className="space-y-1">
-              <h1 className="font-display text-2xl font-semibold text-foreground">
-                {mode === 'signin' ? 'Sign in to CLAR' : 'Create your CLAR account'}
-              </h1>
-              <p className="text-sm text-muted-foreground">
-                Keep your spending checks, savings goals, and monthly insights private.
-              </p>
-            </div>
+              {/* Primary Google path when configured */}
+              {googleClientId ? (
+                <div className="space-y-2">
+                  <div
+                    ref={googleBtnRef}
+                    className="w-full min-h-[44px] flex items-center justify-center"
+                  >
+                    {!gsiReady && !gsiLoadError && (
+                      <div className="w-full h-11 rounded-xl border border-line bg-canvas-2 flex items-center justify-center text-xs text-ink-2 gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Loading Google Sign-In...
+                      </div>
+                    )}
+                  </div>
+                  {gsiLoadError && (
+                    <p
+                      role="status"
+                      className="rounded-xl border border-line bg-canvas-2 px-3 py-2 text-xs text-ink-2"
+                    >
+                      {COPY.auth.googleBlocked}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                configResolved && (
+                  <p className="rounded-xl border border-line bg-canvas-2 px-3 py-2 text-xs text-ink-2">
+                    {COPY.auth.googleUnavailable}
+                  </p>
+                )
+              )}
 
-            <div className="grid grid-cols-2 rounded-[10px] border border-border bg-muted/40 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('signin');
-                  setLocalError(null);
-                  clearError();
-                }}
-                className={`min-h-[38px] rounded-[8px] text-sm font-medium transition-colors ${
-                  mode === 'signin'
-                    ? 'bg-card text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Sign in
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('register');
-                  setLocalError(null);
-                  clearError();
-                }}
-                className={`min-h-[38px] rounded-[8px] text-sm font-medium transition-colors ${
-                  mode === 'register'
-                    ? 'bg-card text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Create account
-              </button>
-            </div>
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-grow border-t border-line" />
+                <span className="mx-3 shrink text-xs text-ink-3">or with email</span>
+                <div className="flex-grow border-t border-line" />
+              </div>
 
-            <form onSubmit={handleCredentialsSubmit} className="space-y-3.5">
-              {mode === 'register' && (
+              <div className="grid grid-cols-2 rounded-xl border border-line bg-canvas-2 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('signin');
+                    setLocalError(null);
+                    clearError();
+                  }}
+                  className={`min-h-[40px] rounded-lg text-sm font-medium transition-colors ${
+                    mode === 'signin'
+                      ? 'bg-surface text-ink shadow-xs font-semibold'
+                      : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('register');
+                    setLocalError(null);
+                    clearError();
+                  }}
+                  className={`min-h-[40px] rounded-lg text-sm font-medium transition-colors ${
+                    mode === 'register'
+                      ? 'bg-surface text-ink shadow-xs font-semibold'
+                      : 'text-ink-2 hover:text-ink'
+                  }`}
+                >
+                  Create account
+                </button>
+              </div>
+
+              <form onSubmit={handleCredentialsSubmit} className="space-y-3.5">
+                {mode === 'register' && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="auth-name" className="text-xs font-medium text-ink">
+                      Your name (optional)
+                    </Label>
+                    <Input
+                      id="auth-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      disabled={busy}
+                      placeholder="Aarav"
+                      autoComplete="name"
+                      className="h-11 rounded-xl"
+                    />
+                  </div>
+                )}
+
                 <div className="space-y-1.5">
-                  <Label htmlFor="auth-name" className="text-xs font-medium text-foreground">
-                    Your name (optional)
+                  <Label htmlFor="auth-email" className="text-xs font-medium text-ink">
+                    Email address
                   </Label>
                   <Input
-                    id="auth-name"
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    id="auth-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     disabled={busy}
-                    placeholder="Aarav"
-                    autoComplete="name"
-                    className="h-11 rounded-[10px]"
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    className="h-11 rounded-xl"
                   />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="auth-password" className="text-xs font-medium text-ink">
+                      Password
+                    </Label>
+                    <span className="text-[11px] text-ink-3">At least 6 characters</span>
+                  </div>
+                  <div className="relative">
+                    <Input
+                      id="auth-password"
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      onKeyUp={(e) => setCapsLockOn(e.getModifierState('CapsLock'))}
+                      disabled={busy}
+                      placeholder="Enter password"
+                      autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                      className="h-11 pr-11 rounded-xl"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((p) => !p)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-ink-2 hover:text-ink"
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
+                  {capsLockOn && (
+                    <p className="text-[11px] font-medium text-[var(--warn)]">
+                      Caps Lock is on.
+                    </p>
+                  )}
+                </div>
+
+                <Button type="submit" disabled={busy} className="w-full btn-primary">
+                  {isLoading && !quickLoading ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                      {mode === 'signin' ? 'Signing in...' : 'Creating account...'}
+                    </>
+                  ) : mode === 'signin' ? (
+                    'Sign in with email'
+                  ) : (
+                    'Create account'
+                  )}
+                </Button>
+              </form>
+
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={handleGuestContinue}
+                className="w-full min-h-[44px] rounded-xl bg-surface border-line-strong text-ink"
+              >
+                <UserRound className="mr-2 h-4 w-4 text-brand-text" aria-hidden="true" />
+                Continue as guest
+              </Button>
+
+              {displayError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-[var(--reflect-line)] bg-[var(--reflect-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--reflect)]"
+                >
+                  {displayError}
                 </div>
               )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="auth-email" className="text-xs font-medium text-foreground">
-                  Email address
-                </Label>
-                <Input
-                  id="auth-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={busy}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  className="h-11 rounded-[10px]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="auth-password" className="text-xs font-medium text-foreground">
-                  Password
-                </Label>
-                <Input
-                  id="auth-password"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={busy}
-                  placeholder="At least 6 characters"
-                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
-                  className="h-11 rounded-[10px]"
-                />
-              </div>
-
-              <Button
-                type="submit"
-                disabled={busy}
-                className="w-full min-h-[44px] rounded-[10px] bg-primary text-primary-foreground"
-              >
-                {isLoading && !quickLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                    {mode === 'signin' ? 'Signing in...' : 'Creating account...'}
-                  </>
-                ) : mode === 'signin' ? (
-                  'Sign in with email'
-                ) : (
-                  'Create account'
-                )}
-              </Button>
-            </form>
-
-            {googleClientId && (
-              <div className="space-y-2 pt-1">
-                <div
-                  ref={googleBtnRef}
-                  className="w-full min-h-[44px] flex items-center justify-center"
-                >
-                  {!gsiReady && !gsiLoadError && (
-                    <div className="w-full h-11 rounded-[10px] border border-border bg-muted/30 flex items-center justify-center text-xs text-muted-foreground gap-2">
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Loading Google Sign-In...
-                    </div>
-                  )}
-                </div>
-                {gsiLoadError && (
-                  <p className="rounded-[10px] border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
-                    Could not load Google Sign-In. Check your connection and refresh.
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="relative flex items-center py-0.5">
-              <div className="flex-grow border-t border-border" />
-              <span className="mx-3 shrink text-xs text-muted-foreground">or</span>
-              <div className="flex-grow border-t border-border" />
-            </div>
-
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={handleGuestContinue}
-              className="w-full min-h-[44px] rounded-[10px] bg-card"
-            >
-              <UserRound className="mr-2 h-4 w-4 text-[var(--clarity)]" aria-hidden="true" />
-              Continue as guest
-            </Button>
-
-            {displayError && (
-              <div
-                role="alert"
-                className="rounded-[10px] border border-[var(--verdict-reflect-border)] bg-[var(--verdict-reflect-bg)] px-3 py-2.5 text-xs font-medium text-[var(--verdict-reflect)]"
-              >
-                {displayError}
-              </div>
-            )}
-
-            {!IS_PRODUCTION && (
-              <details className="group rounded-[10px] border border-border bg-muted/20 px-3 py-2">
-                <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground min-h-[36px]">
-                  <span className="flex items-center gap-1.5">
-                    <Sparkles className="h-3.5 w-3.5 text-[var(--clarity)]" aria-hidden="true" />
-                    Developer: quick local sign-in
-                  </span>
-                  <ChevronDown
-                    className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
-                    aria-hidden="true"
-                  />
-                </summary>
-                <form onSubmit={handleQuickLocalSignIn} className="mt-3 space-y-2.5 pt-2 border-t border-border">
-                  <Label htmlFor="quick-email" className="text-xs text-muted-foreground">
-                    Local test email
-                  </Label>
-                  <Input
-                    id="quick-email"
-                    type="email"
-                    value={quickEmail}
-                    onChange={(e) => setQuickEmail(e.target.value)}
-                    disabled={busy}
-                    className="h-10 rounded-[10px] text-xs"
-                  />
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    disabled={busy}
-                    className="w-full min-h-[40px] rounded-[10px]"
+              {!IS_PRODUCTION && (
+                <details className="group rounded-xl border border-line bg-canvas-2/60 px-3 py-2">
+                  <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium text-ink-2 hover:text-ink min-h-[36px]">
+                    <span className="flex items-center gap-1.5">
+                      <Sparkles className="h-3.5 w-3.5 text-brand-text" aria-hidden="true" />
+                      Developer: quick local sign-in
+                    </span>
+                    <ChevronDown
+                      className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
+                      aria-hidden="true"
+                    />
+                  </summary>
+                  <form
+                    onSubmit={handleQuickLocalSignIn}
+                    className="mt-3 space-y-2.5 pt-2 border-t border-line"
                   >
-                    {quickLoading ? 'Signing in...' : 'Continue in 1 click'}
-                  </Button>
-                </form>
-              </details>
-            )}
+                    <Label htmlFor="quick-email" className="text-xs text-ink-2">
+                      Local test email
+                    </Label>
+                    <Input
+                      id="quick-email"
+                      type="email"
+                      value={quickEmail}
+                      onChange={(e) => setQuickEmail(e.target.value)}
+                      disabled={busy}
+                      className="h-10 rounded-xl text-xs"
+                    />
+                    <Button
+                      type="submit"
+                      variant="secondary"
+                      disabled={busy}
+                      className="w-full min-h-[40px] rounded-xl"
+                    >
+                      {quickLoading ? 'Signing in...' : 'Continue in 1 click'}
+                    </Button>
+                  </form>
+                </details>
+              )}
 
-            <div className="pt-3 border-t border-border grid grid-cols-2 gap-2.5">
-              <Button
-                asChild
-                variant="outline"
-                className="w-full min-h-[44px] rounded-[10px] text-xs bg-card"
-              >
-                <Link href="/sandbox">
-                  <FlaskConical className="mr-1.5 h-3.5 w-3.5 text-[var(--clarity)]" aria-hidden="true" />
-                  Try practice mode
-                </Link>
-              </Button>
-              <Button
-                asChild
-                variant="ghost"
-                className="w-full min-h-[44px] rounded-[10px] text-xs"
-              >
-                <Link href="/">
-                  <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                  Back to home
-                </Link>
-              </Button>
+              <div className="pt-3 border-t border-line grid grid-cols-2 gap-2.5">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="w-full min-h-[44px] rounded-xl text-xs bg-surface"
+                >
+                  <Link href="/sandbox">
+                    <FlaskConical className="mr-1.5 h-3.5 w-3.5 text-brand-text" aria-hidden="true" />
+                    Try practice mode
+                  </Link>
+                </Button>
+                <Button
+                  asChild
+                  variant="ghost"
+                  className="w-full min-h-[44px] rounded-xl text-xs text-ink-2"
+                >
+                  <Link href="/">
+                    <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    Back to home
+                  </Link>
+                </Button>
+              </div>
             </div>
           </div>
+
+          {/* Right: Desktop Night Aurora Panel */}
+          <aside className="hidden lg:block lg:col-span-6">
+            <div className="dark relative isolate overflow-hidden rounded-[28px] bg-canvas text-ink p-8 border border-line shadow-lg space-y-6">
+              <div className="atmo-layer atmo-night" data-on="true" aria-hidden="true" />
+              <div className="relative z-10 space-y-6">
+                <HeroScene hours={16} />
+                <div className="space-y-3">
+                  <h2 className="font-display text-2xl font-bold text-ink">
+                    Calm clarity before every spend
+                  </h2>
+                  <ul className="space-y-2.5 text-sm text-ink-2">
+                    <li className="flex items-center gap-2.5">
+                      <Lock className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
+                      No bank logins, cards, or payment links ever requested.
+                    </li>
+                    <li className="flex items-center gap-2.5">
+                      <ShieldCheck className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
+                      Deterministic five-rule verdicts with plain-language reasons.
+                    </li>
+                    <li className="flex items-center gap-2.5">
+                      <UserRound className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
+                      Export JSON/CSV or delete your account data anytime in Settings.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </aside>
         </div>
       </main>
 
@@ -463,8 +559,8 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
-          <p className="text-sm text-muted-foreground">Loading sign-in...</p>
+        <div className="min-h-screen flex items-center justify-center">
+          <p className="text-sm text-ink-2">Loading sign-in...</p>
         </div>
       }
     >

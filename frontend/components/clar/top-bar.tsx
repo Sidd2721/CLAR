@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
+import { useQueryClient } from '@tanstack/react-query';
 import { motion, useReducedMotion } from 'motion/react';
 import {
   LogOut,
@@ -57,6 +58,7 @@ function getInitials(name?: string | null, email?: string | null): string {
 export function TopBar({ showLogout, onLogout }: TopBarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { resolvedTheme, setTheme } = useTheme();
   const prefersReducedMotion = useReducedMotion();
   const { isSignedIn, user, signOut, refreshAuth } = useSession();
@@ -101,7 +103,7 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
   useEffect(() => {
     if (!mounted) return;
     const meta = document.querySelector('meta[name="theme-color"]');
-    const color = resolvedTheme === 'dark' ? '#0A121C' : '#F6F7F5';
+    const color = resolvedTheme === 'dark' ? '#060A17' : '#F5F7FB';
     if (meta) {
       meta.setAttribute('content', color);
     }
@@ -116,6 +118,7 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
     } else {
       void logoutUser();
       signOut();
+      queryClient.clear();
     }
     router.push('/login');
   };
@@ -168,20 +171,20 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
   return (
     <header
       className={cn(
-        'clar-translucent-bar sticky top-0 z-40 h-16 transition-[border-color,background-color] duration-150',
-        'bg-[var(--surface)]/86 backdrop-blur-md',
-        scrolled ? 'border-b border-border' : 'border-b border-transparent'
+        'clar-translucent-bar glass sticky top-0 z-40 h-16 transition-[border-color] duration-150 border-x-0 border-t-0 rounded-none',
+        scrolled ? 'border-b border-line' : 'border-b border-transparent'
       )}
     >
       <div className="max-w-[1120px] mx-auto px-3 sm:px-6 h-full flex items-center justify-between gap-2 lg:gap-3">
         <div className="flex items-center gap-2 lg:gap-6 min-w-0">
           <Link
             href="/"
-            className="inline-flex items-center gap-2 min-h-[44px] px-1 rounded-[10px] text-foreground hover:opacity-90 shrink-0"
+            className="inline-flex items-center gap-2.5 min-h-[44px] px-1 rounded-xl text-ink hover:opacity-90 shrink-0"
           >
             <span
               aria-hidden="true"
-              className="w-8 h-8 rounded-[10px] bg-primary text-primary-foreground inline-flex items-center justify-center font-display font-bold text-sm"
+              className="w-8 h-8 rounded-xl text-white inline-flex items-center justify-center font-display font-bold text-sm shadow-sm"
+              style={{ background: 'var(--grad)' }}
             >
               ||
             </span>
@@ -201,10 +204,10 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
                   href={href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative inline-flex items-center min-h-[40px] px-2.5 lg:px-3.5 rounded-[10px] text-sm font-medium transition-colors whitespace-nowrap',
+                    'relative inline-flex items-center min-h-[40px] px-2.5 lg:px-3.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap',
                     active
-                      ? 'text-foreground'
-                      : 'text-muted-foreground hover:text-foreground'
+                      ? 'text-ink font-semibold'
+                      : 'text-ink-2 hover:text-ink'
                   )}
                 >
                   <span>{label}</span>
@@ -212,7 +215,8 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
                     <motion.span
                       layoutId={prefersReducedMotion ? undefined : 'clar-nav-underline'}
                       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute bottom-1 left-2.5 right-2.5 lg:left-3 lg:right-3 h-0.5 rounded-full bg-[var(--clarity)]"
+                      className="absolute bottom-1 left-2.5 right-2.5 lg:left-3 lg:right-3 h-0.5 rounded-full"
+                      style={{ background: 'var(--grad)' }}
                       aria-hidden="true"
                     />
                   )}
@@ -228,9 +232,8 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
             size="sm"
             variant={isCheckActive ? 'secondary' : 'default'}
             className={cn(
-              'hidden sm:inline-flex min-h-[40px] px-3 lg:px-4 rounded-[10px] text-sm font-medium whitespace-nowrap',
-              !isCheckActive &&
-                'bg-[var(--clarity)] text-[var(--accent-foreground)] hover:opacity-90'
+              'hidden sm:inline-flex min-h-[40px] px-3.5 lg:px-4 rounded-xl text-sm font-semibold whitespace-nowrap',
+              !isCheckActive && 'btn-primary h-10'
             )}
           >
             <Link href="/check" aria-current={isCheckActive ? 'page' : undefined}>

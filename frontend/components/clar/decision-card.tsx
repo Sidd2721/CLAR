@@ -3,16 +3,21 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { motion, useReducedMotion } from 'motion/react';
-import { LogIn, RotateCcw } from 'lucide-react';
+import { HelpCircle, LogIn, RotateCcw, Scale } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { VerdictBadge } from './verdict-badge';
+import { VerdictOrb, IsometricSlabs } from './verdict-orb';
 import { TimeRibbon } from './time-ribbon';
 import { ProgressBar } from './progress-bar';
 import { SourceNote } from './source-note';
 import { ReasonList } from './reason-list';
 import { OutcomePicker } from './outcome-picker';
 import { Banner } from './banner';
+import { Ticker } from './ticker';
+import { useTilt } from '@/hooks/use-tilt';
+import { rise, stagger } from '@/lib/motion';
+import { COPY, VERDICT_EXPLAINERS } from '@/lib/copy';
 import {
   CATEGORY_META,
   formatINR,
@@ -40,24 +45,15 @@ interface DecisionCardProps {
   ) => Promise<boolean | void> | boolean | void;
   onReset: () => void;
   hideOutcomePicker?: boolean;
+  interactiveTilt?: boolean;
+  syncAtmosphere?: boolean;
 }
 
-const HEADER_TINT: Record<Decision, { bg: string; bar: string; border: string }> = {
-  ALLOW: {
-    bg: 'bg-[var(--verdict-allow-bg)]',
-    bar: 'bg-[var(--verdict-allow)]',
-    border: 'border-[var(--verdict-allow-border)]',
-  },
-  WARN: {
-    bg: 'bg-[var(--verdict-warn-bg)]',
-    bar: 'bg-[var(--verdict-warn)]',
-    border: 'border-[var(--verdict-warn-border)]',
-  },
-  REFLECT: {
-    bg: 'bg-[var(--verdict-reflect-bg)]',
-    bar: 'bg-[var(--verdict-reflect)]',
-    border: 'border-[var(--verdict-reflect-border)]',
-  },
+const OUTCOME_TOAST_LABELS: Record<SpendOutcome, string> = {
+  Skip: 'Saved: Skipped it',
+  Delayed: 'Saved: Waiting a few days',
+  Purchased: 'Saved: Buying it',
+  Undecided: 'Saved: Still deciding',
 };
 
 export function DecisionCard({
@@ -70,17 +66,19 @@ export function DecisionCard({
   onSelectOutcome,
   onReset,
   hideOutcomePicker = false,
+  interactiveTilt = true,
+  syncAtmosphere = true,
 }: DecisionCardProps) {
   const prefersReducedMotion = useReducedMotion();
+  const headerTiltRef = useTilt<HTMLDivElement>(5);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const amount = Number(result.awareness?.amount ?? 0);
   const verdict = result.verdict;
 
-  const [displayAmount, setDisplayAmount] = useState<number>(
-    prefersReducedMotion ? amount : 0
-  );
   const [outcome, setOutcome] = useState<SpendOutcome | null>(selectedOutcome);
   const [savingOutcome, setSavingOutcome] = useState(false);
+  const [showFormula, setShowFormula] = useState(false);
+  const [showHowDecides, setShowHowDecides] = useState(false);
 
   useEffect(() => {
     setOutcome(selectedOutcome);
@@ -91,26 +89,12 @@ export function DecisionCard({
   }, [result]);
 
   useEffect(() => {
-    if (prefersReducedMotion || amount <= 0) {
-      setDisplayAmount(amount);
-      return;
-    }
-    let raf = 0;
-    const duration = 260;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplayAmount(Math.round(amount * eased));
-      if (progress < 1) {
-        raf = requestAnimationFrame(tick);
-      } else {
-        setDisplayAmount(amount);
-      }
+    if (!syncAtmosphere) return;
+    document.documentElement.dataset.verdict = verdict.toLowerCase();
+    return () => {
+      delete document.documentElement.dataset.verdict;
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [amount, prefersReducedMotion]);
+  }, [verdict, syncAtmosphere]);
 
   const hours = Number(result.awareness?.hours ?? 0);
   const incomeSharePct =
@@ -127,15 +111,7 @@ export function DecisionCard({
       ? result.alignment.budget_share * 100
       : null;
 
-  const tint = HEADER_TINT[verdict] ?? HEADER_TINT.WARN;
   const categoryLabel = CATEGORY_META[category]?.label ?? category;
-
-  const OUTCOME_TOAST_LABELS: Record<SpendOutcome, string> = {
-    Skip: 'Saved: Skipped it',
-    Delayed: 'Saved: Waiting a few days',
-    Purchased: 'Saved: Buying it',
-    Undecided: 'Saved: Still deciding',
-  };
 
   const handleChooseOutcome = async (next: SpendOutcome) => {
     const previous = outcome;
@@ -148,7 +124,19 @@ export function DecisionCard({
         toast.error('Could not save your choice. Try again.');
         return;
       }
-      toast.success(OUTCOME_TOAST_LABELS[next] ?? 'Saved to your history');
+      toast.success(OUTCOME_TOAST_LABELS[next] ?? 'Saved your choice', {
+        duration: 6000,
+        action:
+          previous && previous !== next
+            ? {
+                label: 'Undo',
+                onClick: async () => {
+                  setOutcome(previous);
+                  await onSelectOutcome?.(previous);
+                },
+              }
+            : undefined,
+      });
     } catch {
       setOutcome(previous);
       toast.error('Could not save your choice. Try again.');
@@ -161,76 +149,108 @@ export function DecisionCard({
   const fd = result.alternatives?.fd;
   const fdOneYear = fd?.['1y'];
   const fdThreeYear = fd?.['3y'];
+  const fdFiveYear = fd?.['5y'];
+
+  const verdictColorVar =
+    verdict === 'ALLOW'
+      ? 'var(--allow)'
+      : verdict === 'WARN'
+        ? 'var(--warn)'
+        : 'var(--reflect)';
 
   return (
-    <article
+    <motion.article
       aria-label="Spending check result"
+      variants={stagger(0.05)}
+      initial={prefersReducedMotion ? false : 'hidden'}
+      animate="show"
       className="space-y-5"
       data-pause-zone
     >
-      {/* Result Header with Verdict Wash */}
-      <div className={cn('relative overflow-hidden rounded-[16px] border bg-card', tint.border)}>
-        <motion.div
-          aria-hidden="true"
-          initial={prefersReducedMotion ? { opacity: 1 } : { scaleX: 0, opacity: 0.4 }}
-          animate={{ scaleX: 1, opacity: 1 }}
-          transition={
-            prefersReducedMotion
-              ? { duration: 0.1 }
-              : { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
-          }
-          className={cn('absolute inset-0 origin-left pointer-events-none', tint.bg)}
-        />
-        <div
-          aria-hidden="true"
-          className={cn('absolute left-0 top-0 bottom-0 w-1', tint.bar)}
-        />
+      {/* Result Header with VerdictOrb + Isometric Slabs + Verdict Wipe */}
+      <motion.div
+        ref={interactiveTilt ? headerTiltRef : undefined}
+        variants={rise}
+        data-verdict={verdict.toLowerCase()}
+        className={cn(
+          'raised gborder rounded-[28px] overflow-hidden',
+          interactiveTilt && 'tilt'
+        )}
+      >
+        <div className="result-head relative p-5 sm:p-7">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center gap-5">
+            <VerdictOrb verdict={verdict} />
 
-        <div className="relative p-5 sm:p-6 pl-6 sm:pl-7 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <VerdictBadge verdict={verdict} size="md" />
-            <span className="text-sm text-muted-foreground">{categoryLabel}</span>
-          </div>
+            <div className="flex-1 min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <VerdictBadge verdict={verdict} size="md" />
+                <span className="rounded-full border border-line bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-ink-2">
+                  {categoryLabel}
+                </span>
+              </div>
 
-          <div className="space-y-1.5">
-            <h2
-              ref={headingRef}
-              tabIndex={-1}
-              className="font-display text-[36px] sm:text-[42px] font-bold leading-tight text-foreground tabular-nums focus:outline-none"
-            >
-              {formatINR(displayAmount)}
-            </h2>
-            <p className="text-base text-foreground leading-relaxed">{result.sentence}</p>
-            {isEssential && (
-              <p className="text-xs text-muted-foreground">
-                Essential expense noted: shown for clarity, never to discourage necessities.
+              <h2
+                ref={headingRef}
+                tabIndex={-1}
+                className="font-display text-[36px] sm:text-[42px] font-bold leading-none text-ink tabular-nums focus:outline-none"
+              >
+                <Ticker value={amount} format={formatINR} />
+              </h2>
+
+              <p className="text-base font-medium text-ink leading-relaxed">
+                {result.sentence}
               </p>
-            )}
+
+              <p className="text-xs leading-relaxed" style={{ color: verdictColorVar }}>
+                {VERDICT_EXPLAINERS[verdict]}
+              </p>
+
+              {isEssential && (
+                <p className="text-xs text-ink-2">
+                  Essential expense noted: shown for clarity, never to discourage necessities.
+                </p>
+              )}
+            </div>
+
+            {hours > 0 && <IsometricSlabs hours={hours} />}
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {/* 1. Time cost */}
       <motion.section
         aria-label="What it costs in your time"
-        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{
-          duration: prefersReducedMotion ? 0.1 : 0.22,
-          delay: prefersReducedMotion ? 0 : 0.12,
-        }}
-        className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4"
+        variants={rise}
+        className="raised rounded-[20px] p-5 sm:p-6 space-y-4"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-lg font-semibold font-display text-foreground">
+          <h3 className="text-lg font-semibold font-display text-ink">
             What it costs in your time
           </h3>
-          {incomeSharePct !== null && (
-            <span className="text-sm font-medium text-muted-foreground tabular-nums">
-              {formatPercent(incomeSharePct, 1)} of monthly income
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {incomeSharePct !== null && (
+              <span className="text-sm font-medium text-ink-2 tabular-nums">
+                {formatPercent(incomeSharePct, 1)} of monthly income
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => setShowFormula((p) => !p)}
+              aria-expanded={showFormula}
+              className="inline-flex items-center gap-1 text-xs font-medium text-brand-text hover:underline min-h-[28px]"
+            >
+              <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+              Formula
+            </button>
+          </div>
         </div>
+
+        {showFormula && (
+          <p className="rounded-xl bg-canvas-2 px-3 py-2 text-xs text-ink-2 leading-relaxed">
+            Work hours = purchase amount divided by your hourly earnings (1 workday = 8 hours).
+            Income share = purchase amount divided by monthly take-home income.
+          </p>
+        )}
 
         {hours > 0 && effectiveHourlyRate > 0 ? (
           <TimeRibbon
@@ -238,9 +258,10 @@ export function DecisionCard({
             hourlyRate={effectiveHourlyRate}
             amount={amount}
             animate={!prefersReducedMotion}
+            interactive={syncAtmosphere}
           />
         ) : (
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-ink-2">
             Add your hourly earnings above ₹0 to inspect working blocks.
           </p>
         )}
@@ -249,20 +270,15 @@ export function DecisionCard({
       {/* 2. Goal & budget alignment */}
       <motion.section
         aria-label="What it does to your goal"
-        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{
-          duration: prefersReducedMotion ? 0.1 : 0.22,
-          delay: prefersReducedMotion ? 0 : 0.32,
-        }}
-        className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-3.5"
+        variants={rise}
+        className="raised rounded-[20px] p-5 sm:p-6 space-y-3.5"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-lg font-semibold font-display text-foreground">
+          <h3 className="text-lg font-semibold font-display text-ink">
             What it does to your goal
           </h3>
           {budgetSharePct !== null && (
-            <span className="text-sm text-muted-foreground tabular-nums">
+            <span className="text-sm font-medium text-ink-2 tabular-nums">
               {formatPercent(budgetSharePct, 0)} of flexible budget
             </span>
           )}
@@ -294,34 +310,39 @@ export function DecisionCard({
             }
           />
         ) : (
-          <p className="text-sm text-muted-foreground">
-            Add an active savings goal in Goals to see exactly how each spend shifts your finish line.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-ink-2">
+              Add an active savings goal in Goals to see how each spend shifts your timeline.
+            </p>
+            <Button asChild size="sm" variant="outline" className="rounded-xl">
+              <Link href="/goals">Set a goal</Link>
+            </Button>
+          </div>
         )}
       </motion.section>
 
       {/* 3. What else this money could be */}
       <motion.section
         aria-label="What else this money could be"
-        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{
-          duration: prefersReducedMotion ? 0.1 : 0.22,
-          delay: prefersReducedMotion ? 0 : 0.42,
-        }}
-        className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4"
+        variants={rise}
+        className="raised rounded-[20px] p-5 sm:p-6 space-y-4"
       >
-        <h3 className="text-lg font-semibold font-display text-foreground">
-          What else this money could be
-        </h3>
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <h3 className="text-lg font-semibold font-display text-ink">
+            What else this money could be
+          </h3>
+          <Link href="/data-sources" className="text-xs font-medium text-brand-text hover:underline">
+            Data sources
+          </Link>
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="rounded-[12px] border border-border bg-background/60 p-4 space-y-2">
-            <p className="text-sm font-medium text-foreground">24K gold equivalent</p>
-            <p className="text-xl font-semibold font-display text-foreground tabular-nums">
-              {gold ? `${Number(gold.grams).toFixed(3)} g` : '—'}
+          <div className="rounded-2xl border border-line bg-canvas-2/60 p-4 space-y-2">
+            <p className="text-sm font-medium text-ink">24K gold equivalent</p>
+            <p className="text-xl font-semibold font-display text-ink tabular-nums">
+              {gold ? `${Number(gold.grams).toFixed(3)} g` : COPY.errors.benchmarkUnavailable}
               {gold?.inr_per_gram ? (
-                <span className="text-xs font-sans font-normal text-muted-foreground ml-1.5">
+                <span className="text-xs font-sans font-normal text-ink-2 ml-1.5">
                   (at {formatINR(Number(gold.inr_per_gram))}/g)
                 </span>
               ) : null}
@@ -332,21 +353,26 @@ export function DecisionCard({
             />
           </div>
 
-          <div className="rounded-[12px] border border-border bg-background/60 p-4 space-y-2">
-            <p className="text-sm font-medium text-foreground">Fixed deposit growth</p>
-            <p className="text-xl font-semibold font-display text-foreground tabular-nums">
-              {fdOneYear ? formatINR(Number(fdOneYear.maturity)) : '—'}
+          <div className="rounded-2xl border border-line bg-canvas-2/60 p-4 space-y-2">
+            <p className="text-sm font-medium text-ink">Fixed deposit growth</p>
+            <p className="text-xl font-semibold font-display text-ink tabular-nums">
+              {fdOneYear ? formatINR(Number(fdOneYear.maturity)) : COPY.errors.benchmarkUnavailable}
               {fdOneYear ? (
-                <span className="text-xs font-sans font-normal text-muted-foreground ml-1.5">
+                <span className="text-xs font-sans font-normal text-ink-2 ml-1.5">
                   in 1y ({formatNumberIN(fdOneYear.rate * 100, { maximumFractionDigits: 2 })}%)
                 </span>
               ) : null}
             </p>
-            {fdThreeYear && (
-              <p className="text-xs text-muted-foreground tabular-nums">
-                In 3 years: {formatINR(Number(fdThreeYear.maturity))}
+            {(fdThreeYear || fdFiveYear) && (
+              <p className="text-xs text-ink-2 tabular-nums">
+                {fdThreeYear ? `3y: ${formatINR(Number(fdThreeYear.maturity))}` : ''}
+                {fdThreeYear && fdFiveYear ? ' | ' : ''}
+                {fdFiveYear ? `5y: ${formatINR(Number(fdFiveYear.maturity))}` : ''}
               </p>
             )}
+            <p className="text-[11px] text-ink-3">
+              Quarterly compounding illustration; no tax or charges deducted.
+            </p>
             <SourceNote
               source={fd?.source || 'Illustrative benchmark'}
               freshness={fd?.freshness || 'illustrative'}
@@ -356,14 +382,7 @@ export function DecisionCard({
       </motion.section>
 
       {/* 4. Why we said this */}
-      <motion.div
-        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{
-          duration: prefersReducedMotion ? 0.1 : 0.22,
-          delay: prefersReducedMotion ? 0 : 0.56,
-        }}
-      >
+      <motion.div variants={rise}>
         <ReasonList
           reasons={result.reasons}
           defaultOpen={verdict === 'WARN' || verdict === 'REFLECT'}
@@ -372,9 +391,10 @@ export function DecisionCard({
 
       {/* 5. Outcome recording (signed-in saved check vs guest) */}
       {!hideOutcomePicker && (
-        <section
+        <motion.section
           aria-label="Record what you decided"
-          className="rounded-[16px] border border-border bg-card p-5 sm:p-6"
+          variants={rise}
+          className="raised rounded-[20px] p-5 sm:p-6"
         >
           {result.decision_id ? (
             <OutcomePicker
@@ -387,7 +407,7 @@ export function DecisionCard({
               variant="info"
               title="Guest check — not saved to history"
               action={
-                <Button asChild size="sm" variant="outline" className="min-h-[36px] rounded-[10px] bg-card">
+                <Button asChild size="sm" variant="outline" className="min-h-[36px] rounded-xl bg-surface">
                   <Link href="/login?next=/check">
                     <LogIn className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
                     Sign in
@@ -398,25 +418,48 @@ export function DecisionCard({
               Sign in to save checks, record your choice, and track your pause rate over time.
             </Banner>
           )}
-        </section>
+        </motion.section>
       )}
 
-      {/* Footer reset & quiet disclaimer */}
+      {/* Footer reset, How CLAR decides, & quiet disclaimer */}
       <div className="space-y-3 pt-1">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onReset}
-          className="w-full min-h-[44px] rounded-[10px] bg-card"
-        >
-          <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
-          Check another spend
-        </Button>
+        <div className="flex flex-col sm:flex-row gap-2.5">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onReset}
+            className="flex-1 min-h-[44px] rounded-xl bg-surface border-line-strong text-ink"
+          >
+            <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+            Check another spend
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setShowHowDecides((p) => !p)}
+            aria-expanded={showHowDecides}
+            className="min-h-[44px] rounded-xl text-ink-2 hover:text-ink"
+          >
+            <Scale className="mr-2 h-4 w-4" aria-hidden="true" />
+            {COPY.howClarDecides.title}
+          </Button>
+        </div>
 
-        <p className="text-center text-xs text-muted-foreground">
-          This is a calm suggestion based on your stated numbers. The decision is always yours.
+        {showHowDecides && (
+          <div className="rounded-2xl border border-line bg-surface p-4 space-y-2 text-xs text-ink-2">
+            <p className="font-semibold text-ink">{COPY.howClarDecides.title}</p>
+            <ul className="list-disc pl-4 space-y-1">
+              {COPY.howClarDecides.points.map((pt) => (
+                <li key={pt}>{pt}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <p className="text-center text-xs text-ink-3">
+          {COPY.suggestionReminder}
         </p>
       </div>
-    </article>
+    </motion.article>
   );
 }

@@ -6,22 +6,22 @@ import { Providers } from '@/components/providers';
 import './globals.css';
 
 const bricolage = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['600', '700'],
+  subsets: ['latin', 'latin-ext'],
+  weight: ['600', '700', '800'],
   variable: '--font-bricolage',
   display: 'swap',
 });
 
 const manrope = Manrope({
-  subsets: ['latin'],
-  weight: ['600', '700'],
+  subsets: ['latin', 'latin-ext'],
+  weight: ['600', '700', '800'],
   variable: '--font-manrope',
   display: 'swap',
 });
 
 const inter = Inter({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  subsets: ['latin', 'latin-ext'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-inter',
   display: 'swap',
 });
@@ -58,8 +58,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#F6F7F5' },
-    { media: '(prefers-color-scheme: dark)', color: '#0A121C' },
+    { media: '(prefers-color-scheme: light)', color: '#F5F7FB' },
+    { media: '(prefers-color-scheme: dark)', color: '#060A17' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -71,10 +71,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-palette="indigo-night" suppressHydrationWarning>
       <body
         className={`${bricolage.variable} ${manrope.variable} ${inter.variable} font-sans antialiased`}
       >
+        <a
+          href="#main"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-xl focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <Providers>{children}</Providers>
         {IS_VERCEL && <Analytics />}
       </body>

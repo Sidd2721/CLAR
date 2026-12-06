@@ -108,3 +108,12 @@ L6. PBKDF2 password hashing (fine for the sandbox; Argon2 in production).
 - **Security & Threat Model:** [docs/security.md](docs/security.md)
 - **Deployment Guide:** [docs/deployment.md](docs/deployment.md)
 - **Git Branches, Pulls & Merge Log:** [docs/GIT_HISTORY.md](docs/GIT_HISTORY.md)
+
+---
+
+## 10. Next.js Frontend v2 ("Midnight Clarity")
+
+- **Design System & Token Contract:** [docs/clar-design-skill/SKILL.md](docs/clar-design-skill/SKILL.md) (3 palettes: `indigo-night`, `ocean-ink`, `violet-dusk`; light & dark; WebGL hero + CSS/SVG fallback).
+- **Google Sign-In Setup & Verification:** [docs/ux-test/google-login-check.md](docs/ux-test/google-login-check.md) (`/auth-config` runtime endpoint with `Cache-Control: no-store`, COOP/CSP headers, and `scripts/verify_live.mjs`).
+- **UX Testing & Data Transparency:** [docs/ux-test/README.md](docs/ux-test/README.md) & [docs/ux-test/data-stored.md](docs/ux-test/data-stored.md).
+- **Third-Party Licenses:** [frontend/THIRD_PARTY_NOTICES.md](frontend/THIRD_PARTY_NOTICES.md).

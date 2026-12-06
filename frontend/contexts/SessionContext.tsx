@@ -331,6 +331,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     void logoutUser();
+    clearCheckDraft();
     setUser(null);
     setIsSignedIn(false);
   }, []);

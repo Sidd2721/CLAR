@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IsometricEmptyIllustration } from './empty-illustration';
 import { cn } from '@/lib/utils';
 
 export interface EmptyStateProps {
@@ -11,6 +12,9 @@ export interface EmptyStateProps {
   actionLabel?: string;
   actionHref?: string;
   onAction?: () => void;
+  secondaryLabel?: string;
+  secondaryHref?: string;
+  illustration?: 'slabs' | 'coins' | 'orb';
   icon?: LucideIcon;
   className?: string;
 }
@@ -21,43 +25,51 @@ export function EmptyState({
   actionLabel,
   actionHref,
   onAction,
+  secondaryLabel,
+  secondaryHref,
+  illustration = 'slabs',
   icon: Icon,
   className,
 }: EmptyStateProps) {
   return (
     <div
       className={cn(
-        'rounded-[16px] border border-border bg-card p-8 text-center space-y-4',
+        'raised rounded-[20px] p-8 text-center space-y-5',
         className
       )}
     >
-      <div className="flex flex-col items-center gap-3">
-        {Icon ? (
-          <div className="mx-auto w-11 h-11 rounded-full bg-muted flex items-center justify-center">
-            <Icon className="h-5 w-5 text-[var(--clarity)]" aria-hidden="true" />
-          </div>
-        ) : (
-          <div aria-hidden="true" className="flex items-center justify-center gap-1.5">
-            <span className="h-3 w-7 rounded-[4px] bg-[var(--clarity-bright)]" />
-            <span className="h-3 w-7 rounded-[4px] bg-[var(--clarity)]/45" />
-            <span className="h-3 w-7 rounded-[4px] bg-muted border border-border" />
+      <div className="flex flex-col items-center gap-2">
+        <IsometricEmptyIllustration variant={illustration} />
+        {Icon && (
+          <div className="mx-auto w-9 h-9 rounded-xl bg-brand/10 flex items-center justify-center">
+            <Icon className="h-4 w-4 text-brand-text" aria-hidden="true" />
           </div>
         )}
       </div>
 
       <div className="space-y-1.5 max-w-md mx-auto">
-        <h2 className="text-lg font-semibold font-display text-foreground">{title}</h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <h2 className="text-xl font-semibold font-display text-ink">{title}</h2>
+        <p className="text-sm text-ink-2 leading-relaxed">{description}</p>
       </div>
-      {actionLabel && actionHref && (
-        <Button asChild className="min-h-[44px] rounded-[10px]">
-          <Link href={actionHref}>{actionLabel}</Link>
-        </Button>
-      )}
-      {actionLabel && !actionHref && onAction && (
-        <Button type="button" onClick={onAction} className="min-h-[44px] rounded-[10px]">
-          {actionLabel}
-        </Button>
+
+      {(actionLabel || secondaryLabel) && (
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {actionLabel && actionHref && (
+            <Button asChild className="btn-primary">
+              <Link href={actionHref}>{actionLabel}</Link>
+            </Button>
+          )}
+          {actionLabel && !actionHref && onAction && (
+            <Button type="button" onClick={onAction} className="btn-primary">
+              {actionLabel}
+            </Button>
+          )}
+          {secondaryLabel && secondaryHref && (
+            <Button asChild variant="outline" className="min-h-[44px] rounded-xl">
+              <Link href={secondaryHref}>{secondaryLabel}</Link>
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );

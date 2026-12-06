@@ -13,7 +13,14 @@ export async function GET() {
     trimmed !== 'dummy' &&
     !trimmed.includes('your-google-client-id');
 
-  return NextResponse.json({
-    googleClientId: isValid ? trimmed : '',
-  });
+  return NextResponse.json(
+    {
+      googleClientId: isValid ? trimmed : '',
+    },
+    {
+      headers: {
+        'Cache-Control': 'no-store, max-age=0',
+      },
+    }
+  );
 }

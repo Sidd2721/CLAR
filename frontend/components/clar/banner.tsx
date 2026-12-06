@@ -18,32 +18,32 @@ const VARIANT_CLASSES: Record<
   { wrapper: string; icon: typeof Info; iconClass: string }
 > = {
   info: {
-    wrapper: 'border-[var(--clarity)]/30 bg-[var(--banner-bg)] text-foreground',
+    wrapper: 'glass border-brand/30 text-ink',
     icon: Info,
-    iconClass: 'text-[var(--clarity)]',
+    iconClass: 'text-brand-text',
   },
   practice: {
-    wrapper: 'border-[var(--clarity)]/35 bg-[var(--practice-bg)] text-foreground',
+    wrapper: 'glass border-brand/35 text-ink',
     icon: Sparkles,
-    iconClass: 'text-[var(--clarity)]',
+    iconClass: 'text-brand-text',
   },
   warning: {
     wrapper:
-      'border-[var(--verdict-warn-border)] bg-[var(--verdict-warn-bg)] text-foreground',
+      'border-[var(--warn-line)] bg-[var(--warn-bg)] text-ink',
     icon: AlertCircle,
-    iconClass: 'text-[var(--verdict-warn)]',
+    iconClass: 'text-[var(--warn)]',
   },
   error: {
     wrapper:
-      'border-[var(--verdict-reflect-border)] bg-[var(--verdict-reflect-bg)] text-foreground',
+      'border-[var(--reflect-line)] bg-[var(--reflect-bg)] text-ink',
     icon: AlertCircle,
-    iconClass: 'text-[var(--verdict-reflect)]',
+    iconClass: 'text-[var(--reflect)]',
   },
   success: {
     wrapper:
-      'border-[var(--verdict-allow-border)] bg-[var(--verdict-allow-bg)] text-foreground',
+      'border-[var(--allow-line)] bg-[var(--allow-bg)] text-ink',
     icon: CheckCircle2,
-    iconClass: 'text-[var(--verdict-allow)]',
+    iconClass: 'text-[var(--allow)]',
   },
 };
 

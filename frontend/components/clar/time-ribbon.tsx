@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { formatHours, formatINR, formatWorkdays } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
@@ -11,6 +11,7 @@ export interface TimeRibbonProps {
   amount?: number;
   hoursPerDay?: number;
   animate?: boolean;
+  interactive?: boolean;
   onScrub?: (hoursAtPoint: number, earnedAtPoint: number) => void;
   className?: string;
 }
@@ -21,6 +22,7 @@ export function TimeRibbon({
   amount,
   hoursPerDay = 8,
   animate = true,
+  interactive = true,
   onScrub,
   className,
 }: TimeRibbonProps) {
@@ -145,10 +147,10 @@ export function TimeRibbon({
   return (
     <div className={cn('space-y-2.5', className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p ref={readoutRef} className="text-sm font-medium text-foreground tabular-nums">
+        <p ref={readoutRef} className="text-sm font-semibold text-ink tabular-nums">
           {readoutText}
         </p>
-        <p className="text-xs text-muted-foreground tabular-nums">
+        <p className="text-xs text-ink-2 tabular-nums">
           {safeHours > 0 ? formatWorkdays(safeHours, hoursPerDay) : '0 workdays'}
           {scrubIndex !== null ? ' (inspecting)' : ''}
         </p>
@@ -156,45 +158,65 @@ export function TimeRibbon({
 
       <div
         ref={trackRef}
-        data-cursor="scrub"
-        role="slider"
-        tabIndex={0}
-        aria-label="Spend shown in working blocks. Use arrow keys or drag to inspect hours earned."
-        aria-valuemin={1}
-        aria-valuemax={totalBlocks}
-        aria-valuenow={Math.max(1, activeBlock)}
-        aria-valuetext={readoutText}
-        onKeyDown={handleKeyDown}
-        onBlur={() => setScrubIndex(null)}
-        onPointerDown={(e) => {
-          setIsDragging(true);
-          e.currentTarget.setPointerCapture(e.pointerId);
-          updateScrubFromClientX(e.clientX);
-        }}
-        onPointerMove={(e) => {
-          if (isDragging || e.pointerType === 'mouse') {
-            updateScrubFromClientX(e.clientX);
-          }
-        }}
-        onPointerUp={(e) => {
-          if (isDragging) {
-            setIsDragging(false);
-            try {
-              e.currentTarget.releasePointerCapture(e.pointerId);
-            } catch {
-              // ignore
-            }
-          }
-        }}
-        onPointerLeave={() => {
-          if (!isDragging) {
-            setScrubIndex(null);
-          }
-        }}
-        className="grid gap-1.5 py-2 px-1 rounded-[10px] select-none touch-none cursor-ew-resize focus-visible:outline-2 focus-visible:outline-ring"
-        style={{
-          gridTemplateColumns: `repeat(${totalBlocks}, minmax(0, 1fr))`,
-        }}
+        data-cursor={interactive ? 'scrub' : undefined}
+        role={interactive ? 'slider' : undefined}
+        tabIndex={interactive ? 0 : undefined}
+        aria-label={
+          interactive
+            ? 'Spend shown in working blocks. Use arrow keys or drag to inspect hours earned.'
+            : undefined
+        }
+        aria-valuemin={interactive ? 1 : undefined}
+        aria-valuemax={interactive ? totalBlocks : undefined}
+        aria-valuenow={interactive ? Math.max(1, activeBlock) : undefined}
+        aria-valuetext={interactive ? readoutText : undefined}
+        onKeyDown={interactive ? handleKeyDown : undefined}
+        onBlur={interactive ? () => setScrubIndex(null) : undefined}
+        onPointerDown={
+          interactive
+            ? (e) => {
+                setIsDragging(true);
+                e.currentTarget.setPointerCapture(e.pointerId);
+                updateScrubFromClientX(e.clientX);
+              }
+            : undefined
+        }
+        onPointerMove={
+          interactive
+            ? (e) => {
+                if (isDragging || e.pointerType === 'mouse') {
+                  updateScrubFromClientX(e.clientX);
+                }
+              }
+            : undefined
+        }
+        onPointerUp={
+          interactive
+            ? (e) => {
+                if (isDragging) {
+                  setIsDragging(false);
+                  try {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  } catch {
+                    // ignore
+                  }
+                }
+              }
+            : undefined
+        }
+        onPointerLeave={
+          interactive
+            ? () => {
+                if (!isDragging) {
+                  setScrubIndex(null);
+                }
+              }
+            : undefined
+        }
+        className={cn(
+          'flex gap-1.5 py-2 px-1 rounded-xl select-none',
+          interactive && 'touch-none cursor-ew-resize'
+        )}
       >
         {Array.from({ length: totalBlocks }, (_, idx) => {
           const blockNum = idx + 1;
@@ -203,39 +225,32 @@ export function TimeRibbon({
           const highlighted = scrubIndex !== null ? isScrubActive : isFilled;
           const isWeekBoundary =
             stepHours === hoursPerDay && blockNum < totalBlocks && blockNum % 5 === 0;
-
-          const shouldAnimate = animate && !prefersReducedMotion && isFilled;
+          const shouldAnimate = animate && !prefersReducedMotion && highlighted;
 
           return (
-            <motion.div
+            <div
               key={idx}
-              initial={shouldAnimate ? { opacity: 0.25, scaleX: 0 } : false}
-              animate={{ opacity: 1, scaleX: 1 }}
-              transition={
-                shouldAnimate
-                  ? {
-                      duration: 0.26,
-                      delay: Math.min(idx * 0.06, 0.42),
-                      ease: [0.22, 1, 0.36, 1],
-                    }
-                  : { duration: 0.1 }
-              }
-              className={cn(
-                'h-8 rounded-[4px] border transition-colors duration-150 origin-left',
-                highlighted
-                  ? 'bg-[var(--clarity-bright)] border-transparent'
-                  : 'bg-muted border-input/80',
-                isWeekBoundary && 'mr-1',
-                scrubIndex === blockNum &&
-                  'ring-2 ring-[var(--clarity)] ring-offset-1 ring-offset-background'
-              )}
               aria-hidden="true"
-            />
+              data-active={scrubIndex === blockNum ? 'true' : 'false'}
+              className={cn(
+                'ribbon-seg',
+                isWeekBoundary && 'mr-1.5',
+                scrubIndex === blockNum && 'ring-2 ring-[var(--brand)] ring-offset-1 ring-offset-canvas'
+              )}
+            >
+              {highlighted && (
+                <div
+                  className="ribbon-fill"
+                  data-animate={shouldAnimate ? 'true' : 'false'}
+                  style={{ ['--i' as string]: Math.min(idx, 7), ['--fill' as string]: 1 }}
+                />
+              )}
+            </div>
           );
         })}
       </div>
 
-      <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+      <div className="flex items-center justify-between text-xs text-ink-3 tabular-nums">
         <span>{stepHours === 1 ? '1h per block' : `${stepHours}h per block`}</span>
         <span>
           {totalBlocks * stepHours >= hoursPerDay

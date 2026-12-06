@@ -1,51 +1,45 @@
 import Link from 'next/link';
-import { LayoutDashboard, PlusCircle, FileQuestion } from 'lucide-react';
-import { Navbar } from '@/components/clar/navbar';
+import { LayoutDashboard, PlusCircle } from 'lucide-react';
+import { TopBar } from '@/components/clar/top-bar';
+import { BottomBar } from '@/components/clar/bottom-bar';
+import { IsometricEmptyIllustration } from '@/components/clar/empty-illustration';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <Navbar />
-      <main className="flex-1 container mx-auto px-4 py-16 flex items-center justify-center">
-        <Card className="w-full max-w-md border border-border shadow-sm text-center">
-          <CardHeader className="pb-4">
-            <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center mb-3">
-              <FileQuestion className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
-            </div>
-            <p className="text-xs font-mono uppercase tracking-widest text-muted-foreground mb-1">
-              404
-            </p>
-            <CardTitle className="text-xl font-bold">
-              That page doesn&apos;t exist.
-            </CardTitle>
-            <CardDescription className="text-sm">
+    <div className="min-h-screen text-foreground flex flex-col">
+      <TopBar />
+      <main id="main" className="flex-1 container mx-auto px-4 py-16 pb-28 md:pb-16 flex items-center justify-center">
+        <div className="glass w-full max-w-md rounded-[22px] p-7 sm:p-8 text-center space-y-5">
+          <div className="flex justify-center">
+            <IsometricEmptyIllustration variant="orb" />
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-medium text-[var(--clarity)]">Error 404</p>
+            <h1 className="font-display text-2xl font-bold text-foreground">
+              That page does not exist
+            </h1>
+            <p className="text-sm text-muted-foreground">
               The link may be outdated or the page may have moved.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col sm:flex-row gap-3">
-            <Button asChild variant="outline" className="flex-1 gap-2">
+            </p>
+          </div>
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <Button asChild variant="outline" className="flex-1 min-h-[44px] rounded-[12px] bg-card">
               <Link href="/overview">
-                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                <LayoutDashboard className="h-4 w-4 mr-2" aria-hidden="true" />
                 Overview
               </Link>
             </Button>
-            <Button asChild className="flex-1 gap-2">
+            <Button asChild className="btn-primary flex-1 min-h-[44px] rounded-[12px]">
               <Link href="/check">
-                <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                Check
+                <PlusCircle className="h-4 w-4 mr-2" aria-hidden="true" />
+                Check a spend
               </Link>
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </main>
+      <BottomBar />
     </div>
   );
 }

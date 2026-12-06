@@ -12,15 +12,30 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import { Plus, LogIn, Pencil, Target } from 'lucide-react';
+import {
+  Plus,
+  LogIn,
+  Pencil,
+  Target,
+  Activity,
+  PauseCircle,
+  Wallet,
+  BookmarkCheck,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
-import { TopBar } from '@/components/clar/top-bar';
-import { BottomBar } from '@/components/clar/bottom-bar';
-import { StatLine } from '@/components/clar/stat-line';
-import { ChartFrame, ClarHatchDefs } from '@/components/clar/chart-frame';
+import { PageShell, Reveal } from '@/components/page-shell';
+import { StatTile } from '@/components/clar/stat-tile';
+import {
+  ChartFrame,
+  ClarHatchDefs,
+  GlassTip,
+  clarBarGrad,
+  clarTealGrad,
+} from '@/components/clar/chart-frame';
 import { VerdictBadge } from '@/components/clar/verdict-badge';
 import { ProgressBar } from '@/components/clar/progress-bar';
+import { CoinTower } from '@/components/clar/coin-tower';
 import { SourceNote } from '@/components/clar/source-note';
 import { EmptyState } from '@/components/clar/empty-state';
 import { ErrorState } from '@/components/clar/error-state';
@@ -48,6 +63,12 @@ import {
   formatRelative,
   VERDICT_META,
 } from '@/lib/format';
+
+const VERDICT_EDGE: Record<Decision, string> = {
+  ALLOW: 'border-l-[3px] border-l-[var(--verdict-allow)]',
+  WARN: 'border-l-[3px] border-l-[var(--verdict-warn)]',
+  REFLECT: 'border-l-[3px] border-l-[var(--verdict-reflect)]',
+};
 
 export default function OverviewPage() {
   const queryClient = useQueryClient();
@@ -135,19 +156,22 @@ export default function OverviewPage() {
   const verdictChartData = useMemo(
     () => [
       {
+        key: 'ALLOW' as Decision,
         name: VERDICT_META.ALLOW.label,
         value: allowCount,
-        color: 'var(--verdict-allow)',
+        fill: clarBarGrad('ALLOW'),
       },
       {
+        key: 'WARN' as Decision,
         name: VERDICT_META.WARN.label,
         value: warnCount,
-        color: 'var(--verdict-warn)',
+        fill: clarBarGrad('WARN'),
       },
       {
+        key: 'REFLECT' as Decision,
         name: VERDICT_META.REFLECT.label,
         value: reflectCount,
-        color: 'var(--verdict-reflect)',
+        fill: clarBarGrad('REFLECT'),
       },
     ],
     [allowCount, warnCount, reflectCount]
@@ -156,8 +180,8 @@ export default function OverviewPage() {
   const outcomeChartData = useMemo(
     () => [
       { name: 'Total checks', count: totalChecks },
-      { name: 'Paused / warned', count: summary?.pause_count ?? 0 },
-      { name: 'Skipped / delayed', count: pausedOrDelayedCount },
+      { name: 'Paused or warned', count: summary?.pause_count ?? 0 },
+      { name: 'Skipped or delayed', count: pausedOrDelayedCount },
     ],
     [totalChecks, summary?.pause_count, pausedOrDelayedCount]
   );
@@ -203,365 +227,414 @@ export default function OverviewPage() {
   const fdRef = sampleAlternativesQuery.data?.fd;
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <TopBar />
-
-      <main className="flex-1 pb-24 md:pb-12">
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-          <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="space-y-1.5">
-              <h1 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
-                Your overview
-              </h1>
-              <p className="text-base text-muted-foreground">
-                Every check evaluated with the same five deterministic rules, plus your goal progress.
-              </p>
-            </div>
-
-            <Button asChild size="lg" className="min-h-[44px] rounded-[10px] shrink-0">
-              <Link href="/check">
-                <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
-                Check a spend
+    <PageShell
+      title="Your overview"
+      subtitle="Every check evaluated with the same five deterministic rules, plus your goal progress."
+      action={
+        <Button asChild size="lg" className="btn-primary min-h-[44px] rounded-[12px] shrink-0 px-5">
+          <Link href="/check">
+            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            Check a spend
+          </Link>
+        </Button>
+      }
+    >
+      {!mounted ? (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Skeleton variant="stat" />
+            <Skeleton variant="stat" />
+            <Skeleton variant="stat" />
+            <Skeleton variant="stat" />
+          </div>
+          <Skeleton variant="panel" className="h-64" />
+        </div>
+      ) : !hasToken ? (
+        <div className="glass rounded-[20px] p-6 sm:p-8 space-y-4">
+          <h2 className="text-xl font-semibold font-display text-foreground">
+            Sign in to view your overview
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-lg">
+            Your summary, goal timeline, and checked spends stay tied to your account.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild className="btn-primary min-h-[44px] rounded-[12px] px-5">
+              <Link href="/login?next=/overview">
+                <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
+                Sign in
               </Link>
             </Button>
-          </header>
+            <Button asChild variant="outline" className="glass min-h-[44px] rounded-[12px]">
+              <Link href="/sandbox">Try practice mode</Link>
+            </Button>
+          </div>
+        </div>
+      ) : summaryQuery.isLoading ? (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <Skeleton variant="stat" />
+            <Skeleton variant="stat" />
+            <Skeleton variant="stat" />
+            <Skeleton variant="stat" />
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Skeleton variant="panel" className="h-72" />
+            <Skeleton variant="panel" className="h-72" />
+          </div>
+        </div>
+      ) : summaryQuery.error ? (
+        <ErrorState
+          message={
+            summaryQuery.error instanceof Error
+              ? summaryQuery.error.message
+              : 'Could not load your overview right now. Try again.'
+          }
+          onRetry={() => summaryQuery.refetch()}
+        />
+      ) : (
+        <div className="space-y-8">
+          {/* Row 1: 4 Tactile Glass Stat Tiles */}
+          <section
+            aria-label="Key totals"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+          >
+            <StatTile
+              icon={Activity}
+              label="Checks run"
+              value={totalChecks}
+              format={(n) => formatNumberIN(Math.round(n))}
+              note="All recorded evaluations"
+            />
+            <StatTile
+              icon={PauseCircle}
+              label="Pause rate"
+              value={pauseRatePct}
+              format={(n) => formatPercent(Math.round(n))}
+              note="Think twice or Pause and reconsider"
+              tone="clarity"
+            />
+            <StatTile
+              icon={Wallet}
+              label="Total checked"
+              value={totalCheckedAmount}
+              format={(n) => formatINR(Math.round(n))}
+              note="Combined rupee amount checked"
+            />
+            <StatTile
+              icon={BookmarkCheck}
+              label="Skipped or waited"
+              value={pausedOrDelayedCount}
+              format={(n) => formatNumberIN(Math.round(n))}
+              note={`${summary?.skipped ?? 0} skipped, ${summary?.delayed ?? 0} delayed`}
+              tone="allow"
+            />
+          </section>
 
-          {!mounted ? (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Skeleton variant="stat" />
-                <Skeleton variant="stat" />
-                <Skeleton variant="stat" />
-                <Skeleton variant="stat" />
-              </div>
-              <Skeleton variant="panel" className="h-64" />
-            </div>
-          ) : !hasToken ? (
-            <div className="rounded-[16px] border border-border bg-card p-6 sm:p-8 space-y-4">
-              <h2 className="text-xl font-semibold font-display text-foreground">
-                Sign in to view your overview
-              </h2>
-              <p className="text-sm text-muted-foreground max-w-lg">
-                Your summary, goal timeline, and checked spends stay tied to your account.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Button asChild className="min-h-[44px] rounded-[10px]">
-                  <Link href="/login?next=/overview">
-                    <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-                    Sign in
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" className="min-h-[44px] rounded-[10px] bg-card">
-                  <Link href="/sandbox">Try practice mode</Link>
-                </Button>
-              </div>
-            </div>
-          ) : summaryQuery.isLoading ? (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <Skeleton variant="stat" />
-                <Skeleton variant="stat" />
-                <Skeleton variant="stat" />
-                <Skeleton variant="stat" />
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <Skeleton variant="panel" className="h-72" />
-                <Skeleton variant="panel" className="h-72" />
-              </div>
-            </div>
-          ) : summaryQuery.error ? (
-            <ErrorState
-              message={
-                summaryQuery.error instanceof Error
-                  ? summaryQuery.error.message
-                  : 'Could not load your overview right now. Try again.'
-              }
-              onRetry={() => summaryQuery.refetch()}
+          {totalChecks === 0 ? (
+            <EmptyState
+              illustration="slabs"
+              title="Run your first spend check"
+              description="Once you check a purchase, this overview fills with your verdict mix, goal delay, and saved outcomes."
+              actionLabel="Check a spend"
+              actionHref="/check"
+              secondaryLabel="Explore practice mode"
+              secondaryHref="/sandbox"
             />
           ) : (
-            <div className="space-y-8">
-              {/* Row 1: 4 Stats */}
+            /* Row 2: Two Charts */
+            <Reveal>
               <section
-                aria-label="Key totals"
-                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
+                aria-label="Check summaries"
+                className="grid grid-cols-1 lg:grid-cols-2 gap-5"
               >
-                <StatLine label="Checks run" value={totalChecks} />
-                <StatLine
-                  label="Pause rate"
-                  value={formatPercent(pauseRatePct)}
-                  tone="clarity"
-                  hint="Think twice + Pause and reconsider"
-                />
-                <StatLine label="Total checked" value={formatINR(totalCheckedAmount)} />
-                <StatLine
-                  label="Skipped or waited"
-                  value={pausedOrDelayedCount}
-                  tone="allow"
-                  hint={`${summary?.skipped ?? 0} skipped · ${summary?.delayed ?? 0} delayed`}
-                />
-              </section>
-
-              {totalChecks === 0 ? (
-                <EmptyState
-                  title="Run your first spend check"
-                  description="Once you check a purchase, this overview fills with your verdict mix, goal delay, and saved outcomes."
-                  actionLabel="Check a spend"
-                  actionHref="/check"
-                />
-              ) : (
-                /* Row 2: Two Charts (zero donut) */
-                <section
-                  aria-label="Check summaries"
-                  className="grid grid-cols-1 lg:grid-cols-2 gap-5"
+                <ChartFrame
+                  title="Checks by verdict"
+                  description="Totals across all checks on your account."
+                  accessibleSummary={`Looks fine: ${allowCount}, Think twice: ${warnCount}, Pause and reconsider: ${reflectCount}.`}
+                  isEmpty={totalChecks === 0}
+                  height={236}
+                  action={
+                    <Link
+                      href="/history"
+                      className="text-xs font-medium text-brand-text hover:underline"
+                    >
+                      Open history
+                    </Link>
+                  }
                 >
-                  <ChartFrame
-                    title="Checks by verdict"
-                    description="Totals across all checks on your account."
-                    accessibleSummary={`Looks fine: ${allowCount}, Think twice: ${warnCount}, Pause and reconsider: ${reflectCount}.`}
-                    isEmpty={totalChecks === 0}
-                    height={230}
-                  >
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={verdictChartData}
-                        margin={{ top: 8, right: 12, left: 0, bottom: 4 }}
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={verdictChartData}
+                      margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
+                    >
+                      <ClarHatchDefs />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
+                        axisLine={{ stroke: 'var(--line)' }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={34}
+                      />
+                      <Tooltip
+                        cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
+                        content={
+                          <GlassTip
+                            formatValue={(v) => `${formatNumberIN(Number(v))} checks`}
+                          />
+                        }
+                      />
+                      <Bar
+                        dataKey="value"
+                        radius={[8, 8, 2, 2]}
+                        maxBarSize={58}
+                        isAnimationActive={false}
                       >
-                        <ClarHatchDefs />
-                        <XAxis
-                          dataKey="name"
-                          tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
-                          axisLine={{ stroke: 'var(--line)' }}
-                          tickLine={false}
-                        />
-                        <YAxis
-                          allowDecimals={false}
-                          tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
-                          axisLine={false}
-                          tickLine={false}
-                          width={32}
-                        />
-                        <Tooltip
-                          cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
-                          contentStyle={{
-                            backgroundColor: 'var(--card)',
-                            border: '1px solid var(--border)',
-                            borderRadius: '10px',
-                            color: 'var(--foreground)',
-                            fontSize: '13px',
-                          }}
-                        />
-                        <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={56} isAnimationActive={false}>
-                          {verdictChartData.map((entry) => (
-                            <Cell key={entry.name} fill={entry.color} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </ChartFrame>
+                        {verdictChartData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartFrame>
 
-                  <ChartFrame
-                    title="Pause discipline"
-                    description="Total checks compared against paused prompts and skipped or delayed spends."
-                    accessibleSummary={`Total checks: ${totalChecks}, Paused or warned: ${summary?.pause_count ?? 0}, Skipped or delayed: ${pausedOrDelayedCount}.`}
-                    isEmpty={totalChecks === 0}
-                    height={230}
-                  >
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={outcomeChartData}
-                        margin={{ top: 8, right: 12, left: 4, bottom: 4 }}
-                      >
-                        <XAxis
-                          dataKey="name"
-                          tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
-                          axisLine={{ stroke: 'var(--line)' }}
-                          tickLine={false}
-                        />
-                        <YAxis
-                          allowDecimals={false}
-                          tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
-                          axisLine={false}
-                          tickLine={false}
-                          width={36}
-                        />
-                        <Tooltip
-                          cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
-                          contentStyle={{
-                            backgroundColor: 'var(--card)',
-                            border: '1px solid var(--border)',
-                            borderRadius: '10px',
-                            color: 'var(--foreground)',
-                            fontSize: '13px',
-                          }}
-                        />
-                        <Bar
-                          dataKey="count"
-                          fill="var(--clarity-bright)"
-                          radius={[6, 6, 0, 0]}
-                          maxBarSize={56}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </ChartFrame>
-                </section>
-              )}
+                <ChartFrame
+                  title="Pause discipline"
+                  description="Total checks compared against paused prompts and skipped or delayed spends."
+                  accessibleSummary={`Total checks: ${totalChecks}, Paused or warned: ${summary?.pause_count ?? 0}, Skipped or delayed: ${pausedOrDelayedCount}.`}
+                  isEmpty={totalChecks === 0}
+                  height={236}
+                  action={
+                    <Link
+                      href="/history?outcome=skipped"
+                      className="text-xs font-medium text-brand-text hover:underline"
+                    >
+                      Skipped items
+                    </Link>
+                  }
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={outcomeChartData}
+                      margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
+                    >
+                      <ClarHatchDefs />
+                      <XAxis
+                        dataKey="name"
+                        tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
+                        axisLine={{ stroke: 'var(--line)' }}
+                        tickLine={false}
+                      />
+                      <YAxis
+                        allowDecimals={false}
+                        tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
+                        axisLine={false}
+                        tickLine={false}
+                        width={36}
+                      />
+                      <Tooltip
+                        cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
+                        content={
+                          <GlassTip
+                            formatValue={(v) => `${formatNumberIN(Number(v))} checks`}
+                          />
+                        }
+                      />
+                      <Bar
+                        dataKey="count"
+                        fill={clarTealGrad()}
+                        radius={[8, 8, 2, 2]}
+                        maxBarSize={58}
+                        isAnimationActive={false}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartFrame>
+              </section>
+            </Reveal>
+          )}
 
-              {/* Row 3: Goal + Recent Checks */}
-              <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                {/* Active Goal Card */}
-                <div className="lg:col-span-5 rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <Target className="h-4 w-4 text-[var(--clarity)]" aria-hidden="true" />
-                      <h2 className="text-lg font-semibold font-display text-foreground">
-                        Active savings goal
-                      </h2>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setEditingGoal((prev) => !prev)}
-                        className="min-h-[36px] rounded-[10px]"
-                      >
-                        <Pencil className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
-                        {editingGoal ? 'Cancel' : activeGoal ? 'Edit' : 'Set goal'}
-                      </Button>
-                    </div>
+          {/* Row 3: Goal + Recent Checks */}
+          <Reveal>
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Active Goal Card */}
+              <div className="lg:col-span-5 raised rounded-[20px] p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Target className="h-4 w-4 text-[var(--clarity)]" aria-hidden="true" />
+                    <h2 className="text-lg font-semibold font-display text-foreground">
+                      Active savings goal
+                    </h2>
                   </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEditingGoal((prev) => !prev)}
+                    className="min-h-[36px] rounded-[10px]"
+                  >
+                    <Pencil className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                    {editingGoal ? 'Cancel' : activeGoal ? 'Edit' : 'Set goal'}
+                  </Button>
+                </div>
 
-                  {editingGoal ? (
-                    <form onSubmit={handleSaveGoal} className="space-y-3">
+                {editingGoal ? (
+                  <form onSubmit={handleSaveGoal} className="space-y-3">
+                    <div className="space-y-1">
+                      <Label htmlFor="goal-title" className="text-xs text-muted-foreground">
+                        Goal name
+                      </Label>
+                      <Input
+                        id="goal-title"
+                        value={goalTitle}
+                        onChange={(e) => setGoalTitle(e.target.value)}
+                        placeholder="Emergency fund"
+                        className="h-10 rounded-[10px]"
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-2.5">
                       <div className="space-y-1">
-                        <Label htmlFor="goal-title" className="text-xs text-muted-foreground">
-                          Goal name
+                        <Label htmlFor="goal-target" className="text-xs text-muted-foreground">
+                          Target (₹)
                         </Label>
                         <Input
-                          id="goal-title"
-                          value={goalTitle}
-                          onChange={(e) => setGoalTitle(e.target.value)}
-                          placeholder="Emergency fund"
-                          className="h-10 rounded-[10px]"
+                          id="goal-target"
+                          type="number"
+                          min={1}
+                          value={goalTarget}
+                          onChange={(e) => setGoalTarget(e.target.value)}
+                          placeholder="100000"
+                          className="h-10 rounded-[10px] tabular-nums"
                         />
                       </div>
-                      <div className="grid grid-cols-3 gap-2.5">
-                        <div className="space-y-1">
-                          <Label htmlFor="goal-target" className="text-xs text-muted-foreground">
-                            Target (₹)
-                          </Label>
-                          <Input
-                            id="goal-target"
-                            type="number"
-                            min={1}
-                            value={goalTarget}
-                            onChange={(e) => setGoalTarget(e.target.value)}
-                            placeholder="100000"
-                            className="h-10 rounded-[10px] tabular-nums"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="goal-saved" className="text-xs text-muted-foreground">
-                            Saved (₹)
-                          </Label>
-                          <Input
-                            id="goal-saved"
-                            type="number"
-                            min={0}
-                            value={goalSaved}
-                            onChange={(e) => setGoalSaved(e.target.value)}
-                            placeholder="25000"
-                            className="h-10 rounded-[10px] tabular-nums"
-                          />
-                        </div>
-                        <div className="space-y-1">
-                          <Label htmlFor="goal-monthly" className="text-xs text-muted-foreground">
-                            Monthly (₹)
-                          </Label>
-                          <Input
-                            id="goal-monthly"
-                            type="number"
-                            min={0}
-                            value={goalMonthly}
-                            onChange={(e) => setGoalMonthly(e.target.value)}
-                            placeholder="5000"
-                            className="h-10 rounded-[10px] tabular-nums"
-                          />
-                        </div>
+                      <div className="space-y-1">
+                        <Label htmlFor="goal-saved" className="text-xs text-muted-foreground">
+                          Saved (₹)
+                        </Label>
+                        <Input
+                          id="goal-saved"
+                          type="number"
+                          min={0}
+                          value={goalSaved}
+                          onChange={(e) => setGoalSaved(e.target.value)}
+                          placeholder="25000"
+                          className="h-10 rounded-[10px] tabular-nums"
+                        />
                       </div>
-                      <Button
-                        type="submit"
-                        disabled={savingGoal}
-                        className="w-full min-h-[40px] rounded-[10px]"
-                      >
-                        {savingGoal ? 'Saving...' : 'Save goal'}
-                      </Button>
-                    </form>
-                  ) : activeGoal ? (
-                    <div className="space-y-3">
-                      <ProgressBar
-                        label={activeGoal.title}
-                        value={activeGoal.saved_amount ?? 0}
-                        max={activeGoal.target_amount}
-                        valueLabel={`${formatINR(activeGoal.saved_amount ?? 0)} / ${formatINR(activeGoal.target_amount)}`}
-                      />
-                      <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                        <span>
-                          Saving {formatINR(activeGoal.monthly_contribution)} each month
-                        </span>
-                        <Link
-                          href="/goals"
-                          className="text-[var(--clarity)] font-medium hover:underline"
-                        >
-                          Manage goals →
-                        </Link>
+                      <div className="space-y-1">
+                        <Label htmlFor="goal-monthly" className="text-xs text-muted-foreground">
+                          Monthly (₹)
+                        </Label>
+                        <Input
+                          id="goal-monthly"
+                          type="number"
+                          min={0}
+                          value={goalMonthly}
+                          onChange={(e) => setGoalMonthly(e.target.value)}
+                          placeholder="5000"
+                          className="h-10 rounded-[10px] tabular-nums"
+                        />
                       </div>
                     </div>
-                  ) : (
+                    <Button
+                      type="submit"
+                      disabled={savingGoal}
+                      className="btn-primary w-full min-h-[40px] rounded-[10px]"
+                    >
+                      {savingGoal ? 'Saving...' : 'Save goal'}
+                    </Button>
+                  </form>
+                ) : activeGoal ? (
+                  <div className="space-y-4">
+                    <div className="flex items-end gap-4">
+                      <div className="flex-1 min-w-0">
+                        <ProgressBar
+                          label={activeGoal.title}
+                          value={activeGoal.saved_amount ?? 0}
+                          max={activeGoal.target_amount}
+                          valueLabel={`${formatINR(activeGoal.saved_amount ?? 0)} / ${formatINR(activeGoal.target_amount)}`}
+                        />
+                      </div>
+                      <CoinTower
+                        saved={activeGoal.saved_amount ?? 0}
+                        target={activeGoal.target_amount}
+                        max={8}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+                      <span>
+                        Saving {formatINR(activeGoal.monthly_contribution)} each month
+                      </span>
+                      <Link
+                        href="/goals"
+                        className="text-brand-text font-medium hover:underline"
+                      >
+                        Manage goals
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
                     <p className="text-sm text-muted-foreground">
                       No goal saved yet. Add a target and monthly amount so every check shows
                       how much a purchase shifts your finish line.
                     </p>
-                  )}
-                </div>
-
-                {/* Recent 6 checks */}
-                <div className="lg:col-span-7 rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-lg font-semibold font-display text-foreground">
-                      Recent checks
-                    </h2>
                     <Link
-                      href="/history"
-                      className="text-xs font-medium text-[var(--clarity)] hover:underline"
+                      href="/goals"
+                      className="inline-block text-xs font-medium text-brand-text hover:underline"
                     >
-                      View full history ({totalChecks})
+                      Open goals workspace
                     </Link>
                   </div>
+                )}
+              </div>
 
-                  {recentDecisions.length === 0 ? (
-                    <p className="text-sm text-muted-foreground">
-                      No recent checks recorded yet.
-                    </p>
-                  ) : (
-                    <ul className="divide-y divide-border">
-                      {recentDecisions.map((item) => {
-                        const verdict = (item.verdict as Decision) || 'WARN';
-                        const catMeta =
-                          CATEGORY_META[item.category as Category]?.shortLabel ??
-                          item.category;
-                        const outcomeLabel = formatOutcomeLabel(item.outcome);
-                        return (
-                          <li
-                            key={item.id}
-                            className="py-3 first:pt-0 last:pb-0 flex flex-wrap items-center justify-between gap-3"
+              {/* Recent 6 checks */}
+              <div className="lg:col-span-7 glass rounded-[20px] p-5 sm:p-6 space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-lg font-semibold font-display text-foreground">
+                    Recent checks
+                  </h2>
+                  <Link
+                    href="/history"
+                    className="text-xs font-medium text-brand-text hover:underline"
+                  >
+                    View full history ({totalChecks})
+                  </Link>
+                </div>
+
+                {recentDecisions.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    No recent checks recorded yet.
+                  </p>
+                ) : (
+                  <ul className="space-y-2.5">
+                    {recentDecisions.map((item) => {
+                      const verdict = (item.verdict as Decision) || 'WARN';
+                      const catMeta =
+                        CATEGORY_META[item.category as Category]?.shortLabel ??
+                        item.category;
+                      const outcomeLabel = formatOutcomeLabel(item.outcome);
+                      return (
+                        <li key={item.id}>
+                          <Link
+                            href={`/history?id=${item.id}`}
+                            className={[
+                              'flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-border bg-card/70 hover:bg-card px-3.5 py-2.5 transition-colors',
+                              VERDICT_EDGE[verdict],
+                            ].join(' ')}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <VerdictBadge verdict={verdict} size="sm" />
                               <div className="min-w-0">
-                                <p className="text-sm font-semibold text-foreground tabular-nums">
-                                  {formatINR(item.amount)} ·{' '}
-                                  <span className="font-normal text-muted-foreground">
+                                <p className="text-sm font-semibold text-foreground tabular-nums flex flex-wrap items-baseline gap-x-2">
+                                  <span>{formatINR(item.amount)}</span>
+                                  <span className="font-normal text-xs text-muted-foreground">
                                     {catMeta}
                                   </span>
                                 </p>
@@ -575,80 +648,80 @@ export default function OverviewPage() {
                             <span className="text-xs text-muted-foreground tabular-nums">
                               {formatRelative(item.created_at)}
                             </span>
-                          </li>
-                        );
-                      })}
-                    </ul>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+            </section>
+          </Reveal>
+
+          {/* Row 4: Reference Rates */}
+          <Reveal>
+            <section
+              aria-label="Reference rates"
+              className="glass rounded-[20px] p-5 sm:p-6 space-y-4"
+            >
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="space-y-1">
+                  <h2 className="text-lg font-semibold font-display text-foreground">
+                    What {formatINR(10000)} could alternatively become
+                  </h2>
+                  <p className="text-sm text-muted-foreground">
+                    Illustrative comparison benchmarks for context. Never financial advice.
+                  </p>
+                </div>
+                <Link
+                  href="/data-sources"
+                  className="text-xs font-medium text-brand-text hover:underline"
+                >
+                  Data sources & freshness ({sourcesQuery.data?.sources?.length ?? 5})
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="rounded-[14px] border border-border bg-card/70 p-4 space-y-2">
+                  <p className="text-sm font-medium text-foreground">
+                    24K gold for {formatINR(10000)}
+                  </p>
+                  <p className="text-lg font-semibold font-display text-foreground tabular-nums">
+                    {goldRef ? `${Number(goldRef.grams).toFixed(3)} g` : '—'}
+                    {goldRef?.inr_per_gram
+                      ? ` (at ${formatINR(goldRef.inr_per_gram)}/g)`
+                      : ''}
+                  </p>
+                  <SourceNote
+                    source={goldRef?.source || 'Illustrative benchmark'}
+                    freshness={goldRef?.freshness || 'illustrative'}
+                  />
+                </div>
+
+                <div className="rounded-[14px] border border-border bg-card/70 p-4 space-y-2">
+                  <p className="text-sm font-medium text-foreground">
+                    1-year and 3-year fixed deposit
+                  </p>
+                  <p className="text-lg font-semibold font-display text-foreground tabular-nums">
+                    {fdRef?.['1y']
+                      ? `${formatINR(fdRef['1y'].maturity)} in 1y, ${formatINR(fdRef['3y'].maturity)} in 3y`
+                      : '—'}
+                  </p>
+                  {fdRef?.['1y'] && (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      At {formatNumberIN(fdRef['1y'].rate * 100, { maximumFractionDigits: 2 })}% p.a. quarterly compounding
+                    </p>
                   )}
+                  <SourceNote
+                    source={fdRef?.source || 'Illustrative benchmark'}
+                    freshness={fdRef?.freshness || 'illustrative'}
+                  />
                 </div>
-              </section>
-
-              {/* Row 4: Reference Rates */}
-              <section
-                aria-label="Reference rates"
-                className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4"
-              >
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div className="space-y-1">
-                    <h2 className="text-lg font-semibold font-display text-foreground">
-                      What {formatINR(10000)} could alternatively become
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      Illustrative comparison benchmarks for context. Never financial advice.
-                    </p>
-                  </div>
-                  <Link
-                    href="/data-sources"
-                    className="text-xs font-medium text-[var(--clarity)] hover:underline"
-                  >
-                    Data sources & freshness ({sourcesQuery.data?.sources?.length ?? 5})
-                  </Link>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-[12px] border border-border bg-background/60 p-4 space-y-2">
-                    <p className="text-sm font-medium text-foreground">
-                      24K gold for {formatINR(10000)}
-                    </p>
-                    <p className="text-lg font-semibold font-display text-foreground tabular-nums">
-                      {goldRef ? `${Number(goldRef.grams).toFixed(3)} g` : '—'}
-                      {goldRef?.inr_per_gram
-                        ? ` (at ${formatINR(goldRef.inr_per_gram)}/g)`
-                        : ''}
-                    </p>
-                    <SourceNote
-                      source={goldRef?.source || 'Illustrative benchmark'}
-                      freshness={goldRef?.freshness || 'illustrative'}
-                    />
-                  </div>
-
-                  <div className="rounded-[12px] border border-border bg-background/60 p-4 space-y-2">
-                    <p className="text-sm font-medium text-foreground">
-                      1-year & 3-year fixed deposit
-                    </p>
-                    <p className="text-lg font-semibold font-display text-foreground tabular-nums">
-                      {fdRef?.['1y']
-                        ? `${formatINR(fdRef['1y'].maturity)} in 1y · ${formatINR(fdRef['3y'].maturity)} in 3y`
-                        : '—'}
-                    </p>
-                    {fdRef?.['1y'] && (
-                      <p className="text-xs text-muted-foreground tabular-nums">
-                        At {formatNumberIN(fdRef['1y'].rate * 100, { maximumFractionDigits: 2 })}% p.a. quarterly compounding
-                      </p>
-                    )}
-                    <SourceNote
-                      source={fdRef?.source || 'Illustrative benchmark'}
-                      freshness={fdRef?.freshness || 'illustrative'}
-                    />
-                  </div>
-                </div>
-              </section>
-            </div>
-          )}
+              </div>
+            </section>
+          </Reveal>
         </div>
-      </main>
-
-      <BottomBar />
-    </div>
+      )}
+    </PageShell>
   );
 }

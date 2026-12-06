@@ -1,14 +1,15 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { LogIn, FlaskConical } from 'lucide-react';
+import { LogIn, FlaskConical, WifiOff, Scale } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { TopBar } from '@/components/clar/top-bar';
 import { BottomBar } from '@/components/clar/bottom-bar';
+import { PageShell, Reveal } from '@/components/page-shell';
 import {
   IntentForm,
   type IntentFormNumbers,
@@ -19,6 +20,7 @@ import { PersonaToggle } from '@/components/clar/persona-toggle';
 import { Banner } from '@/components/clar/banner';
 import { ErrorState } from '@/components/clar/error-state';
 import { Skeleton } from '@/components/clar/skeleton';
+import { VerdictBadge } from '@/components/clar/verdict-badge';
 import { Button } from '@/components/ui/button';
 
 import { usePersona } from '@/contexts/PersonaContext';
@@ -42,8 +44,24 @@ import {
   type Category,
   type SimulateResponse,
 } from '@/lib/api/client';
+import { COPY } from '@/lib/copy';
+import { formatINR } from '@/lib/format';
 
 type ViewState = 'form' | 'result' | 'error';
+
+const RECENT_AMOUNTS_KEY = 'clar_recent_amounts';
+
+function recordRecentAmount(amount: number) {
+  if (typeof window === 'undefined' || !Number.isFinite(amount) || amount <= 0) return;
+  try {
+    const raw = localStorage.getItem(RECENT_AMOUNTS_KEY);
+    const existing = raw ? (JSON.parse(raw) as number[]) : [];
+    const next = [amount, ...existing.filter((n) => n !== amount)].slice(0, 3);
+    localStorage.setItem(RECENT_AMOUNTS_KEY, JSON.stringify(next));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function CheckPageContent() {
   const searchParams = useSearchParams();
@@ -60,16 +78,40 @@ function CheckPageContent() {
 
   const [viewState, setViewState] = useState<ViewState>('form');
   const [mounted, setMounted] = useState(false);
+  const [isOnline, setIsOnline] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const [slowWaiting, setSlowWaiting] = useState(false);
   const [result, setResult] = useState<SimulateResponse | null>(null);
   const [error, setError] = useState('');
+  const [lastAmount, setLastAmount] = useState<number>(0);
   const [lastCategory, setLastCategory] = useState<Category>('food');
   const [lastHourly, setLastHourly] = useState<number>(0);
+  const [lastNumbers, setLastNumbers] = useState<IntentFormNumbers | null>(null);
   const [isEssential, setIsEssential] = useState(false);
   const [selectedOutcome, setSelectedOutcome] = useState<SpendOutcome | null>(null);
+  const [whatChangesLoading, setWhatChangesLoading] = useState(false);
+  const [whatChangesRows, setWhatChangesRows] = useState<
+    Array<{ label: string; result: SimulateResponse }> | null
+  >(null);
+
+  const submittingRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setMounted(true);
+    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
+    const onOffline = () => setIsOnline(false);
+    const onOnline = () => {
+      setIsOnline(true);
+      toast.success(COPY.errors.backOnline);
+    };
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+      abortRef.current?.abort();
+    };
   }, []);
 
   const hasToken = mounted && (isSignedIn || Boolean(getToken()));
@@ -136,12 +178,29 @@ function CheckPageContent() {
       numbers,
       numbersDirty,
     }: IntentFormSubmitPayload) => {
+      if (submittingRef.current) return;
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        setIsOnline(false);
+        toast.error(COPY.errors.offline);
+        return;
+      }
+
+      submittingRef.current = true;
+      abortRef.current?.abort();
+      abortRef.current = new AbortController();
+
       setIsLoading(true);
+      setSlowWaiting(false);
       setError('');
+      setWhatChangesRows(null);
+      setLastAmount(amount);
       setLastCategory(category);
       setLastHourly(numbers.hourly_earnings);
+      setLastNumbers(numbers);
       setIsEssential(essentialFlag);
       setSelectedOutcome(null);
+
+      const slowTimer = window.setTimeout(() => setSlowWaiting(true), 4000);
 
       const draftSnapshot = {
         amount,
@@ -156,6 +215,7 @@ function CheckPageContent() {
         persona,
       };
       saveCheckDraft(draftSnapshot);
+      recordRecentAmount(amount);
 
       try {
         const token = getToken();
@@ -188,6 +248,9 @@ function CheckPageContent() {
         clearCheckDraft();
         setResult(response);
         setViewState('result');
+        if (typeof window !== 'undefined') {
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }
 
         if (token) {
           queryClient.invalidateQueries({ queryKey: ['user-profile'] });
@@ -203,11 +266,14 @@ function CheckPageContent() {
         setError(
           err instanceof Error
             ? err.message
-            : 'Could not run this check right now. Try again in a moment.'
+            : COPY.errors.unreachable
         );
         setViewState('error');
       } finally {
+        window.clearTimeout(slowTimer);
+        setSlowWaiting(false);
         setIsLoading(false);
+        submittingRef.current = false;
       }
     },
     [handleSessionExpired, persona, queryClient]
@@ -235,50 +301,86 @@ function CheckPageContent() {
     [handleSessionExpired, queryClient, result?.decision_id]
   );
 
+  const handleExploreChanges = async () => {
+    if (!lastAmount || !lastNumbers) return;
+    setWhatChangesLoading(true);
+    try {
+      const base = {
+        category: lastCategory,
+        is_essential: isEssential,
+        monthly_income: lastNumbers.monthly_income,
+        hourly_earnings: lastNumbers.hourly_earnings,
+        discretionary_budget: lastNumbers.discretionary_budget,
+        spends_per_day: lastNumbers.spends_per_day,
+        small_spend_total: lastNumbers.small_spend_total,
+      };
+      const [less25, less50, noGoal] = await Promise.all([
+        runGuestCheck({ ...base, amount: Math.max(1, Math.round(lastAmount * 0.75)) }),
+        runGuestCheck({ ...base, amount: Math.max(1, Math.round(lastAmount * 0.5)) }),
+        runGuestCheck({ ...base, amount: lastAmount }),
+      ]);
+      setWhatChangesRows([
+        { label: `25% lower (${formatINR(Math.max(1, Math.round(lastAmount * 0.75)))})`, result: less25 },
+        { label: `50% lower (${formatINR(Math.max(1, Math.round(lastAmount * 0.5)))})`, result: less50 },
+        { label: `Without active goal (${formatINR(lastAmount)})`, result: noGoal },
+      ]);
+    } catch {
+      toast.error('Could not load comparison checks right now.');
+    } finally {
+      setWhatChangesLoading(false);
+    }
+  };
+
   const handleReset = useCallback(() => {
     setResult(null);
     setSelectedOutcome(null);
+    setWhatChangesRows(null);
     setError('');
     setViewState('form');
   }, []);
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <TopBar />
+    <PageShell
+      width="max-w-[680px]"
+      title={viewState === 'result' ? 'Your spending check' : personaConfig.greeting}
+      subtitle={
+        viewState === 'result'
+          ? 'Calculated deterministically from your stated numbers using the same five rules.'
+          : 'Enter what you plan to spend to see the time cost, goal impact, and alternatives.'
+      }
+    >
+        {!isOnline && (
+          <Reveal>
+            <Banner variant="warning" title="Offline">
+              <span className="inline-flex items-center gap-1.5">
+                <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+                {COPY.errors.offline}
+              </span>
+            </Banner>
+          </Reveal>
+        )}
 
-      <main className="flex-1 pb-24 md:pb-12">
-        <div className="max-w-[680px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-          <header className="space-y-1.5">
-            <h1 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
-              {viewState === 'result' ? 'Your spending check' : personaConfig.greeting}
-            </h1>
-            <p className="text-base text-muted-foreground">
-              {viewState === 'result'
-                ? 'Calculated deterministically from your stated numbers using the same five rules.'
-                : 'Enter what you plan to spend to see the time cost, goal impact, and alternatives.'}
-            </p>
-          </header>
+        {!mounted && (
+          <div className="space-y-4">
+            <Skeleton variant="panel" className="h-44" />
+            <Skeleton variant="panel" className="h-32" />
+          </div>
+        )}
 
-          {!mounted && (
-            <div className="space-y-4">
-              <Skeleton variant="panel" className="h-44" />
-              <Skeleton variant="panel" className="h-32" />
-            </div>
-          )}
-
-          {mounted && !hasToken && viewState === 'form' && (
+        {mounted && !hasToken && viewState === 'form' && (
+          <Reveal>
             <Banner
               variant="info"
               title="Checking as a guest"
               action={
                 <div className="flex items-center gap-2">
-                  <Button asChild size="sm" variant="outline" className="min-h-[36px] rounded-[10px] bg-card">
+                  <Button asChild size="sm" variant="outline" className="min-h-[36px] rounded-xl bg-surface">
                     <Link href="/login?next=/check">
                       <LogIn className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                       Sign in
                     </Link>
                   </Button>
-                  <Button asChild size="sm" variant="ghost" className="min-h-[36px] rounded-[10px]">
+                  <Button asChild size="sm" variant="ghost" className="min-h-[36px] rounded-xl">
                     <Link href="/sandbox">
                       <FlaskConical className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                       Practice
@@ -287,13 +389,18 @@ function CheckPageContent() {
                 </div>
               }
             >
-              You can run checks immediately without an account. Sign in if you want checks saved to your history.
+              You can run checks immediately without an account. Sign in to save checks to your history.
             </Banner>
-          )}
+          </Reveal>
+        )}
 
-          {mounted && viewState === 'form' && (
-            <div className="space-y-6">
-              <PersonaToggle />
+        {mounted && (viewState === 'form' || viewState === 'error') && (
+          <Reveal className="space-y-6">
+            {viewState === 'error' && error && (
+              <ErrorState message={error} onRetry={handleReset} />
+            )}
+            <PersonaToggle />
+            <div className="raised rounded-[24px] p-5 sm:p-6">
               <IntentForm
                 persona={persona}
                 categories={categoriesQuery.data}
@@ -305,9 +412,16 @@ function CheckPageContent() {
                 submitLabel="Check this spend"
               />
             </div>
-          )}
+            {slowWaiting && (
+              <p role="status" className="text-xs text-ink-2 text-center">
+                {COPY.errors.coldStart}
+              </p>
+            )}
+          </Reveal>
+        )}
 
-          {mounted && viewState === 'result' && result && (
+        {mounted && viewState === 'result' && result && (
+          <div className="space-y-5">
             <DecisionCard
               result={result}
               category={lastCategory}
@@ -318,16 +432,45 @@ function CheckPageContent() {
               onSelectOutcome={handleSelectOutcome}
               onReset={handleReset}
             />
-          )}
 
-          {mounted && viewState === 'error' && (
-            <ErrorState message={error} onRetry={handleReset} />
-          )}
-        </div>
-      </main>
+            <div className="raised rounded-[20px] p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold font-display text-ink">
+                    See what would change this
+                  </h3>
+                  <p className="text-xs text-ink-2">
+                    Runs in preview only without adding extra log entries.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={whatChangesLoading}
+                  onClick={handleExploreChanges}
+                  className="min-h-[36px] rounded-xl"
+                >
+                  <Scale className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  {whatChangesLoading ? 'Checking...' : 'Compare options'}
+                </Button>
+              </div>
 
-      <BottomBar />
-    </div>
+              {whatChangesRows && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                  {whatChangesRows.map((row) => (
+                    <div key={row.label} className="rounded-xl border border-line bg-canvas-2 p-3 space-y-1.5">
+                      <p className="text-xs font-medium text-ink-2">{row.label}</p>
+                      <VerdictBadge verdict={row.result.verdict} size="sm" />
+                      <p className="text-xs text-ink-3 leading-snug">{row.result.sentence}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </PageShell>
   );
 }
 
@@ -335,9 +478,9 @@ export default function CheckPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-background text-foreground flex flex-col">
+        <div className="min-h-screen flex flex-col">
           <TopBar />
-          <main className="max-w-[680px] w-full mx-auto px-4 sm:px-6 py-10 space-y-4">
+          <main id="main" className="relative z-10 max-w-[680px] w-full mx-auto px-4 sm:px-6 py-10 space-y-4">
             <Skeleton variant="panel" className="h-44" />
             <Skeleton variant="panel" className="h-32" />
           </main>

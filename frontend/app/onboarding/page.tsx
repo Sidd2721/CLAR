@@ -3,13 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Calculator, LogIn, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Calculator, LogIn } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { TopBar } from '@/components/clar/top-bar';
-import { BottomBar } from '@/components/clar/bottom-bar';
+import { PageShell, Reveal } from '@/components/page-shell';
 import { ErrorState } from '@/components/clar/error-state';
 import { Skeleton } from '@/components/clar/skeleton';
+import { TimeRibbon } from '@/components/clar/time-ribbon';
+import { ProgressBar } from '@/components/clar/progress-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,13 +19,14 @@ import { Label } from '@/components/ui/label';
 import { fetchUserProfile, saveUserProfile, useSession } from '@/contexts/SessionContext';
 import { usePersona } from '@/contexts/PersonaContext';
 import { APIError, getToken, type Persona } from '@/lib/api/client';
+import { ease } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 const PERSONA_OPTIONS: Array<{ id: Persona; label: string; line: string }> = [
   {
     id: 'aspirant',
     label: 'Aspirant / Student',
-    line: 'Clear, encouraging framing for tight budgets and steady habits.',
+    line: 'Clear, calm framing for tight budgets and steady habits.',
   },
   {
     id: 'senior',
@@ -44,6 +47,8 @@ export default function OnboardingPage() {
 
   const [mounted, setMounted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [dir, setDir] = useState<1 | -1>(1);
   const [monthlyIncome, setMonthlyIncome] = useState('40000');
   const [hourlyEarnings, setHourlyEarnings] = useState('250');
   const [discretionaryBudget, setDiscretionaryBudget] = useState('15000');
@@ -117,7 +122,7 @@ export default function OnboardingPage() {
       });
       setPersona(selectedPersona);
       toast.success('Profile setup saved.');
-      router.push('/check');
+      router.push('/overview');
     } catch (err) {
       if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
         handleSessionExpired();
@@ -129,155 +134,263 @@ export default function OnboardingPage() {
     }
   };
 
+  const parsedHourly = Number(hourlyEarnings) || 250;
+  const previewHours = parsedHourly > 0 ? Number((4000 / parsedHourly).toFixed(1)) : 0;
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <TopBar />
-
-      <main className="flex-1 pb-24 md:pb-12">
-        <div className="max-w-[680px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
-          <header className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--clarity)]">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              First-run setup
-            </span>
-            <h1 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
-              Set your baseline numbers
-            </h1>
-            <p className="text-base text-muted-foreground">
-              These four numbers let CLAR calculate work hours and budget share cleanly.
-            </p>
-          </header>
-
-          {!mounted || loading ? (
-            <Skeleton variant="panel" className="h-72" />
-          ) : !hasToken ? (
-            <div className="rounded-[16px] border border-border bg-card p-6 space-y-4">
-              <h2 className="text-xl font-semibold font-display text-foreground">
+    <PageShell
+      width="max-w-[680px]"
+      title="Set your baseline numbers"
+      subtitle="Three quick steps so CLAR can calculate work hours and budget share cleanly."
+      action={
+        <Button asChild variant="ghost" size="sm" className="min-h-[36px] rounded-xl text-ink-2">
+          <Link href="/check">Skip for now</Link>
+        </Button>
+      }
+    >
+        {!mounted || loading ? (
+          <Skeleton variant="panel" className="h-72" />
+        ) : !hasToken ? (
+          <Reveal>
+            <div className="raised rounded-[24px] p-6 space-y-4">
+              <h2 className="text-xl font-semibold font-display text-ink">
                 Sign in to save your setup
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-sm text-ink-2">
                 You can also run a quick check right away without an account.
               </p>
               <div className="flex flex-wrap gap-3">
-                <Button asChild className="min-h-[44px] rounded-[10px]">
+                <Button asChild className="btn-primary">
                   <Link href="/login?next=/onboarding">
                     <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
                     Sign in
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="min-h-[44px] rounded-[10px] bg-card">
+                <Button asChild variant="outline" className="min-h-[44px] rounded-xl bg-surface">
                   <Link href="/check">Run a guest check</Link>
                 </Button>
               </div>
             </div>
-          ) : (
+          </Reveal>
+        ) : (
+          <Reveal>
             <form onSubmit={handleSave} className="space-y-6">
               {error && <ErrorState message={error} />}
 
-              <div className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="onb-monthly">Monthly take-home (₹)</Label>
-                    <Input
-                      id="onb-monthly"
-                      type="number"
-                      min={1}
-                      required
-                      value={monthlyIncome}
-                      onChange={(e) => setMonthlyIncome(e.target.value)}
-                      className="h-11 rounded-[10px] tabular-nums"
-                    />
-                  </div>
+              <div className="glass gborder rounded-2xl p-4 space-y-2">
+                <ProgressBar
+                  value={step}
+                  max={3}
+                  label={`Step ${step} of 3`}
+                  valueLabel={`${Math.round((step / 3) * 100)}%`}
+                  tone="clarity"
+                />
+              </div>
 
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Label htmlFor="onb-hourly">Hourly earnings (₹)</Label>
-                      <button
-                        type="button"
-                        onClick={handleAutoHourly}
-                        className="inline-flex items-center gap-1 text-xs text-[var(--clarity)] hover:underline"
-                      >
-                        <Calculator className="h-3 w-3" aria-hidden="true" />
-                        Estimate ÷ 160h
-                      </button>
+              <AnimatePresence mode="wait">
+                {step === 1 && (
+                  <motion.div
+                    key="step-1"
+                    initial={{ opacity: 0, x: dir * 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -dir * 24 }}
+                    transition={{ duration: 0.24, ease }}
+                    className="raised rounded-[24px] p-6 space-y-5"
+                  >
+                    <h2 className="font-display text-xl font-semibold text-ink">
+                      1. Your income and hourly rate
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="onb-monthly">Monthly take-home (₹)</Label>
+                        <Input
+                          id="onb-monthly"
+                          type="number"
+                          min={1}
+                          value={monthlyIncome}
+                          onChange={(e) => setMonthlyIncome(e.target.value)}
+                          className="h-11 rounded-xl tabular-nums"
+                          required
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <Label htmlFor="onb-hourly">Hourly earnings (₹)</Label>
+                          <button
+                            type="button"
+                            onClick={handleAutoHourly}
+                            className="inline-flex items-center gap-1 text-xs font-medium text-brand-text hover:underline"
+                          >
+                            <Calculator className="h-3 w-3" aria-hidden="true" />
+                            Work it out for me
+                          </button>
+                        </div>
+                        <Input
+                          id="onb-hourly"
+                          type="number"
+                          min={1}
+                          value={hourlyEarnings}
+                          onChange={(e) => setHourlyEarnings(e.target.value)}
+                          className="h-11 rounded-xl tabular-nums"
+                          required
+                        />
+                      </div>
                     </div>
-                    <Input
-                      id="onb-hourly"
-                      type="number"
-                      min={1}
-                      required
-                      value={hourlyEarnings}
-                      onChange={(e) => setHourlyEarnings(e.target.value)}
-                      className="h-11 rounded-[10px] tabular-nums"
-                    />
-                  </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="onb-disc">Monthly flexible budget (₹)</Label>
-                    <Input
-                      id="onb-disc"
-                      type="number"
-                      min={0}
-                      value={discretionaryBudget}
-                      onChange={(e) => setDiscretionaryBudget(e.target.value)}
-                      className="h-11 rounded-[10px] tabular-nums"
-                    />
-                  </div>
+                    <div className="rounded-2xl border border-line bg-canvas-2 p-4 space-y-2">
+                      <p className="text-xs font-medium text-ink-2">
+                        Live preview: what a ₹4,000 spend costs at {hourlyEarnings || 0}/hr
+                      </p>
+                      <TimeRibbon
+                        hours={previewHours}
+                        hourlyRate={parsedHourly}
+                        amount={4000}
+                        animate={false}
+                      />
+                    </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="onb-essential">Essential monthly bills (₹)</Label>
-                    <Input
-                      id="onb-essential"
-                      type="number"
-                      min={0}
-                      value={essentialExpenses}
-                      onChange={(e) => setEssentialExpenses(e.target.value)}
-                      className="h-11 rounded-[10px] tabular-nums"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-3">
-                <h2 className="text-base font-semibold font-display text-foreground">
-                  Perspective wording
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Changes framing tone only. All five deterministic rules stay identical.
-                </p>
-                <div className="grid grid-cols-1 gap-2.5">
-                  {PERSONA_OPTIONS.map((opt) => {
-                    const selected = selectedPersona === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
+                    <div className="flex justify-end">
+                      <Button
                         type="button"
-                        onClick={() => setSelectedPersona(opt.id)}
-                        className={cn(
-                          'w-full rounded-[10px] border p-3.5 text-left transition-colors',
-                          selected
-                            ? 'border-2 border-[var(--clarity)] bg-[var(--clarity)]/8'
-                            : 'border-input bg-card hover:border-foreground/50'
-                        )}
+                        onClick={() => {
+                          setDir(1);
+                          setStep(2);
+                        }}
+                        className="btn-primary"
                       >
-                        <p className="text-sm font-medium text-foreground">{opt.label}</p>
-                        <p className="text-xs text-muted-foreground mt-0.5">{opt.line}</p>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+                        Continue to budget
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
 
-              <Button type="submit" disabled={saving} className="w-full min-h-[48px] rounded-[10px]">
-                {saving ? 'Saving...' : 'Save and run your first check'}
-                <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-              </Button>
+                {step === 2 && (
+                  <motion.div
+                    key="step-2"
+                    initial={{ opacity: 0, x: dir * 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -dir * 24 }}
+                    transition={{ duration: 0.24, ease }}
+                    className="raised rounded-[24px] p-6 space-y-5"
+                  >
+                    <h2 className="font-display text-xl font-semibold text-ink">
+                      2. Monthly budget and essentials
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="onb-budget">Monthly flexible budget (₹)</Label>
+                        <Input
+                          id="onb-budget"
+                          type="number"
+                          min={0}
+                          value={discretionaryBudget}
+                          onChange={(e) => setDiscretionaryBudget(e.target.value)}
+                          className="h-11 rounded-xl tabular-nums"
+                        />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="onb-essential">Essential expenses (₹)</Label>
+                        <Input
+                          id="onb-essential"
+                          type="number"
+                          min={0}
+                          value={essentialExpenses}
+                          onChange={(e) => setEssentialExpenses(e.target.value)}
+                          className="h-11 rounded-xl tabular-nums"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex justify-between gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setDir(-1);
+                          setStep(1);
+                        }}
+                        className="min-h-[44px] rounded-xl"
+                      >
+                        Back
+                      </Button>
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setDir(1);
+                          setStep(3);
+                        }}
+                        className="btn-primary"
+                      >
+                        Continue to style
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+
+                {step === 3 && (
+                  <motion.div
+                    key="step-3"
+                    initial={{ opacity: 0, x: dir * 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -dir * 24 }}
+                    transition={{ duration: 0.24, ease }}
+                    className="raised rounded-[24px] p-6 space-y-5"
+                  >
+                    <div className="space-y-1">
+                      <h2 className="font-display text-xl font-semibold text-ink">
+                        3. Framing perspective
+                      </h2>
+                      <p className="text-xs text-ink-2">
+                        Changes wording only; the five engine thresholds stay identical.
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3">
+                      {PERSONA_OPTIONS.map((option) => {
+                        const active = selectedPersona === option.id;
+                        return (
+                          <button
+                            key={option.id}
+                            type="button"
+                            onClick={() => setSelectedPersona(option.id)}
+                            className={cn(
+                              'rounded-xl border p-4 text-left transition-colors',
+                              active
+                                ? 'border-brand bg-brand/10'
+                                : 'border-line bg-canvas-2/50 hover:border-brand/50'
+                            )}
+                          >
+                            <p className="text-sm font-semibold text-ink">{option.label}</p>
+                            <p className="text-xs text-ink-2 mt-0.5">{option.line}</p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="flex justify-between gap-3">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          setDir(-1);
+                          setStep(2);
+                        }}
+                        className="min-h-[44px] rounded-xl"
+                      >
+                        Back
+                      </Button>
+                      <Button type="submit" disabled={saving} className="btn-primary">
+                        {saving ? 'Saving...' : 'Save and open overview'}
+                      </Button>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </form>
-          )}
-        </div>
-      </main>
-
-      <BottomBar />
-    </div>
+          </Reveal>
+        )}
+      </PageShell>
   );
 }

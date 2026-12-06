@@ -5,8 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookmarkPlus, FlaskConical, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { TopBar } from '@/components/clar/top-bar';
-import { BottomBar } from '@/components/clar/bottom-bar';
+import { PageShell, Reveal } from '@/components/page-shell';
 import { Banner } from '@/components/clar/banner';
 import {
   IntentForm,
@@ -116,7 +115,13 @@ export default function PracticePage() {
   const queryClient = useQueryClient();
   const { persona } = usePersona();
   const { isSignedIn, handleSessionExpired } = useSession();
-  const hasToken = isSignedIn || (typeof window !== 'undefined' && Boolean(getToken()));
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const hasToken = mounted && (isSignedIn || Boolean(getToken()));
 
   const [scenarioValues, setScenarioValues] = useState<Record<string, number>>(() =>
     Object.fromEntries(SCENARIO_STARTERS.map((s) => [s.id, s.defaultValue]))
@@ -257,189 +262,185 @@ export default function PracticePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--practice-bg)] text-foreground flex flex-col">
-      <TopBar />
-
-      <main className="flex-1 pb-24 md:pb-12">
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
-          <Banner variant="practice">
-            Practice mode. Checks here never save to your real spending history.
-          </Banner>
-
-          <header className="space-y-1.5">
-            <div className="flex items-center gap-2.5">
-              <FlaskConical className="h-6 w-6 text-[var(--clarity)] shrink-0" aria-hidden="true" />
-              <h1 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
-                Practice
-              </h1>
-            </div>
-            <p className="text-base text-muted-foreground max-w-2xl">
-              Explore habit shifts with backend sandbox projections or try any spend freely
-              without affecting your real check log.
-            </p>
-          </header>
-
-          {/* Scenario Starters */}
-          <section aria-label="Habit scenarios" className="space-y-4">
-            <h2 className="text-xl font-semibold font-display text-foreground">
-              What a small habit shift adds up to
-            </h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {SCENARIO_STARTERS.map((starter) => {
-                const val = scenarioValues[starter.id] ?? starter.defaultValue;
-                const monthly = starter.toMonthlyAmount(val);
-                const backendProj = projectionsMap[starter.id] as
-                  | Record<string, { saved?: number }>
-                  | undefined;
-                return (
-                  <div
-                    key={starter.id}
-                    className="rounded-[16px] border border-dashed border-border bg-card p-5 space-y-4"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <h3 className="text-base font-semibold font-display text-foreground">
-                          {starter.title}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">{starter.description}</p>
-                      </div>
-                      {hasToken && (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={savingId === starter.id}
-                          onClick={() => handleSaveScenario(starter)}
-                          className="min-h-[36px] rounded-[10px] shrink-0"
-                        >
-                          <BookmarkPlus className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
-                          {savingId === starter.id ? 'Saving...' : 'Save'}
-                        </Button>
-                      )}
-                    </div>
-
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-muted-foreground">{starter.unitLabel}</span>
-                        <span className="font-medium text-foreground tabular-nums">
-                          {starter.formatValue(val)}
-                        </span>
-                      </div>
-                      <Slider
-                        aria-label={starter.title}
-                        min={starter.min}
-                        max={starter.max}
-                        step={starter.step}
-                        value={[val]}
-                        onValueChange={(next) =>
-                          setScenarioValues((prev) => ({
-                            ...prev,
-                            [starter.id]: next[0] ?? starter.defaultValue,
-                          }))
-                        }
-                      />
-                    </div>
-
-                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-border text-center tabular-nums">
-                      {(['1m', '3m', '6m', '12m'] as const).map((horizon, i) => {
-                        const monthsMult = [1, 3, 6, 12][i];
-                        const saved =
-                          backendProj?.[horizon]?.saved ?? monthly * monthsMult;
-                        return (
-                          <div key={horizon} className="space-y-0.5">
-                            <p className="text-xs text-muted-foreground">
-                              {monthsMult} {monthsMult === 1 ? 'mo' : 'mos'}
-                            </p>
-                            <p className="text-sm font-semibold text-foreground">
-                              {formatINR(Number(saved))}
-                            </p>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {hasToken && (savedQuery.data?.length ?? 0) > 0 && (
-            <section aria-label="Saved practice scenarios" className="space-y-3">
-              <h2 className="text-lg font-semibold font-display text-foreground">
-                Saved scenarios
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {savedQuery.data!.map((item) => (
-                  <div
-                    key={item.id}
-                    className="rounded-[12px] border border-border bg-card p-4 flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-medium text-foreground truncate">
-                        {item.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground tabular-nums">
-                        {formatINR(item.amount)}/month · Saved {formatDateShort(item.created_at)}
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Delete ${item.name}`}
-                      onClick={() => handleDeleteSaved(item.id)}
-                      className="min-h-[38px] min-w-[38px] text-destructive hover:text-destructive shrink-0"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* Free-form Try a spend */}
-          <section aria-label="Try a spend" className="max-w-[680px] space-y-5 pt-2">
-            <div className="space-y-1">
-              <h2 className="text-xl font-semibold font-display text-foreground">
-                Try a spend
-              </h2>
-              <p className="text-sm text-muted-foreground">
-                Runs the exact same deterministic five-rule engine without saving to your check history.
-              </p>
-            </div>
-
-            {error ? (
-              <ErrorState message={error} onRetry={resetTry} />
-            ) : result ? (
-              <DecisionCard
-                result={result}
-                category={lastCategory}
-                hourlyIncome={lastHourly}
-                isEssential={isEssential}
-                onReset={resetTry}
-                hideOutcomePicker
-              />
-            ) : (
-              <div className="space-y-5 rounded-[16px] border border-dashed border-border bg-card p-5 sm:p-6">
-                <PersonaToggle />
-                <IntentForm
-                  persona={persona}
-                  categories={categoriesQuery.data}
-                  onSubmit={handleTrySpend}
-                  isLoading={isLoading}
-                  submitLabel="Try this spend"
-                  hideYourNumbersCollapse
-                  stickyMobileSubmit={false}
-                />
-              </div>
-            )}
-          </section>
+    <PageShell
+      title="Practice"
+      subtitle="Drafting room for testing habit illustrations and hypothetical spends. Nothing here touches your real history."
+      action={
+        <div className="inline-flex items-center gap-2 rounded-full border border-dashed border-[var(--clarity)]/45 bg-card/80 px-3.5 py-1.5 text-xs font-medium text-[var(--clarity)]">
+          <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+          Isolated sandbox
         </div>
-      </main>
+      }
+    >
+      <Banner variant="practice">
+        Practice mode. Checks here never save to your real spending history.
+      </Banner>
 
-      <BottomBar />
-    </div>
+      {/* Scenario Starters */}
+      <Reveal>
+        <section aria-label="Habit scenarios" className="space-y-4">
+          <div className="space-y-1">
+            <h2 className="text-xl font-semibold font-display text-foreground">
+              Habit shift illustrations
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Illustrative arithmetic projections from the sandbox calculator. Adjust each slider to compare multi-month totals.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {SCENARIO_STARTERS.map((starter) => {
+              const val = scenarioValues[starter.id] ?? starter.defaultValue;
+              const monthly = starter.toMonthlyAmount(val);
+              const backendProj = projectionsMap[starter.id] as
+                | Record<string, { saved?: number }>
+                | undefined;
+              return (
+                <div
+                  key={starter.id}
+                  className="glass rounded-[20px] border-dashed border-[var(--clarity)]/35 p-5 space-y-4"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <h3 className="text-base font-semibold font-display text-foreground">
+                        {starter.title}
+                      </h3>
+                      <p className="text-sm text-muted-foreground">{starter.description}</p>
+                    </div>
+                    {hasToken && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={savingId === starter.id}
+                        onClick={() => handleSaveScenario(starter)}
+                        className="min-h-[36px] rounded-[10px] shrink-0 bg-card/80"
+                      >
+                        <BookmarkPlus className="h-3.5 w-3.5 mr-1" aria-hidden="true" />
+                        {savingId === starter.id ? 'Saving...' : 'Save'}
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">{starter.unitLabel}</span>
+                      <span className="font-medium text-foreground tabular-nums">
+                        {starter.formatValue(val)}
+                      </span>
+                    </div>
+                    <Slider
+                      aria-label={starter.title}
+                      min={starter.min}
+                      max={starter.max}
+                      step={starter.step}
+                      value={[val]}
+                      onValueChange={(next) =>
+                        setScenarioValues((prev) => ({
+                          ...prev,
+                          [starter.id]: next[0] ?? starter.defaultValue,
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-4 gap-2 pt-3 border-t border-dashed border-border text-center tabular-nums">
+                    {(['1m', '3m', '6m', '12m'] as const).map((horizon, i) => {
+                      const monthsMult = [1, 3, 6, 12][i];
+                      const saved = backendProj?.[horizon]?.saved ?? monthly * monthsMult;
+                      return (
+                        <div key={horizon} className="space-y-0.5 rounded-[10px] bg-card/60 py-2">
+                          <p className="text-xs text-muted-foreground">
+                            {monthsMult} {monthsMult === 1 ? 'mo' : 'mos'}
+                          </p>
+                          <p className="text-sm font-semibold text-foreground">
+                            {formatINR(Number(saved))}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      </Reveal>
+
+      {hasToken && (savedQuery.data?.length ?? 0) > 0 && (
+        <Reveal>
+          <section aria-label="Saved practice scenarios" className="space-y-3">
+            <h2 className="text-lg font-semibold font-display text-foreground">
+              Saved illustrations
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {savedQuery.data!.map((item) => (
+                <div
+                  key={item.id}
+                  className="glass rounded-[14px] border-dashed p-4 flex items-center justify-between gap-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      {formatINR(item.amount)}/month, saved {formatDateShort(item.created_at)}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${item.name}`}
+                    onClick={() => handleDeleteSaved(item.id)}
+                    className="min-h-[38px] min-w-[38px] text-destructive hover:text-destructive shrink-0"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </section>
+        </Reveal>
+      )}
+
+      {/* Free-form Try a spend */}
+      <Reveal>
+        <section aria-label="Try a spend" className="max-w-[700px] space-y-5 pt-2">
+          <div className="space-y-1">
+            <h2 className="text-xl font-semibold font-display text-foreground">
+              Try a spend
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              Runs the exact same deterministic five-rule engine without saving to your check history.
+            </p>
+          </div>
+
+          {error ? (
+            <ErrorState message={error} onRetry={resetTry} />
+          ) : result ? (
+            <DecisionCard
+              result={result}
+              category={lastCategory}
+              hourlyIncome={lastHourly}
+              isEssential={isEssential}
+              onReset={resetTry}
+              hideOutcomePicker
+            />
+          ) : (
+            <div className="space-y-5 glass rounded-[22px] border-dashed border-[var(--clarity)]/35 p-5 sm:p-6">
+              <PersonaToggle />
+              <IntentForm
+                persona={persona}
+                categories={categoriesQuery.data}
+                onSubmit={handleTrySpend}
+                isLoading={isLoading}
+                submitLabel="Try this spend"
+                hideYourNumbersCollapse
+                stickyMobileSubmit={false}
+              />
+            </div>
+          )}
+        </section>
+      </Reveal>
+    </PageShell>
   );
 }

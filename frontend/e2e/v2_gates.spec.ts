@@ -1,0 +1,218 @@
+import { test, expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { parseIndianAmount } from '../lib/amount-parser';
+import { VERDICT_LABELS, signInWithQuickLogin } from './a4_helpers';
+
+async function checkNoOverflow(page: Page, width: number, label: string) {
+  await page.setViewportSize({ width, height: 860 });
+  await page.waitForTimeout(120);
+  const metrics = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(
+    metrics.scrollWidth,
+    `Horizontal overflow on ${label} at ${width}px (scrollWidth=${metrics.scrollWidth}, clientWidth=${metrics.clientWidth})`
+  ).toBeLessThanOrEqual(metrics.clientWidth + 1);
+}
+
+test.describe('V2 Unit & Acceptance Gates', () => {
+  test('parseIndianAmount handles 25+ valid and invalid Indian shorthand cases', () => {
+    const validCases: Array<[string, number, boolean]> = [
+      ['1', 1, false],
+      ['500', 500, false],
+      ['6,500', 6500, false],
+      ['₹1,25,000', 125000, false],
+      ['6k', 6000, true],
+      ['6K', 6000, true],
+      ['1.5k', 1500, true],
+      ['12 thousand', 12000, true],
+      ['1l', 100000, true],
+      ['1.5l', 150000, true],
+      ['1.5 lakh', 150000, true],
+      ['2.25 lacs', 225000, true],
+      ['10 lakhs', 1000000, true],
+      ['1cr', 10000000, true],
+      ['1 crore', 10000000, true],
+      ['0.5cr', 5000000, true],
+    ];
+
+    for (const [input, expected, expectedShort] of validCases) {
+      const res = parseIndianAmount(input);
+      expect(res.ok, `Expected valid parse for "${input}", got ${res.error}`).toBe(true);
+      expect(res.value).toBe(expected);
+      expect(res.usedShorthand).toBe(expectedShort);
+    }
+
+    const invalidCases = [
+      '',
+      '   ',
+      '0',
+      '-500',
+      '100.5',
+      'abc',
+      '6k extra',
+      '1.2345k',
+      '10000001',
+      '2cr',
+      '1.5 crores',
+      '₹0',
+    ];
+
+    for (const input of invalidCases) {
+      const res = parseIndianAmount(input);
+      expect(res.ok, `Expected invalid parse for "${input}"`).toBe(false);
+      expect(res.value).toBeNull();
+      expect(res.error).toBeTruthy();
+    }
+  });
+
+  test('Gate 1: /auth-config has no-store header and /login handles Google unconfigured & blocked script', async ({
+    page,
+  }) => {
+    const cfgRes = await page.request.get('/auth-config');
+    expect(cfgRes.status()).toBe(200);
+    expect(cfgRes.headers()['cache-control']).toContain('no-store');
+    const cfgJson = await cfgRes.json();
+    expect('googleClientId' in cfgJson).toBe(true);
+
+    // Unconfigured Google client ID shows honest fallback without crashing
+    await page.route('**/auth-config', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ googleClientId: '' }),
+      })
+    );
+    await page.goto('/login');
+    await expect(
+      page.getByText(/Google sign-in isn't available right now/i)
+    ).toBeVisible();
+    await page.unroute('**/auth-config');
+
+    // Blocked third-party Google script resolves cleanly via timeout/error fallback
+    await page.route('**/auth-config', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ googleClientId: '1234567890-test.apps.googleusercontent.com' }),
+      })
+    );
+    await page.route('https://accounts.google.com/**', (route) => route.abort());
+    await page.goto('/login');
+    await expect(
+      page.getByText(/Google sign-in didn't load|Sign in to CLAR/i).first()
+    ).toBeVisible({ timeout: 9000 });
+  });
+
+  test('Atmosphere per route, WebGL-off fallback poster, and reduced motion', async ({ page }) => {
+    // Force WebGL disabled before page scripts run
+    await page.addInitScript(() => {
+      const orig = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+        if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+          return null;
+        }
+        return orig.apply(this, [type, ...args] as never);
+      };
+    });
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-atmosphere', 'night');
+    await expect(page.getByRole('img', { name: /Time slabs illustration/i })).toBeVisible();
+
+    await page.goto('/check');
+    await expect(page.locator('html')).toHaveAttribute('data-atmosphere', 'focus');
+
+    // Submit a guest check and verify verdict atmosphere attribute on html
+    await page.fill('#amount', '6k');
+    await expect(page.getByText(/= ₹6,000/)).toBeVisible();
+    await page.getByRole('button', { name: /Check this spend/i }).click();
+    await expect(
+      page
+        .getByText(
+          new RegExp(`^(${VERDICT_LABELS.ALLOW}|${VERDICT_LABELS.WARN}|${VERDICT_LABELS.REFLECT})$`)
+        )
+        .first()
+    ).toBeVisible();
+    await expect(page.locator('html')).toHaveAttribute('data-verdict', /^(allow|warn|reflect)$/);
+
+    // Compare alternatives disclosure opens
+    await page.getByRole('button', { name: /Compare options/i }).click();
+    await expect(page.getByText(/25% lower|50% lower|If essential/i).first()).toBeVisible();
+
+    await page.goto('/sandbox');
+    await expect(page.locator('html')).toHaveAttribute('data-atmosphere', 'blueprint');
+
+    expect(errors, `Unexpected runtime page errors: ${errors.join('; ')}`).toEqual([]);
+  });
+
+  test('Failure matrix: /check API 500 preserves amount and shows retry state', async ({ page }) => {
+    await page.route('**/api/simulate/guest', (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: 'application/json',
+        body: JSON.stringify({ detail: 'Engine temporarily busy' }),
+      })
+    );
+
+    await page.goto('/check');
+    await page.fill('#amount', '4.5k');
+    await page.getByRole('button', { name: /Check this spend/i }).click();
+    await expect(page.getByRole('button', { name: /Try again/i })).toBeVisible();
+    await expect(page.locator('#amount')).toHaveValue('4,500');
+  });
+
+  test('3 palettes x 2 modes: axe 0 critical/serious + 0 overflow at 390/768/1440', async ({
+    page,
+  }) => {
+    await signInWithQuickLogin(page, `v2-palette-${Date.now()}@clar.local`);
+
+    const palettes = ['indigo-night', 'ocean-ink', 'violet-dusk'] as const;
+    for (const p of palettes) {
+      await page.goto('/settings');
+      await page.evaluate((pal) => {
+        localStorage.setItem('clar_palette', pal);
+        document.documentElement.dataset.palette = pal;
+      }, p);
+
+      for (const mode of ['light', 'dark'] as const) {
+        await page.evaluate((m) => {
+          localStorage.setItem('theme', m);
+          document.documentElement.classList.toggle('dark', m === 'dark');
+        }, mode);
+
+        await page.goto('/overview');
+        await expect(page.getByRole('heading', { name: /Your overview/i })).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-palette', p);
+        await page.waitForTimeout(300);
+
+        const axe = await new AxeBuilder({ page }).analyze();
+        const seriousOrCrit = axe.violations.filter(
+          (v) => v.impact === 'critical' || v.impact === 'serious'
+        );
+        expect(
+          seriousOrCrit,
+          `Axe violations for palette=${p} mode=${mode}: ${JSON.stringify(seriousOrCrit.map((v) => v.id))}`
+        ).toHaveLength(0);
+
+        if (p === 'indigo-night' && mode === 'dark') {
+          await checkNoOverflow(page, 390, '/overview (dark)');
+          await checkNoOverflow(page, 768, '/overview (dark)');
+          await checkNoOverflow(page, 1440, '/overview (dark)');
+        }
+      }
+    }
+
+    // Mobile & tablet overflow across public + core app pages
+    for (const route of ['/', '/login', '/check', '/goals', '/history', '/insights', '/sandbox', '/settings', '/data-sources']) {
+      await page.goto(route);
+      await checkNoOverflow(page, 390, route);
+      await checkNoOverflow(page, 1440, route);
+    }
+  });
+});

@@ -2,23 +2,50 @@
 
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import type { Decision } from '@/lib/api/client';
+
+export function clarBarGrad(verdict: Decision): string {
+  switch (verdict) {
+    case 'ALLOW':
+      return 'var(--verdict-allow)';
+    case 'WARN':
+      return 'var(--verdict-warn)';
+    case 'REFLECT':
+      return 'var(--verdict-reflect)';
+  }
+}
+
+export function clarTealGrad(): string {
+  return 'url(#clarSharedTealGrad)';
+}
 
 export function ClarHatchDefs() {
+  return null;
+}
+
+export function GlassTip({
+  active,
+  payload,
+  label,
+  formatValue,
+}: {
+  active?: boolean;
+  payload?: Array<{ name?: string; value?: number }>;
+  label?: string;
+  formatValue?: (v: number) => string;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const item = payload[0];
+  const val = Number(item?.value ?? 0);
+  const formatted = formatValue ? formatValue(val) : String(val);
+
   return (
-    <defs>
-      <pattern id="clar-hatch-allow" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-        <rect width="6" height="6" fill="var(--chart-1)" fillOpacity="0.88" />
-        <line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="1.5" />
-      </pattern>
-      <pattern id="clar-hatch-warn" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
-        <rect width="6" height="6" fill="var(--chart-2)" fillOpacity="0.9" />
-        <line x1="0" y1="0" x2="0" y2="6" stroke="#000000" strokeOpacity="0.2" strokeWidth="1.5" />
-      </pattern>
-      <pattern id="clar-hatch-reflect" width="6" height="6" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
-        <rect width="6" height="6" fill="var(--chart-3)" fillOpacity="0.88" />
-        <line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="1.5" />
-      </pattern>
-    </defs>
+    <div className="glass rounded-xl px-3 py-2 text-xs shadow-md">
+      <div className="font-semibold text-ink">{label ?? item?.name}</div>
+      <div className="mt-0.5 font-display text-sm font-bold text-brand-text tabular-nums">
+        {formatted}
+      </div>
+    </div>
   );
 }
 
@@ -29,6 +56,7 @@ export interface ChartFrameProps {
   height?: number;
   isEmpty?: boolean;
   emptyMessage?: string;
+  action?: ReactNode;
   footer?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -41,6 +69,7 @@ export function ChartFrame({
   height = 240,
   isEmpty = false,
   emptyMessage = 'No data to chart yet.',
+  action,
   footer,
   children,
   className,
@@ -48,20 +77,31 @@ export function ChartFrame({
   return (
     <section
       aria-label={title}
-      className={cn('rounded-[16px] border border-border bg-card p-5 space-y-4', className)}
+      className={cn('raised rounded-[20px] p-5 space-y-4', className)}
     >
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold font-display text-foreground">{title}</h2>
-        {description && <p className="text-sm text-muted-foreground">{description}</p>}
+      {/* Shared SVG gradient defs mounted outside Recharts so URL fills resolve across all browsers */}
+      <svg width="0" height="0" className="absolute pointer-events-none opacity-0" aria-hidden="true">
+        <defs>
+          <linearGradient id="clarSharedTealGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" style={{ stopColor: 'var(--sky)' }} />
+            <stop offset="100%" style={{ stopColor: 'var(--clarity)' }} />
+          </linearGradient>
+        </defs>
+      </svg>
+
+      <div className="flex items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h2 className="text-lg font-semibold font-display text-ink">{title}</h2>
+          {description && <p className="text-sm text-ink-2">{description}</p>}
+        </div>
+        {action && <div className="shrink-0 pt-0.5">{action}</div>}
       </div>
 
-      {accessibleSummary && (
-        <p className="sr-only">{accessibleSummary}</p>
-      )}
+      {accessibleSummary && <p className="sr-only">{accessibleSummary}</p>}
 
       {isEmpty ? (
         <div
-          className="flex items-center justify-center rounded-[10px] border border-dashed border-border bg-background/50 text-sm text-muted-foreground px-4 text-center"
+          className="flex items-center justify-center rounded-xl border border-dashed border-line bg-canvas-2/60 text-sm text-ink-2 px-4 text-center"
           style={{ height }}
         >
           {emptyMessage}
@@ -73,7 +113,7 @@ export function ChartFrame({
       )}
 
       {footer && (
-        <div className="pt-2 border-t border-border text-xs text-muted-foreground">
+        <div className="pt-3 border-t border-line text-xs text-ink-3">
           {footer}
         </div>
       )}
