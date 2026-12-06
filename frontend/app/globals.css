@@ -598,6 +598,11 @@
 
 .atmo-blobs {
   opacity: 1;
+  transform: translate3d(
+    calc(var(--clar-px, 0px) * 0.2),
+    calc(var(--clar-py, 0px) * 0.2),
+    0
+  );
 }
 
 .atmo-blob {
@@ -810,7 +815,8 @@
     linear-gradient(var(--line-strong) 1px, transparent 1px),
     linear-gradient(90deg, var(--line-strong) 1px, transparent 1px);
   background-size: 56px 56px;
-  transform: perspective(700px) rotateX(62deg);
+  transform: perspective(700px) rotateX(62deg)
+    translate3d(calc(var(--clar-px, 0px) * 0.35), calc(var(--clar-py, 0px) * 0.35), 0);
   transform-origin: 50% 100%;
   -webkit-mask-image: radial-gradient(60% 70% at 50% 100%, #000, transparent);
   mask-image: radial-gradient(60% 70% at 50% 100%, #000, transparent);
@@ -1147,6 +1153,20 @@
 /* L6 Goo filter ONLY on small decorative shape layers */
 .clar-goo-layer {
   filter: url(#clar-goo);
+}
+
+/* T2 Desktop depth parallax props (depth 0.6-1.0) */
+.parallax-prop {
+  transform: translate3d(
+    calc(var(--clar-px, 0px) * var(--depth, 0.75)),
+    calc(var(--clar-py, 0px) * var(--depth, 0.75)),
+    0
+  );
+}
+@media (max-width: 1023px), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .parallax-prop {
+    transform: none !important;
+  }
 }
 
 .clar-scroll-contain {

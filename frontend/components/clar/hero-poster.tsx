@@ -7,7 +7,13 @@ export function HeroPoster({ hours = 16 }: { hours?: number }) {
       className="relative flex h-[280px] sm:h-[340px] w-full items-center justify-center overflow-hidden rounded-[24px] glass gborder p-6"
       aria-label="Time cost slabs and gold reference coin preview"
     >
-      <svg viewBox="0 0 360 240" className="w-full h-full max-w-[340px]" role="img" aria-label="Time slabs illustration">
+      <svg
+        viewBox="0 0 360 240"
+        className="w-full h-full max-w-[340px] parallax-prop"
+        style={{ ['--depth' as string]: '0.65' }}
+        role="img"
+        aria-label="Time slabs illustration"
+      >
         <defs>
           <linearGradient id="posterSlab" x1="0" x2="1">
             <stop offset="0%" stopColor="#818CF8" />

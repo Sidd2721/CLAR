@@ -108,7 +108,7 @@ export default function SettingsPage() {
   const prefersReducedMotion = useReducedMotion();
   const { palette, setPalette } = usePalette();
   const { setPersona } = usePersona();
-  const { isSignedIn, cursorEnabled, setCursorEnabled, handleSessionExpired, refreshAuth } =
+  const { isSignedIn, cursorMode, setCursorMode, handleSessionExpired, refreshAuth } =
     useSession();
 
   const [mounted, setMounted] = useState(false);
@@ -394,20 +394,58 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 pt-3 border-t border-border">
+          <div className="space-y-2.5 pt-3 border-t border-border">
             <div className="space-y-0.5">
-              <Label htmlFor="pause-cursor-toggle" className="text-sm font-medium cursor-pointer">
-                Subtle pointer ring
-              </Label>
+              <p className="text-sm font-medium text-foreground">Pointer guide</p>
               <p className="text-xs text-muted-foreground">
-                Desktop mouse ring that hides on text inputs and honors reduced motion automatically.
+                Default is Ring. Liquid adds a trailing droplet effect and falls back to Ring automatically if FPS drops below 50. Hides on inputs and honors reduced motion; native cursor stays visible.
               </p>
             </div>
-            <Switch
-              id="pause-cursor-toggle"
-              checked={cursorEnabled}
-              onCheckedChange={setCursorEnabled}
-            />
+            <LayoutGroup id="clar-cursor-tabs">
+              <div
+                role="radiogroup"
+                aria-label="Pointer guide mode"
+                className="grid grid-cols-3 gap-2"
+              >
+                {(
+                  [
+                    { id: 'off', label: 'Off' },
+                    { id: 'ring', label: 'Ring' },
+                    { id: 'liquid', label: 'Liquid' },
+                  ] as const
+                ).map((opt) => {
+                  const selected = cursorMode === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      onClick={() => setCursorMode(opt.id)}
+                      className={cn(
+                        'relative flex items-center justify-center gap-1.5 min-h-[42px] rounded-[12px] border text-sm font-medium transition-colors',
+                        selected
+                          ? 'border-2 border-[var(--brand)] text-foreground font-semibold'
+                          : 'border-[var(--control-border)] bg-card text-foreground hover:border-foreground/60'
+                      )}
+                    >
+                      {selected && (
+                        <motion.span
+                          layoutId={prefersReducedMotion ? undefined : 'clar-cursor-pill'}
+                          transition={spring.liquid}
+                          className="absolute inset-0 rounded-[10px] bg-[var(--brand-50)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="relative z-10">{opt.label}</span>
+                      {selected && (
+                        <Check className="relative z-10 h-3.5 w-3.5 text-[var(--brand-text)]" aria-hidden="true" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
           </div>
         </section>
       </Reveal>

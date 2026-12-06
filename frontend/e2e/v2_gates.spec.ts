@@ -660,4 +660,106 @@ test.describe('V2 Unit & Acceptance Gates', () => {
       .evaluate((el) => el.style.getPropertyValue('--rx'));
     expect(rxReduced === '' || rxReduced === '0deg').toBe(true);
   });
+
+  test('Gate 7: L4 Liquid cursor (Off/Ring/Liquid, default Ring, hides on inputs/reduced, FPS<50 fallback, native cursor) + T2 Parallax', async ({
+    page,
+    browser,
+  }) => {
+    const gate7Dir = path.resolve(__dirname, '..', 'design-evidence', 'gate7');
+    fs.mkdirSync(gate7Dir, { recursive: true });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/settings');
+
+    // Default cursor mode is Ring (Liquid OFF until selected)
+    const ringRadio = page.getByRole('radio', { name: 'Ring' });
+    const liquidRadio = page.getByRole('radio', { name: 'Liquid' });
+    const offRadio = page.getByRole('radio', { name: 'Off' });
+    await expect(ringRadio).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('[data-cursor-mode]')).toHaveAttribute('data-cursor-mode', 'ring');
+
+    // Select Liquid and verify goo layer contains only cursor circles (zero text)
+    await liquidRadio.click();
+    await expect(liquidRadio).toHaveAttribute('aria-checked', 'true');
+    await expect(page.locator('[data-cursor-mode]')).toHaveAttribute('data-cursor-mode', 'liquid');
+    const gooText = await page.locator('[data-cursor-mode] .clar-goo-layer').innerText();
+    expect(gooText.trim()).toBe('');
+    await page.screenshot({ path: path.join(gate7Dir, 'settings-cursor-modes.png'), fullPage: false });
+
+    // Native cursor stays visible & cursor guide hides on text inputs
+    await page.goto('/check');
+    const nativeCursor = await page.evaluate(() => getComputedStyle(document.body).cursor);
+    expect(nativeCursor).not.toBe('none');
+    const amountBox = await page.locator('#amount').boundingBox();
+    expect(amountBox).toBeTruthy();
+    if (amountBox) {
+      await page.mouse.move(amountBox.x + 20, amountBox.y + 20);
+      await page.waitForTimeout(180);
+      const opacityOverInput = await page
+        .locator('[data-cursor-mode]')
+        .evaluate((el) => getComputedStyle(el).opacity);
+      expect(opacityOverInput).toBe('0');
+    }
+
+    // Off mode disables cursor element
+    await page.goto('/settings');
+    await offRadio.click();
+    await expect(page.locator('[data-cursor-mode]')).toHaveCount(0);
+
+    // Reduced motion disables both cursor and T2 parallax
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('[data-cursor-mode]')).toHaveCount(0);
+    await expect(page.locator('.atmo')).toHaveAttribute('data-parallax', 'disabled');
+
+    // Reset reduced motion & verify T2 desktop parallax updates --clar-px / --clar-py
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('.atmo')).toHaveAttribute('data-parallax', 'active');
+    await page.mouse.move(1300, 750);
+    await page.waitForTimeout(250);
+    const px = await page.evaluate(() =>
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--clar-px') || '0')
+    );
+    expect(Math.abs(px)).toBeGreaterThan(0.1);
+    await page.screenshot({ path: path.join(gate7Dir, 'landing-parallax-1440.png'), fullPage: false });
+
+    // Coarse pointer / mobile disables T2 parallax and cursor
+    const mobileCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const mobilePage = await mobileCtx.newPage();
+    await mobilePage.goto('/');
+    await expect(mobilePage.locator('.atmo')).toHaveAttribute('data-parallax', 'disabled');
+    await expect(mobilePage.locator('[data-cursor-mode]')).toHaveCount(0);
+    await mobileCtx.close();
+
+    // Sustained FPS < 50 triggers automatic Liquid -> Ring fallback
+    const slowCtx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    await slowCtx.addInitScript(() => {
+      localStorage.setItem('clar_cursor', 'liquid');
+      let fakeNow = 1000;
+      const origRaf = window.requestAnimationFrame.bind(window);
+      window.requestAnimationFrame = (cb: FrameRequestCallback) =>
+        origRaf(() => {
+          fakeNow += 32; // ~31 fps (< 50 fps threshold)
+          cb(fakeNow);
+        });
+    });
+    const slowPage = await slowCtx.newPage();
+    await slowPage.goto('/settings');
+    await expect(slowPage.locator('[data-cursor-mode="liquid"]')).toBeVisible();
+    for (let i = 0; i < 30; i++) {
+      await slowPage.mouse.move(200 + i * 15, 220 + i * 5);
+      await slowPage.waitForTimeout(16);
+    }
+    await expect(slowPage.locator('[data-cursor-effective]')).toHaveAttribute(
+      'data-cursor-effective',
+      'ring',
+      { timeout: 5000 }
+    );
+    await slowCtx.close();
+  });
 });

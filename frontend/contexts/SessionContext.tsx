@@ -70,6 +70,7 @@ import {
 } from '@/lib/api/client';
 
 export type SpendOutcome = 'Purchased' | 'Delayed' | 'Skip' | 'Undecided';
+export type CursorMode = 'off' | 'ring' | 'liquid';
 export type { ApiOutcome, Decision, SimulateRequest, SimulateResponse };
 
 export function toApiOutcome(outcome: SpendOutcome | ApiOutcome): ApiOutcome {
@@ -253,6 +254,8 @@ interface SessionContextValue {
   signOut: () => void;
   setSessionToken: (token: string) => void;
   handleSessionExpired: (draftToKeep?: CheckDraft) => void;
+  cursorMode: CursorMode;
+  setCursorMode: (mode: CursorMode) => void;
   cursorEnabled: boolean;
   setCursorEnabled: (enabled: boolean) => void;
 }
@@ -263,7 +266,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [user, setUser] = useState<MeResponse | null>(null);
-  const [cursorEnabled, setCursorEnabledState] = useState(true);
+  const [cursorMode, setCursorModeState] = useState<CursorMode>('ring');
+  const cursorEnabled = cursorMode !== 'off';
 
   const refreshAuth = useCallback(async () => {
     const token = getToken();
@@ -297,13 +301,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const pref = localStorage.getItem(CURSOR_STORAGE_KEY);
       const effectsPref = localStorage.getItem(CURSOR_EFFECTS_KEY);
       if (pref === 'off' || effectsPref === 'false') {
-        setCursorEnabledState(false);
+        setCursorModeState('off');
+      } else if (pref === 'liquid') {
+        setCursorModeState('liquid');
+      } else {
+        setCursorModeState('ring');
       }
 
       const handleCursorEvent = (event: Event) => {
-        const custom = event as CustomEvent<{ enabled?: boolean }>;
-        if (typeof custom.detail?.enabled === 'boolean') {
-          setCursorEnabledState(custom.detail.enabled);
+        const custom = event as CustomEvent<{ enabled?: boolean; mode?: CursorMode }>;
+        if (
+          custom.detail?.mode === 'off' ||
+          custom.detail?.mode === 'ring' ||
+          custom.detail?.mode === 'liquid'
+        ) {
+          setCursorModeState(custom.detail.mode);
+        } else if (typeof custom.detail?.enabled === 'boolean') {
+          setCursorModeState(custom.detail.enabled ? 'ring' : 'off');
         }
       };
       const handleStorage = (event: StorageEvent) => {
@@ -352,16 +366,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const setCursorEnabled = useCallback((enabled: boolean) => {
-    setCursorEnabledState(enabled);
+  const setCursorMode = useCallback((mode: CursorMode) => {
+    setCursorModeState(mode);
     if (typeof window !== 'undefined') {
-      localStorage.setItem(CURSOR_STORAGE_KEY, enabled ? 'on' : 'off');
-      localStorage.setItem(CURSOR_EFFECTS_KEY, String(enabled));
+      localStorage.setItem(CURSOR_STORAGE_KEY, mode);
+      localStorage.setItem(CURSOR_EFFECTS_KEY, String(mode !== 'off'));
       window.dispatchEvent(
-        new CustomEvent('clar:cursor-effects', { detail: { enabled } })
+        new CustomEvent('clar:cursor-effects', {
+          detail: { enabled: mode !== 'off', mode },
+        })
       );
     }
   }, []);
+
+  const setCursorEnabled = useCallback(
+    (enabled: boolean) => {
+      setCursorMode(enabled ? 'ring' : 'off');
+    },
+    [setCursorMode]
+  );
 
   return (
     <SessionContext.Provider
@@ -373,6 +396,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         signOut,
         setSessionToken,
         handleSessionExpired,
+        cursorMode,
+        setCursorMode,
         cursorEnabled,
         setCursorEnabled,
       }}

@@ -72,6 +72,7 @@ export default function DataSourcesPage() {
   });
 
   const handleRefresh = () => {
+    if (sourcesQuery.isFetching || !isOnline) return;
     void sourcesQuery.refetch();
     void festivalsQuery.refetch();
     void currencyQuery.refetch();
@@ -94,7 +95,8 @@ export default function DataSourcesPage() {
             type="button"
             variant="outline"
             onClick={handleRefresh}
-            disabled={sourcesQuery.isFetching || !isOnline}
+            disabled={!isOnline}
+            aria-busy={sourcesQuery.isFetching}
             className="glass min-h-[44px] rounded-[12px] shrink-0"
           >
             <RefreshCw

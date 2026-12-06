@@ -88,7 +88,11 @@ export function LandingPreview({
             Sample budget left: {formatINR(remainingBudget)} of {formatINR(SAMPLE_FLEX_BUDGET)}
           </span>
         </div>
-        <div ref={tiltRef} className="tilt rounded-2xl p-1">
+        <div
+          ref={tiltRef}
+          className="tilt parallax-prop rounded-2xl p-1"
+          style={{ ['--depth' as string]: '0.85' }}
+        >
           <Vessel
             level={100}
             ghostLevel={safeAmount > 0 ? remainingPct : 100}
