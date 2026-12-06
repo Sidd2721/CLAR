@@ -1,47 +1,42 @@
 # CLAR System Architecture
 
+For the full Problem Statement, module-by-module directory map, ER diagram, and decision sequence diagrams, see [PROBLEM_STATEMENT_AND_STRUCTURE.md](./PROBLEM_STATEMENT_AND_STRUCTURE.md).
+
 ## Layered Architecture Diagram
 
-```
-+-----------------------------------------------------------------------+
-|  1. Presentation Layer (Vercel / Next.js 16 App Router + Tailwind)    |
-|     - Pages: /, /login, /app, /dashboard, /insights, /sandbox         |
-|     - PersonaContext (presentation-only: aspirant / family / senior)  |
-|     - Same-origin fetch to /api/* (rewritten via BACKEND_URL)         |
-+-----------------------------------+-----------------------------------+
-                                    | HTTPS + Bearer JWT (HS256)
-                                    v
-+-----------------------------------------------------------------------+
-|  2. API & Auth Layer (Render / FastAPI + Pydantic v2)                 |
-|     - /api/auth/* (Google ID token -> CLAR JWT; dev login gated)      |
-|     - /api/simulate, /api/simulate/guest, /api/sandbox/*              |
-|     - /api/decisions, /api/dashboard/summary, /api/insights/monthly   |
-|     - /api/goals, /api/profile, /api/me, /api/benchmarks/*            |
-|     - /health, /healthz (DB connectivity check)                       |
-+-------------------+-------------------------------+-------------------+
-                    |                               |
-                    v                               v
-+-----------------------------------+   +-------------------------------+
-|  3. Domain & Reasoning Layer      |   |  4. Benchmark & Context Layer |
-|     - backend/reasoning/engine.py |   |     - backend/benchmarks/*    |
-|     - 5 pure deterministic rules  |   |     - Unified response shape  |
-|     - Integer paise / Decimal     |   |     - DB-backed cache +       |
-|     - Zero external I/O           |   |       in-memory fallback      |
-+-------------------+---------------+   +---------------+---------------+
-                    |                                   |
-                    +-----------------+-----------------+
-                                      v
-+-----------------------------------------------------------------------+
-|  5. Persistence Layer (Neon PostgreSQL 16 / SQLAlchemy + Alembic)     |
-|     - Tables: users, profiles, goals, decision_logs,                  |
-|       sandbox_scenarios, benchmark_cache                              |
-|     - Money stored as integer paise (amount_paise)                    |
-+-----------------------------------------------------------------------+
+```mermaid
+flowchart TB
+    subgraph Client["1. Presentation Layer ('The Pause')"]
+        SingleFile["Single-File UI: frontend/index.html<br/>(Served at GET / — 11 hash routes, 12 views, zero build step)"]
+        NextApp["Next.js 16 App Router: frontend/app/*<br/>(TypeScript + Tailwind + Playwright E2E)"]
+    end
+
+    subgraph API["2. API & Auth Layer (FastAPI + Pydantic v2 — 33 Paths / 37 Operations)"]
+        Routers["/api/auth/* | /api/simulate* | /api/decisions* | /api/dashboard/summary<br/>/api/insights/monthly | /api/categories | /api/goals* | /api/profile*<br/>/api/sandbox/* | /api/benchmarks/* | /api/health, /healthz"]
+    end
+
+    subgraph Core["3. Domain & Benchmark Layer"]
+        Engine["Deterministic Reasoning Engine<br/>(backend/reasoning/engine.py — zero I/O, zero clock)"]
+        Bench["Fault-Isolated Benchmarks<br/>(backend/benchmarks/* — Decimal + TTL cache + fallback)"]
+    end
+
+    subgraph DB["4. Persistence Layer (SQLAlchemy — SQLite / PostgreSQL)"]
+        Tables["users | profiles | goals | decision_logs<br/>decision_feedback | sandbox_scenarios | benchmark_cache"]
+    end
+
+    SingleFile -->|"Same-origin HTTP + Bearer HS256 JWT"| Routers
+    NextApp -->|"Next.js rewrite /api/* + Bearer HS256 JWT"| Routers
+    Routers --> Engine
+    Routers --> Bench
+    Routers --> Tables
+    Bench -->|"TTL Cache (DB + memory fallback)"| Tables
 ```
 
 ## Key Architectural Invariants
 
-1. **Deterministic Core:** `evaluate_intent()` in `backend/reasoning/engine.py` has zero network or database side effects. Identical inputs always produce the identical verdict (`ALLOW`, `WARN`, or `REFLECT`).
-2. **Fault-Isolated Benchmarks:** External market/holiday providers (`gold-api.com`, `mfapi.in`, `frankfurter.app`, `calendarific.com`) are cached in `benchmark_cache` with a safe in-memory fallback. A dead upstream API never blocks or alters a spending verdict.
-3. **Money Precision:** Monetary values in PostgreSQL (`DecisionLog`, `Goal`, `Profile`, `SandboxScenario`) are stored as integer paise (`amount_paise`) or `Decimal` in calculators — never `float`.
-4. **Sandbox Isolation:** `/api/sandbox/*` writes only to `sandbox_scenarios` and never pollutes `decision_logs`, `dashboard/summary`, or `insights/monthly`.
+1. **Deterministic Core:** `classify()` in `backend/reasoning/engine.py` imports only Python stdlib modules (`dataclasses`, `typing`) and has zero network, clock, or database side effects. Identical inputs always produce the identical verdict (`ALLOW`, `WARN`, or `REFLECT`).
+2. **Essential Category Protection:** Essential categories (`rent`, `utilities`, `health`, `groceries`, `education`) or `is_essential=true` cap `REFLECT` down to `WARN` and use calm, supportive wording.
+3. **Fault-Isolated Benchmarks:** External market/holiday providers (`gold-api.com`, `mfapi.in`, `frankfurter.app`, `calendarific.com`) are cached in `benchmark_cache` with a safe in-memory fallback and `Decimal` math. A dead upstream API never blocks or alters a spending verdict.
+4. **Money Precision:** Monetary values in PostgreSQL (`DecisionLog`, `Goal`, `Profile`, `SandboxScenario`) include integer paise (`*_paise`) columns with non-negative `CheckConstraint`s, and benchmark calculators use `Decimal`.
+5. **Practice & Guest Isolation:** `POST /api/simulate/guest`, `POST /api/sandbox/compute`, and `#/practice` never write to `decision_logs`, ensuring `GET /api/dashboard/summary` and `GET /api/insights/monthly` remain unpolluted.
+6. **Single-Process & Split-Deploy Support:** Running `uvicorn backend.main:app` serves both `frontend/index.html` at `GET /` and `/api/*` from one process, while `frontend/next.config.mjs` supports standalone Vercel + Render deployment.
