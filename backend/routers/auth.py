@@ -1,8 +1,11 @@
 from __future__ import annotations
 
+import logging
 import os
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
+
+logger = logging.getLogger("clar.auth")
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 from sqlalchemy.orm import Session
@@ -107,8 +110,10 @@ def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
             raw_token,
             google_requests.Request(),
             client_id,
+            clock_skew_in_seconds=120,
         )
-    except Exception:
+    except Exception as exc:
+        logger.warning("Google ID token verification failed (%s): %s", type(exc).__name__, exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid Google ID token",

@@ -39,8 +39,24 @@ def wait_for_health(url: str, timeout: float = 30.0) -> bool:
     return False
 
 
+def _load_dotenv_defaults(env: dict[str, str], path: Path) -> None:
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        key = k.strip()
+        val = v.strip().strip('"').strip("'")
+        if key and key not in env and val:
+            env[key] = val
+
+
 def main() -> int:
     env = os.environ.copy()
+    _load_dotenv_defaults(env, ROOT / ".env")
+    _load_dotenv_defaults(env, FRONTEND_DIR / ".env.local")
     env["BACKEND_URL"] = BACKEND_URL
 
     uvicorn_exe = ROOT / ".venv" / "Scripts" / "uvicorn.exe"

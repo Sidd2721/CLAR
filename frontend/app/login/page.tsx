@@ -43,7 +43,7 @@ declare global {
   }
 }
 
-const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
+const BUILD_GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
 const IS_PRODUCTION =
   process.env.NODE_ENV === 'production' ||
   process.env.NEXT_PUBLIC_APP_ENV === 'production';
@@ -64,6 +64,7 @@ function LoginPageContent() {
     loginAsGuest,
   } = useAuthActions();
 
+  const [googleClientId, setGoogleClientId] = useState(BUILD_GOOGLE_CLIENT_ID);
   const [mode, setMode] = useState<'signin' | 'register'>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -89,17 +90,29 @@ function LoginPageContent() {
   };
 
   useEffect(() => {
+    if (!googleClientId) {
+      fetch('/auth-config', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { googleClientId?: string } | null) => {
+          if (data?.googleClientId) {
+            setGoogleClientId(data.googleClientId);
+          }
+        })
+        .catch(() => {
+          // Ignore runtime config fetch failure cleanly
+        });
+    }
     if (typeof window !== 'undefined' && window.google?.accounts?.id) {
       setGsiReady(true);
     }
-  }, []);
+  }, [googleClientId]);
 
   useEffect(() => {
-    if (!gsiReady || !GOOGLE_CLIENT_ID || !googleBtnRef.current) return;
+    if (!gsiReady || !googleClientId || !googleBtnRef.current) return;
     if (!window.google?.accounts?.id) return;
 
     window.google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
+      client_id: googleClientId,
       callback: async (response) => {
         if (!response.credential) {
           setLocalError('Google did not return a sign-in token. Try again.');
@@ -125,7 +138,7 @@ function LoginPageContent() {
       shape: 'rectangular',
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gsiReady, loginWithGoogle, resolvedTheme, router]);
+  }, [gsiReady, googleClientId, loginWithGoogle, resolvedTheme, router]);
 
   const handleCredentialsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -197,7 +210,7 @@ function LoginPageContent() {
       <TopBar showLogout={false} />
 
       <main className="flex-1 flex items-center justify-center px-4 py-10 pb-24 md:pb-12">
-        {GOOGLE_CLIENT_ID && (
+        {googleClientId && (
           <Script
             src="https://accounts.google.com/gsi/client"
             strategy="afterInteractive"
@@ -332,7 +345,7 @@ function LoginPageContent() {
               </Button>
             </form>
 
-            {GOOGLE_CLIENT_ID && (
+            {googleClientId && (
               <div className="space-y-2 pt-1">
                 <div
                   ref={googleBtnRef}
