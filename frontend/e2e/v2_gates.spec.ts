@@ -584,4 +584,80 @@ test.describe('V2 Unit & Acceptance Gates', () => {
       document.documentElement.classList.remove('dark');
     });
   });
+
+  test('Gate 6: L5 route clip-path + rapid-click safety + h1 focus, L2 layoutId nav/tabs + tabs/ captures, T1 3D', async ({
+    page,
+  }) => {
+    const tabsDir = path.resolve(__dirname, '..', 'design-evidence', 'tabs');
+    fs.mkdirSync(tabsDir, { recursive: true });
+
+    // 1. L5 rapid-click safety + focus moves to new h1
+    await page.setViewportSize({ width: 1280, height: 840 });
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Practice' }).first().click();
+    await page.getByRole('link', { name: 'Check' }).first().click();
+    await page.waitForURL('**/check');
+    await expect(page.locator('main h1')).toBeFocused();
+
+    // 2. L2 Desktop nav active pill + Wording style segmented tabs capture
+    await page.waitForTimeout(450);
+    await page.screenshot({ path: path.join(tabsDir, 'tabs-desktop-nav.png'), fullPage: false });
+    await page.getByRole('radio', { name: 'Senior' }).click();
+    await expect(page.getByRole('radio', { name: 'Senior' })).toHaveAttribute('aria-checked', 'true');
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(tabsDir, 'tabs-wording-segmented.png'), fullPage: false });
+
+    // 3. L2 Login segmented tabs capture (SPA route transition via Sign in link moves focus to new h1)
+    await page.getByRole('link', { name: 'Sign in' }).first().click();
+    await page.waitForURL('**/login');
+    await expect(page.locator('main h1')).toBeFocused();
+    await page.getByRole('button', { name: 'Create account' }).first().click();
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(tabsDir, 'tabs-login-segmented.png'), fullPage: false });
+
+    // 4. L2 Mobile bottom nav active pill capture
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/sandbox');
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(tabsDir, 'tabs-mobile-nav.png'), fullPage: false });
+
+    // 5. L2 Insights segmented tabs capture
+    await page.setViewportSize({ width: 1280, height: 840 });
+    const email = `gate6-${Date.now()}@clar.local`;
+    await signInWithQuickLogin(page, email, '**/overview');
+    await page.waitForLoadState('networkidle');
+    const token = await page.evaluate(() => localStorage.getItem('clar_token') || '');
+    const simRes = await page.request.post('/api/simulate', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { amount: 2500, category: 'food', is_essential: false },
+    });
+    expect(simRes.status()).toBe(200);
+    await page.goto('/insights');
+    await page.getByRole('button', { name: /Data table/i }).click();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(tabsDir, 'tabs-insights-segmented.png'), fullPage: false });
+
+    // 6. T1 3D tilt clamp <= 6deg & disabled on reduced motion
+    await page.goto('/');
+    const tiltEl = page.locator('.tilt').first();
+    await tiltEl.scrollIntoViewIfNeeded();
+    const box = await tiltEl.boundingBox();
+    expect(box).toBeTruthy();
+    if (box) {
+      await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.9);
+      await page.waitForTimeout(100);
+      const rx = await tiltEl.evaluate((el) => parseFloat(el.style.getPropertyValue('--rx') || '0'));
+      const ry = await tiltEl.evaluate((el) => parseFloat(el.style.getPropertyValue('--ry') || '0'));
+      expect(Math.abs(rx)).toBeLessThanOrEqual(6);
+      expect(Math.abs(ry)).toBeLessThanOrEqual(6);
+    }
+
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    const rxReduced = await page
+      .locator('.tilt')
+      .first()
+      .evaluate((el) => el.style.getPropertyValue('--rx'));
+    expect(rxReduced === '' || rxReduced === '0deg').toBe(true);
+  });
 });

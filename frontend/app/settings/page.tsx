@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { spring } from '@/lib/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
@@ -103,6 +105,7 @@ export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { theme, setTheme } = useTheme();
+  const prefersReducedMotion = useReducedMotion();
   const { palette, setPalette } = usePalette();
   const { setPersona } = usePersona();
   const { isSignedIn, cursorEnabled, setCursorEnabled, handleSessionExpired, refreshAuth } =
@@ -307,31 +310,44 @@ export default function SettingsPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-2.5">
-            {[
-              { id: 'light', label: 'Light', icon: Sun },
-              { id: 'dark', label: 'Dark', icon: Moon },
-              { id: 'system', label: 'System', icon: Monitor },
-            ].map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setTheme(id)}
-                className={cn(
-                  'flex items-center justify-center gap-2 min-h-[44px] rounded-[12px] border text-sm font-medium transition-colors',
-                  mounted && theme === id
-                    ? 'border-2 border-[var(--brand)] bg-[var(--brand-50)] text-foreground'
-                    : 'border-[var(--control-border)] bg-card text-foreground hover:border-foreground/60'
-                )}
-              >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                <span>{label}</span>
-                {mounted && theme === id && (
-                  <Check className="h-3.5 w-3.5 text-[var(--brand-text)]" aria-hidden="true" />
-                )}
-              </button>
-            ))}
-          </div>
+          <LayoutGroup id="clar-theme-tabs">
+            <div className="grid grid-cols-3 gap-2.5">
+              {[
+                { id: 'light', label: 'Light', icon: Sun },
+                { id: 'dark', label: 'Dark', icon: Moon },
+                { id: 'system', label: 'System', icon: Monitor },
+              ].map(({ id, label, icon: Icon }) => {
+                const active = mounted && theme === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setTheme(id)}
+                    className={cn(
+                      'relative flex items-center justify-center gap-2 min-h-[44px] rounded-[12px] border text-sm font-medium transition-colors',
+                      active
+                        ? 'border-2 border-[var(--brand)] text-foreground'
+                        : 'border-[var(--control-border)] bg-card text-foreground hover:border-foreground/60'
+                    )}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId={prefersReducedMotion ? undefined : 'clar-theme-pill'}
+                        transition={spring.liquid}
+                        className="absolute inset-0 rounded-[10px] bg-[var(--brand-50)]"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />
+                    <span className="relative z-10">{label}</span>
+                    {active && (
+                      <Check className="relative z-10 h-3.5 w-3.5 text-[var(--brand-text)]" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </LayoutGroup>
 
           <div className="space-y-2.5 pt-2 border-t border-border">
             <div className="flex items-center gap-2">

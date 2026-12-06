@@ -55,8 +55,7 @@ export function LandingPreview({
 
   return (
     <div
-      ref={tiltRef}
-      className="glass gborder tilt rounded-[28px] p-5 sm:p-6 space-y-5 shadow-lg"
+      className="glass gborder rounded-[28px] p-5 sm:p-6 space-y-5 shadow-lg"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
@@ -89,15 +88,17 @@ export function LandingPreview({
             Sample budget left: {formatINR(remainingBudget)} of {formatINR(SAMPLE_FLEX_BUDGET)}
           </span>
         </div>
-        <Vessel
-          level={100}
-          ghostLevel={safeAmount > 0 ? remainingPct : 100}
-          hue={vesselHue}
-          label="Sample budget"
-          valueText={`${remainingPct}%`}
-          size="sm"
-          showLabel={false}
-        />
+        <div ref={tiltRef} className="tilt rounded-2xl p-1">
+          <Vessel
+            level={100}
+            ghostLevel={safeAmount > 0 ? remainingPct : 100}
+            hue={vesselHue}
+            label="Sample budget"
+            valueText={`${remainingPct}%`}
+            size="sm"
+            showLabel={false}
+          />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

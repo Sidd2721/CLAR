@@ -149,6 +149,7 @@ export function DecisionCard({
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
   const headerTiltRef = useTilt<HTMLDivElement>(5);
+  const goalTiltRef = useTilt<HTMLDivElement>(5);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const outcomeSectionRef = useRef<HTMLElement | null>(null);
   const amount = Number(result.awareness?.amount ?? 0);
@@ -518,14 +519,16 @@ export function DecisionCard({
 
         {(delayMonths !== null && delayMonths > 0) || activeGoal || guestGoalDraft ? (
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <Vessel
-              level={goalProgressPct}
-              ghostLevel={goalAfterSpendPct}
-              hue={verdictHue === 'allow' ? 'teal' : verdictHue}
-              label="Goal vessel"
-              valueText={`${goalProgressPct}%`}
-              size="sm"
-            />
+            <div ref={interactiveTilt ? goalTiltRef : undefined} className={cn('rounded-2xl p-1', interactiveTilt && 'tilt')}>
+              <Vessel
+                level={goalProgressPct}
+                ghostLevel={goalAfterSpendPct}
+                hue={verdictHue === 'allow' ? 'teal' : verdictHue}
+                label="Goal vessel"
+                valueText={`${goalProgressPct}%`}
+                size="sm"
+              />
+            </div>
             <div className="flex-1 min-w-0 space-y-2">
               <ProgressBar
                 label={goalName}

@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Script from 'next/script';
 import { useTheme } from 'next-themes';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
+import { spring } from '@/lib/motion';
 import {
   Loader2,
   ArrowLeft,
@@ -67,6 +69,7 @@ function LoginPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { resolvedTheme } = useTheme();
+  const prefersReducedMotion = useReducedMotion();
   const { refreshAuth } = useSession();
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
   const initializedClientRef = useRef<string | null>(null);
@@ -337,46 +340,64 @@ function LoginPageContent() {
           <div className="lg:col-span-6 w-full max-w-md mx-auto">
             <div className="raised gborder rounded-[28px] p-6 sm:p-7 space-y-5">
               <div className="space-y-1.5">
-                <h1 className="font-display text-[28px] sm:text-[34px] font-bold leading-tight text-ink">
-                  {mode === 'signin' ? 'Sign in to CLAR' : 'Create your CLAR account'}
+                <h1 className="font-display text-[26px] sm:text-[30px] font-bold leading-tight text-ink">
+                  {mode === 'signin' ? 'Sign in to CLAR' : 'Create your account'}
                 </h1>
                 <p className="text-sm text-ink-2">
                   Keep your spending checks, savings goals, and monthly insights private.
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 rounded-xl border border-line bg-canvas-2 p-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('signin');
-                    setLocalError(null);
-                    clearError();
-                  }}
-                  className={`min-h-[40px] rounded-lg text-sm font-medium transition-colors ${
-                    mode === 'signin'
-                      ? 'bg-surface text-ink shadow-xs font-semibold'
-                      : 'text-ink-2 hover:text-ink'
-                  }`}
-                >
-                  Sign in
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode('register');
-                    setLocalError(null);
-                    clearError();
-                  }}
-                  className={`min-h-[40px] rounded-lg text-sm font-medium transition-colors ${
-                    mode === 'register'
-                      ? 'bg-surface text-ink shadow-xs font-semibold'
-                      : 'text-ink-2 hover:text-ink'
-                  }`}
-                >
-                  Create account
-                </button>
-              </div>
+              <LayoutGroup id="clar-auth-tabs">
+                <div className="grid grid-cols-2 rounded-xl border border-line bg-canvas-2 p-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signin');
+                      setLocalError(null);
+                      clearError();
+                    }}
+                    className={`relative min-h-[40px] rounded-lg text-sm font-medium transition-colors ${
+                      mode === 'signin'
+                        ? 'text-ink font-semibold'
+                        : 'text-ink-2 hover:text-ink'
+                    }`}
+                  >
+                    {mode === 'signin' && (
+                      <motion.span
+                        layoutId={prefersReducedMotion ? undefined : 'clar-auth-mode-pill'}
+                        transition={spring.liquid}
+                        className="absolute inset-0 rounded-lg bg-surface shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">Sign in</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('register');
+                      setLocalError(null);
+                      clearError();
+                    }}
+                    className={`relative min-h-[40px] rounded-lg text-sm font-medium transition-colors ${
+                      mode === 'register'
+                        ? 'text-ink font-semibold'
+                        : 'text-ink-2 hover:text-ink'
+                    }`}
+                  >
+                    {mode === 'register' && (
+                      <motion.span
+                        layoutId={prefersReducedMotion ? undefined : 'clar-auth-mode-pill'}
+                        transition={spring.liquid}
+                        className="absolute inset-0 rounded-lg bg-surface shadow-xs"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10">Create account</span>
+                  </button>
+                </div>
+              </LayoutGroup>
 
               <form onSubmit={handleCredentialsSubmit} className="space-y-3.5">
                 {mode === 'register' && (

@@ -3,7 +3,9 @@
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
+import { spring } from '@/lib/motion';
 import {
   BarChart,
   Bar,
@@ -58,6 +60,7 @@ function parseMonthQuery(raw: string | null): { year: number; month: number } {
 function InsightsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
   const { isSignedIn, handleSessionExpired } = useSession();
 
   const initialYM = parseMonthQuery(searchParams.get('month'));
@@ -288,38 +291,56 @@ function InsightsContent() {
                   </div>
                 </div>
 
-                <div
-                  role="group"
-                  aria-label="Visualization mode"
-                  className="inline-flex rounded-xl border border-[var(--control-border)] bg-sunken p-1"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'chart'}
-                    onClick={() => setViewMode('chart')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                      viewMode === 'chart'
-                        ? 'bg-panel text-ink shadow-xs font-semibold'
-                        : 'text-ink-2 hover:text-ink'
-                    }`}
+                <LayoutGroup id="clar-insights-tabs">
+                  <div
+                    role="group"
+                    aria-label="Visualization mode"
+                    className="inline-flex rounded-xl border border-[var(--control-border)] bg-sunken p-1"
                   >
-                    <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Charts
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={viewMode === 'table'}
-                    onClick={() => setViewMode('table')}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                      viewMode === 'table'
-                        ? 'bg-panel text-ink shadow-xs font-semibold'
-                        : 'text-ink-2 hover:text-ink'
-                    }`}
-                  >
-                    <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Data table
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === 'chart'}
+                      onClick={() => setViewMode('chart')}
+                      className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                        viewMode === 'chart'
+                          ? 'text-ink font-semibold'
+                          : 'text-ink-2 hover:text-ink'
+                      }`}
+                    >
+                      {viewMode === 'chart' && (
+                        <motion.span
+                          layoutId={prefersReducedMotion ? undefined : 'clar-insights-view-pill'}
+                          transition={spring.liquid}
+                          className="absolute inset-0 rounded-lg bg-panel shadow-xs"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <BarChart3 className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="relative z-10">Charts</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={viewMode === 'table'}
+                      onClick={() => setViewMode('table')}
+                      className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                        viewMode === 'table'
+                          ? 'text-ink font-semibold'
+                          : 'text-ink-2 hover:text-ink'
+                      }`}
+                    >
+                      {viewMode === 'table' && (
+                        <motion.span
+                          layoutId={prefersReducedMotion ? undefined : 'clar-insights-view-pill'}
+                          transition={spring.liquid}
+                          className="absolute inset-0 rounded-lg bg-panel shadow-xs"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <Table2 className="relative z-10 h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="relative z-10">Data table</span>
+                    </button>
+                  </div>
+                </LayoutGroup>
               </div>
 
               {viewMode === 'table' ? (

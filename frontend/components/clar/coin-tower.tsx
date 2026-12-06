@@ -67,6 +67,9 @@ export function CoinTower({
           );
         })}
       </svg>
+      <span className="sr-only">
+        {`Goal progress: ${filled} of ${max} coins (${formatINR(saved)} saved of ${formatINR(target)})`}
+      </span>
       {hoveredIdx !== null && (
         <div className="mt-1 rounded-full bg-surface border border-line px-2 py-0.5 text-[11px] text-ink-2 tabular-nums shadow-sm">
           {formatINR(perDisc)} step

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { LandingPreview } from './landing-preview';
 import { HeroScene } from './hero-scene';
 import { DecisionCard } from './decision-card';
-import { useTilt } from '@/hooks/use-tilt';
 import type { SimulateResponse } from '@/lib/api/client';
 
 const SAMPLE_RESULT: SimulateResponse = {
@@ -59,10 +58,9 @@ export function HeroRightColumn() {
 }
 
 export function LandingProductShowcase() {
-  const tiltRef = useTilt<HTMLDivElement>(4);
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <div ref={tiltRef} className="lg:col-span-8 tilt">
+      <div className="lg:col-span-8">
         <DecisionCard
           result={SAMPLE_RESULT}
           category="shopping"
