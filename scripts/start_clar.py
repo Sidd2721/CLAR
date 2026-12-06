@@ -55,6 +55,7 @@ def _load_dotenv_defaults(env: dict[str, str], path: Path) -> None:
 
 def main() -> int:
     env = os.environ.copy()
+    env["PYTHONUNBUFFERED"] = "1"
     _load_dotenv_defaults(env, ROOT / ".env")
     _load_dotenv_defaults(env, FRONTEND_DIR / ".env.local")
     env["BACKEND_URL"] = BACKEND_URL
