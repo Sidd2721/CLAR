@@ -1,8 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { ThemeProvider } from '@/components/theme-provider';
 import { AuthProvider } from '@/lib/context/auth-context';
-import { PersonaProvider } from '@/lib/context/persona-context';
+import { PersonaProvider } from '@/contexts/PersonaContext';
 
 interface ProvidersProps {
   children: ReactNode;
@@ -10,10 +11,15 @@ interface ProvidersProps {
 
 export function Providers({ children }: ProvidersProps) {
   return (
-    <AuthProvider>
-      <PersonaProvider>
-        {children}
-      </PersonaProvider>
-    </AuthProvider>
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="light"
+      enableSystem
+      disableTransitionOnChange
+    >
+      <AuthProvider>
+        <PersonaProvider>{children}</PersonaProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

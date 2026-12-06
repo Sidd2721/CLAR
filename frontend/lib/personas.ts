@@ -43,6 +43,22 @@ export const personas: Record<Persona, PersonaConfig> = {
       REFLECT: 'Let us slow down and think about this one together.',
     },
   },
+  family: {
+    name: 'Family',
+    description: 'Balanced household perspective for shared priorities',
+    greeting: 'Check how this spend fits your household priorities.',
+    encouragement: 'Shared clarity today protects tomorrow’s family plans.',
+    decisionLabels: {
+      ALLOW: 'Fits Household Plan',
+      WARN: 'Review Against Priorities',
+      REFLECT: 'Discuss & Pause',
+    },
+    decisionDescriptions: {
+      ALLOW: 'This fits comfortably within your stated household context.',
+      WARN: 'Worth weighing against upcoming household commitments.',
+      REFLECT: 'This spend may strain shared goals or monthly buffers.',
+    },
+  },
 };
 
 export function getPersonaConfig(persona: Persona): PersonaConfig {

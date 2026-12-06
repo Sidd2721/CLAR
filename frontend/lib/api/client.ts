@@ -1,50 +1,25 @@
 // CLAR API Client — Single source of truth for backend communication
+import type { components } from '@/lib/types/openapi';
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000/api';
+export const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_BASE_URL || '/api';
 
 // =====================
-// Types
+// Types (derived from backend OpenAPI schema)
 // =====================
 
-export type Decision = 'ALLOW' | 'WARN' | 'REFLECT';
-export type Persona = 'senior' | 'aspirant';
-export type Category =
-  | 'food'
-  | 'transport'
-  | 'shopping'
-  | 'entertainment'
-  | 'utilities'
-  | 'health'
-  | 'other';
-
-export interface SimulateRequest {
-  amount: number;
-  category: Category;
-  persona: Persona;
-  daily_spend_count: number;
-  monthly_micro_spend_total: number;
-  monthly_income: number;
-  hourly_income: number;
-  goal_active: boolean;
-}
-
-export interface SimulateResponse {
-  decision: Decision;
-  reasons: string[];
-}
+export type Decision = components['schemas']['DecisionType'];
+export type Persona = components['schemas']['Persona'];
+export type Category = components['schemas']['Category'];
+export type SimulateRequest = components['schemas']['IntentSchema'];
+export type SimulateResponse = components['schemas']['DecisionResponse'];
+export type DecisionLogEntry = components['schemas']['DecisionLogItem'];
+export type MonthlyInsights = components['schemas']['MonthlyInsightsResponse'];
+export type DashboardSummary = components['schemas']['DashboardSummaryResponse'];
 
 export interface LoginResponse {
   access_token: string;
   token_type: string;
-}
-
-export interface DecisionLogEntry {
-  id: string;
-  amount: number;
-  category: Category;
-  decision: Decision;
-  created_at: string;
 }
 
 // =====================
@@ -207,22 +182,20 @@ export async function getDecisions(): Promise<DecisionLogEntry[]> {
   return handleResponse<DecisionLogEntry[]>(response);
 }
 
-export interface MonthlyInsights {
-  year: number;
-  month: number;
-  total: number;
-  allow: number;
-  warn: number;
-  reflect: number;
-  mindful_rate: number;
+export async function getCategories(): Promise<Category[]> {
+  const response = await fetch(`${API_BASE_URL}/categories`);
+  return handleResponse<Category[]>(response);
 }
 
-export async function getMonthlyInsights(year: number, month: number) {
+export async function getMonthlyInsights(
+  year: number,
+  month: number
+): Promise<MonthlyInsights> {
   const token = getToken();
   if (!token) throw new APIError(401, 'Not authenticated');
 
   const response = await fetch(
-    `${API_BASE_URL}/insights?year=${year}&month=${month}`,
+    `${API_BASE_URL}/insights/monthly?year=${year}&month=${month}`,
     {
       headers: {
         Authorization: `Bearer ${token}`,
@@ -230,7 +203,7 @@ export async function getMonthlyInsights(year: number, month: number) {
     }
   );
 
-  return handleResponse(response);
+  return handleResponse<MonthlyInsights>(response);
 }
 
 export async function interpretSpend(
@@ -238,7 +211,7 @@ export async function interpretSpend(
   hourlyIncome: number
 ) {
   const res = await fetch(
-    `/api/benchmark/interpret?amount=${amount}&hourly_income=${hourlyIncome}`,
+    `${API_BASE_URL}/benchmark/interpret?amount=${amount}&hourly_income=${hourlyIncome}`,
     { method: 'POST' }
   );
 
@@ -247,19 +220,22 @@ export async function interpretSpend(
 }
 // -------------------- Alignment: Time Cost --------------------
 
+export type TimeCostDetail = components['schemas']['TimeCostDetail'];
+export type TimeCostResponse = components['schemas']['TimeCostResponse'];
+
 export async function getTimeCost(
   amount: number,
   hourlyIncome: number
-) {
-  const token = localStorage.getItem('clar_token');
+): Promise<TimeCostResponse> {
+  const token = getToken();
 
   const res = await fetch(
-    `/api/benchmarks/time-cost?amount=${amount}&hourly_income=${hourlyIncome}`,
+    `${API_BASE_URL}/benchmarks/time-cost?amount=${amount}&hourly_income=${hourlyIncome}`,
     {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: token ? `Bearer ${token}` : '',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     }
   );

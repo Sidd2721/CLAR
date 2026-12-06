@@ -1,5 +1,7 @@
+import { API_BASE_URL } from "./client";
+
 export async function fetchDecisionHistory(token: string) {
-  const res = await fetch("http://127.0.0.1:8000/api/decisions", {
+  const res = await fetch(`${API_BASE_URL}/decisions`, {
     headers: {
       Authorization: `Bearer ${token}`,
     },

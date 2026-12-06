@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { API_BASE_URL } from '@/lib/api/client';
 
 /* -------------------- Types -------------------- */
 
@@ -47,7 +48,7 @@ export function useBenchmarks(
       params.set('income', String(hourlyIncome));
     }
 
-    fetch(`http://127.0.0.1:8000/benchmarks?${params.toString()}`)
+    fetch(`${API_BASE_URL}/benchmarks?${params.toString()}`)
       .then(res => {
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
