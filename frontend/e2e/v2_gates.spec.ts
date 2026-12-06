@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { parseIndianAmount } from '../lib/amount-parser';
@@ -277,5 +279,104 @@ test.describe('V2 Unit & Acceptance Gates', () => {
       await expect(page.getByText(/Sample data\. Yours appears after you sign in\./i)).toBeVisible();
       await expect(page.getByRole('link', { name: cta })).toBeVisible();
     }
+  });
+
+  test('Gate 3: Liquid primitives L1/L3/L6 states matrix, reduced motion, WebKit goo fallback & FPS', async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/design-system');
+
+    // L1 Vessels visible with accessible labels
+    await expect(page.getByRole('img', { name: /Budget drain: 68% \(projected 50%\)/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Goal boost: 54% \(projected 78%\)/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Looks fine: 82%/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Think twice: 48%/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Pause: 24%/i })).toBeVisible();
+
+    // L3 LiquidButton pointer-entry updates --lx / --ly
+    const liquidBtn = page.getByRole('button', { name: 'Liquid primary' });
+    await liquidBtn.scrollIntoViewIfNeeded();
+    await expect(liquidBtn).toBeVisible();
+    await liquidBtn.hover({ position: { x: 18, y: 20 } });
+    const lx = await liquidBtn.evaluate((el) => el.style.getPropertyValue('--lx'));
+    expect(lx).toMatch(/^\d+%$/);
+
+    // Capture Gate 3 specimen screenshots (Chromium light/dark + WebKit)
+    const gate3Dir = path.resolve(__dirname, '..', 'design-evidence', 'gate3');
+    fs.mkdirSync(gate3Dir, { recursive: true });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(100);
+    if (browserName === 'webkit') {
+      await page.screenshot({ path: path.join(gate3Dir, 'design-system-gate3-webkit.png'), fullPage: true });
+    } else {
+      await page.screenshot({ path: path.join(gate3Dir, 'design-system-gate3-light.png'), fullPage: true });
+      await page.evaluate(() => {
+        localStorage.setItem('theme', 'dark');
+        document.documentElement.classList.add('dark');
+      });
+      await page.waitForTimeout(150);
+      await page.screenshot({ path: path.join(gate3Dir, 'design-system-gate3-dark.png'), fullPage: true });
+      await page.evaluate(() => {
+        localStorage.setItem('theme', 'light');
+        document.documentElement.classList.remove('dark');
+      });
+    }
+
+    // L6 Switch, Slider, ProgressBar, and Goo mode (plain-pill on WebKit, svg-goo on Chromium)
+    const switchEl = page.getByRole('switch', { name: /Design system switch specimen/i });
+    await expect(switchEl).toHaveAttribute('aria-checked', 'true');
+    const gooEl = page.locator('[data-goo-mode]');
+    await expect(gooEl).toHaveAttribute(
+      'data-goo-mode',
+      browserName === 'webkit' ? 'plain-pill' : 'svg-goo'
+    );
+
+    const sliderEl = page.getByRole('slider', { name: /Liquid slider specimen/i });
+    await sliderEl.focus();
+    await sliderEl.press('ArrowRight');
+    await expect(page.getByRole('img', { name: /Budget drain: 63%/i })).toBeVisible();
+
+    // Measure rAF frame pacing for ~700ms (Windows headless WebKit throttles rAF to 1Hz)
+    const fps = await page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          let frames = 0;
+          const start = performance.now();
+          function tick(now: number) {
+            frames += 1;
+            if (now - start >= 700) {
+              resolve(Math.round((frames * 1000) / (now - start)));
+              return;
+            }
+            requestAnimationFrame(tick);
+          }
+          requestAnimationFrame(tick);
+        })
+    );
+    console.log(`[Gate3-FPS] browser=${browserName} fps=${fps}`);
+    if (browserName !== 'webkit') {
+      expect(fps).toBeGreaterThanOrEqual(20);
+    } else {
+      expect(fps).toBeGreaterThanOrEqual(1);
+    }
+
+    // Axe 0 critical/serious on upgraded /design-system
+    const axe = await new AxeBuilder({ page }).analyze();
+    const critOrSerious = axe.violations.filter(
+      (v) => v.impact === 'critical' || v.impact === 'serious'
+    );
+    expect(critOrSerious).toHaveLength(0);
+
+    // Reduced motion keeps liquid visible and disables goo
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.reload();
+    await expect(page.locator('[data-goo-mode]')).toHaveAttribute('data-goo-mode', 'plain-pill');
+    const waveAnim = await page
+      .locator('.clar-vessel-wave-a > path')
+      .first()
+      .evaluate((el) => getComputedStyle(el).animationName);
+    expect(waveAnim).toBe('none');
   });
 });

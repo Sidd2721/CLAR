@@ -19,6 +19,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { Atmosphere } from '@/components/atmosphere';
 import { PauseCursor } from '@/components/clar/pause-cursor';
 import { RouteProgress } from '@/components/clar/route-progress';
+import { LiquidGooFilter } from '@/components/clar/liquid-goo';
 
 export type ClarPalette = 'indigo-night' | 'ocean-ink' | 'violet-dusk';
 const PALETTE_KEY = 'clar_palette';
@@ -104,6 +105,7 @@ export function Providers({ children }: ProvidersProps) {
             <SessionProvider>
               <AuthProvider>
                 <PersonaProvider>
+                  <LiquidGooFilter />
                   <Atmosphere />
                   <Suspense fallback={null}>
                     <RouteProgress />

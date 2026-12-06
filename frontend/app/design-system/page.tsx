@@ -23,11 +23,16 @@ import { ErrorState } from '@/components/clar/error-state';
 import { Banner } from '@/components/clar/banner';
 import { ProgressBar } from '@/components/clar/progress-bar';
 import { Skeleton } from '@/components/clar/skeleton';
+import { Vessel } from '@/components/clar/vessel';
+import { LiquidButton } from '@/components/clar/liquid-button';
+import { GooShapeAccent } from '@/components/clar/liquid-goo';
 import { usePalette, type ClarPalette } from '@/components/providers';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
+import { formatINR } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 const PALETTES: Array<{ id: ClarPalette; label: string; swatches: [string, string, string] }> = [
@@ -41,6 +46,8 @@ export default function DesignSystemPage() {
   const { resolvedTheme, setTheme } = useTheme();
   const [chipVal, setChipVal] = useState<'a' | 'b'>('a');
   const [toggleOn, setToggleOn] = useState(true);
+  const [vesselLevel, setVesselLevel] = useState(68);
+  const [sliderVal, setSliderVal] = useState(62);
 
   return (
     <PageShell
@@ -245,9 +252,80 @@ export default function DesignSystemPage() {
           icon={Sparkles}
           label="Work time"
           value={4200}
-          format={(n) => `₹${Math.round(n)}`}
+          format={(n) => formatINR(Math.round(n))}
           note="Rupee formatted tile"
         />
+      </section>
+
+      {/* 4b. Gate 3 Liquid Primitives (L1 Vessel, L3 LiquidButton, L6 Controls) */}
+      <section className="raised rounded-[20px] p-6 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-semibold text-ink">
+              Liquid primitives (L1, L3, L6)
+            </h2>
+            <p className="text-xs text-ink-2">
+              SVG vessels with doubled wave paths & meniscus, radial pointer-entry buttons, liquid slider & switch stretch.
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-[var(--control-border)] bg-[var(--sunken)] px-3 py-1 text-xs text-ink-2">
+            <span>Goo accent:</span>
+            <GooShapeAccent active={toggleOn} />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 justify-items-center">
+          <Vessel
+            level={vesselLevel}
+            ghostLevel={Math.max(12, vesselLevel - 18)}
+            hue="brand"
+            label="Budget drain"
+            valueText={`${vesselLevel}%`}
+            size="sm"
+          />
+          <Vessel
+            level={54}
+            ghostLevel={78}
+            hue="teal"
+            label="Goal boost"
+            valueText="54%"
+            size="sm"
+          />
+          <Vessel level={82} hue="allow" label="Looks fine" valueText="82%" size="sm" />
+          <Vessel level={48} hue="warn" label="Think twice" valueText="48%" size="sm" />
+          <Vessel level={24} hue="reflect" label="Pause" valueText="24%" size="sm" />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-center pt-2 border-t border-[var(--hairline)]">
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-ink">Liquid slider track & vessel level</span>
+              <span className="tabular-nums text-ink-2">{sliderVal}%</span>
+            </div>
+            <Slider
+              aria-label="Liquid slider specimen"
+              min={10}
+              max={95}
+              step={1}
+              value={[sliderVal]}
+              onValueChange={([v]) => {
+                const next = v ?? 62;
+                setSliderVal(next);
+                setVesselLevel(next);
+              }}
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <LiquidButton type="button">Liquid primary</LiquidButton>
+            <LiquidButton type="button" liquidTone="surface">
+              Liquid surface
+            </LiquidButton>
+            <LiquidButton type="button" disabled>
+              Disabled
+            </LiquidButton>
+          </div>
+        </div>
       </section>
 
       <section className="glass rounded-[20px] p-6 space-y-5">

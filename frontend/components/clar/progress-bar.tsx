@@ -54,20 +54,30 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={safeMax}
         aria-valuenow={Math.round(safeVal)}
-        className="h-3 w-full rounded-full bg-muted overflow-hidden flex border border-input"
+        className="h-3.5 w-full rounded-full bg-[var(--sunken)] overflow-hidden flex border border-[var(--control-border)]/65"
       >
         <div
-          className={cn('h-full transition-all duration-300', tone !== 'clarity' && FILL_CLASSES[tone])}
+          className={cn(
+            'clar-progress-fill relative h-full transition-all duration-300 overflow-hidden',
+            tone !== 'clarity' && FILL_CLASSES[tone]
+          )}
           style={{
             width: `${pct}%`,
-            ...(tone === 'clarity' ? { background: 'var(--grad)' } : {}),
+            ...(tone === 'clarity' ? { background: 'var(--liquid)' } : {}),
           }}
-        />
+        >
+          {pct > 2 && (
+            <span
+              aria-hidden="true"
+              className="clar-progress-meniscus pointer-events-none absolute inset-y-0 right-0 w-1 bg-white/75"
+            />
+          )}
+        </div>
         {ghostPct > 0 && (
           <div
             aria-hidden="true"
             title={ghostLabel}
-            className="h-full bg-[var(--verdict-warn)]/35 border-l border-dashed border-[var(--verdict-warn)]"
+            className="h-full bg-[var(--warn-solid)]/35 border-l border-dashed border-[var(--warn)]"
             style={{ width: `${ghostPct}%` }}
           />
         )}
