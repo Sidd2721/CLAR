@@ -1,134 +1,156 @@
-from uuid import UUID
+from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+import os
+import uuid
+from fastapi import APIRouter, Depends, HTTPException, status
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 from sqlalchemy.orm import Session
 
-from backend.core.config import settings
-from backend.core.dependencies import get_current_user
 from backend.core.security import (
-    create_jwt,
-    decode_jwt,
-    verify_google_token,
+    create_access_token,
+    get_current_user,
+    hash_password,
+    verify_password,
 )
 from backend.db.models import User
 from backend.db.session import get_db
+from backend.schemas.api import (
+    AuthResponse,
+    GoogleLoginRequest,
+    LoginRequest,
+    LogoutResponse,
+    MeResponse,
+    RegisterRequest,
+)
 
 router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
-class LoginRequest(BaseModel):
-    token: str
+def _auth_response(user: User) -> AuthResponse:
+    token = create_access_token(str(user.id))
+    return AuthResponse(
+        token=token,
+        user_id=str(user.id),
+        email=user.email,
+        name=user.name,
+    )
 
 
-class LoginResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
+@router.post("/register", response_model=AuthResponse)
+def register(payload: RegisterRequest, db: Session = Depends(get_db)):
+    email = payload.email.strip().lower()
+    existing = db.query(User).filter(User.email == email).first()
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Email is already registered",
+        )
 
-
-class UserResponse(BaseModel):
-    user_id: str
-    email: str | None = None
-
-
-def _find_or_create_user(db: Session, *, google_sub: str, email: str | None) -> User:
-    user = db.query(User).filter(User.google_sub == google_sub).first()
-    if user is not None:
-        return user
-
-    resolved_email = email or f"{google_sub}@google.local"
-    user = db.query(User).filter(User.email == resolved_email).first()
-    if user is not None:
-        user.google_sub = google_sub
-        db.commit()
-        db.refresh(user)
-        return user
-
-    user = User(email=resolved_email, google_sub=google_sub)
+    user = User(
+        email=email,
+        password_hash=hash_password(payload.password),
+        name=payload.name.strip() if payload.name else None,
+        is_guest=False,
+    )
     db.add(user)
     db.commit()
     db.refresh(user)
-    return user
+    return _auth_response(user)
 
 
-def _issue_app_jwt_from_google(google_token: str, db: Session) -> LoginResponse:
-    try:
-        user_info = verify_google_token(google_token)
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid Google token")
-
-    user = _find_or_create_user(
-        db,
-        google_sub=user_info["sub"],
-        email=user_info.get("email"),
-    )
-
-    access_token = create_jwt(
-        {
-            "sub": str(user.id),
-            "email": user.email,
-        }
-    )
-    return LoginResponse(access_token=access_token)
-
-
-@router.post("/google", response_model=LoginResponse)
-def google_login(payload: LoginRequest, db: Session = Depends(get_db)):
-    return _issue_app_jwt_from_google(payload.token, db)
-
-
-@router.post("/login", response_model=LoginResponse)
+@router.post("/login", response_model=AuthResponse)
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    token = payload.token
-
-    # In non-production, allow pasting/issuing a valid CLAR dev JWT and ensure the user exists
-    if settings.APP_ENV.lower() != "production":
-        try:
-            claims = decode_jwt(token)
-            sub = str(claims.get("sub") or "").strip()
-            raw_email = claims.get("email")
-            resolved_email = (
-                str(raw_email).strip()
-                if raw_email
-                else f"{sub or 'dev'}@clar.local"
-            )
-
-            parsed_uuid: UUID | None = None
-            try:
-                parsed_uuid = UUID(sub)
-            except Exception:
-                parsed_uuid = None
-
-            if parsed_uuid is not None:
-                existing = db.query(User).filter(User.id == parsed_uuid).first()
-                if existing is not None:
-                    return LoginResponse(access_token=token)
-                by_email = db.query(User).filter(User.email == resolved_email).first()
-                if by_email is not None:
-                    reissued = create_jwt({"sub": str(by_email.id), "email": by_email.email})
-                    return LoginResponse(access_token=reissued)
-                user = User(id=parsed_uuid, email=resolved_email)
-                db.add(user)
-                db.commit()
-                return LoginResponse(access_token=token)
-
-            by_email = db.query(User).filter(User.email == resolved_email).first()
-            if by_email is None:
-                by_email = User(email=resolved_email)
-                db.add(by_email)
-                db.commit()
-                db.refresh(by_email)
-            reissued = create_jwt({"sub": str(by_email.id), "email": by_email.email})
-            return LoginResponse(access_token=reissued)
-        except Exception:
-            pass
-
-    return _issue_app_jwt_from_google(token, db)
+    email = payload.email.strip().lower()
+    user = db.query(User).filter(User.email == email).first()
+    if user is None or not user.password_hash or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+    return _auth_response(user)
 
 
-@router.get("/me", response_model=UserResponse)
-def get_me(user: dict = Depends(get_current_user)):
-    return UserResponse(
-        user_id=user["user_id"],
-        email=user.get("email"),
+@router.post("/guest", response_model=AuthResponse)
+def guest_login(db: Session = Depends(get_db)):
+    guest_id = uuid.uuid4()
+    user = User(
+        id=guest_id,
+        email=f"guest_{guest_id.hex[:12]}@guest.clar.local",
+        name="Guest",
+        is_guest=True,
     )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return _auth_response(user)
+
+
+@router.post("/google", response_model=AuthResponse)
+def google_login(payload: GoogleLoginRequest, db: Session = Depends(get_db)):
+    client_id = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    if not client_id or client_id == "dummy":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Google Sign-In is not configured on this deployment",
+        )
+
+    raw_token = payload.id_token or payload.token
+    if not raw_token:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Missing id_token",
+        )
+
+    try:
+        idinfo = google_id_token.verify_oauth2_token(
+            raw_token,
+            google_requests.Request(),
+            client_id,
+        )
+    except Exception:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid Google ID token",
+        )
+
+    google_sub = str(idinfo["sub"])
+    email = (idinfo.get("email") or f"{google_sub}@google.local").strip().lower()
+    name = idinfo.get("name")
+
+    user = db.query(User).filter(User.google_sub == google_sub).first()
+    if user is None:
+        user = db.query(User).filter(User.email == email).first()
+        if user is not None:
+            user.google_sub = google_sub
+            if name and not user.name:
+                user.name = name
+            db.commit()
+            db.refresh(user)
+        else:
+            user = User(
+                email=email,
+                name=name,
+                google_sub=google_sub,
+                is_guest=False,
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+
+    return _auth_response(user)
+
+
+@router.get("/me", response_model=MeResponse)
+def get_me(current_user: User = Depends(get_current_user)):
+    return MeResponse(
+        user_id=str(current_user.id),
+        email=current_user.email,
+        name=current_user.name,
+        is_guest=bool(current_user.is_guest),
+    )
+
+
+@router.post("/logout", response_model=LogoutResponse)
+def logout(current_user: User = Depends(get_current_user)):
+    return LogoutResponse()

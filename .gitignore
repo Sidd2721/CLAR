@@ -29,3 +29,6 @@ playwright-report/
 # OS artifacts
 .DS_Store
 Thumbs.db
+
+# Packaged release archive & duplicate build folder
+download/

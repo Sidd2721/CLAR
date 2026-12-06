@@ -1,133 +1,226 @@
+from __future__ import annotations
+
 import csv
 import io
+import uuid
+from datetime import datetime, timezone
 from typing import Optional
-
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
-from backend.core.dependencies import get_current_user
-from backend.db.repository import list_decisions_filtered
+from backend.core.security import get_current_user
+from backend.db.models import DecisionFeedback, DecisionLog, User
 from backend.db.session import get_db
-from backend.schemas.common import Category, DecisionType
-from backend.schemas.feedback import OutcomeType
+from backend.schemas.api import (
+    DecisionItemResponse,
+    DecisionsListResponse,
+    OutcomeRequest,
+    OutcomeResponse,
+)
 
 router = APIRouter(prefix="/decisions", tags=["Decisions"])
 
 
-class DecisionLogItem(BaseModel):
-    id: str
-    amount: float
-    amount_paise: int
-    category: Category
-    decision: DecisionType
-    outcome: Optional[OutcomeType] = None
-    created_at: str
+def _parse_uuid(raw: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(raw)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Decision not found")
 
 
-@router.get("", response_model=list[DecisionLogItem])
-@router.get("/", response_model=list[DecisionLogItem])
+def _month_bounds(month: str) -> tuple[datetime, datetime]:
+    try:
+        year_s, mon_s = month.split("-")
+        year, mon = int(year_s), int(mon_s)
+        if not (1 <= mon <= 12) or len(year_s) != 4:
+            raise ValueError
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail="Invalid month format (YYYY-MM)")
+    start = datetime(year, mon, 1, tzinfo=timezone.utc)
+    if mon == 12:
+        end = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+    else:
+        end = datetime(year, mon + 1, 1, tzinfo=timezone.utc)
+    return start, end
+
+
+@router.get("", response_model=DecisionsListResponse)
 def list_decisions(
+    month: Optional[str] = Query(default=None),
+    verdict: Optional[str] = Query(default=None),
+    category: Optional[str] = Query(default=None),
     limit: int = Query(default=20, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
-    year: Optional[int] = Query(default=None, ge=2000, le=2100),
-    month: Optional[int] = Query(default=None, ge=1, le=12),
-    verdict: Optional[DecisionType] = Query(default=None),
-    category: Optional[Category] = Query(default=None),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    if month is not None and year is None:
-        raise HTTPException(
-            status_code=422,
-            detail="year query parameter is required when month is provided",
+    q = db.query(DecisionLog).filter(DecisionLog.user_id == current_user.id)
+    if month:
+        start, end = _month_bounds(month)
+        q = q.filter(DecisionLog.created_at >= start, DecisionLog.created_at < end)
+    if verdict:
+        q = q.filter(DecisionLog.decision == verdict.strip().upper())
+    if category:
+        q = q.filter(DecisionLog.category == category.strip().lower())
+
+    total = q.count()
+    rows = q.order_by(DecisionLog.created_at.desc()).offset(offset).limit(limit).all()
+
+    row_ids = [r.id for r in rows]
+    outcome_map: dict[str, str] = {}
+    if row_ids:
+        feedbacks = (
+            db.query(DecisionFeedback)
+            .filter(
+                DecisionFeedback.user_id == current_user.id,
+                DecisionFeedback.decision_id.in_(row_ids),
+            )
+            .all()
         )
+        outcome_map = {str(fb.decision_id): fb.outcome for fb in feedbacks}
 
-    decisions = list_decisions_filtered(
-        db,
-        user["user_id"],
-        limit=limit,
-        offset=offset,
-        year=year,
-        month=month,
-        verdict=verdict.value if verdict else None,
-        category=category.value if category else None,
-    )
-
-    return [
-        {
-            "id": str(d.id),
-            "amount": d.amount,
-            "amount_paise": d.amount_paise,
-            "category": d.category,
-            "decision": d.decision,
-            "outcome": d.feedback.outcome if d.feedback else None,
-            "created_at": d.created_at.isoformat(),
-        }
-        for d in decisions
+    items = [
+        DecisionItemResponse(
+            id=str(r.id),
+            amount=round(float(r.amount_paise) / 100.0, 2),
+            category=r.category,
+            verdict=r.decision,
+            reasons=list(r.reasons or []),
+            created_at=r.created_at.isoformat(),
+            outcome=outcome_map.get(str(r.id)),
+        )
+        for r in rows
     ]
+    return DecisionsListResponse(total=total, items=items, outcome_map=outcome_map)
 
 
-@router.get("/export")
+@router.get("/export/csv")
 def export_decisions_csv(
-    year: Optional[int] = Query(default=None, ge=2000, le=2100),
-    month: Optional[int] = Query(default=None, ge=1, le=12),
-    verdict: Optional[DecisionType] = Query(default=None),
-    category: Optional[Category] = Query(default=None),
     db: Session = Depends(get_db),
-    user=Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
-    if month is not None and year is None:
-        raise HTTPException(
-            status_code=422,
-            detail="year query parameter is required when month is provided",
-        )
-
-    decisions = list_decisions_filtered(
-        db,
-        user["user_id"],
-        limit=None,
-        offset=0,
-        year=year,
-        month=month,
-        verdict=verdict.value if verdict else None,
-        category=category.value if category else None,
+    rows = (
+        db.query(DecisionLog)
+        .filter(DecisionLog.user_id == current_user.id)
+        .order_by(DecisionLog.created_at.desc())
+        .all()
     )
+    feedbacks = (
+        db.query(DecisionFeedback)
+        .filter(DecisionFeedback.user_id == current_user.id)
+        .all()
+    )
+    outcome_map = {str(fb.decision_id): fb.outcome for fb in feedbacks}
 
     buf = io.StringIO()
     writer = csv.writer(buf)
-    writer.writerow(
-        [
-            "id",
-            "created_at",
-            "amount_inr",
-            "amount_paise",
-            "category",
-            "verdict",
-            "outcome",
-            "reasons",
-        ]
-    )
-    for d in decisions:
-        writer.writerow(
-            [
-                str(d.id),
-                d.created_at.isoformat(),
-                str(d.amount),
-                d.amount_paise,
-                d.category,
-                d.decision,
-                d.feedback.outcome if d.feedback else "",
-                "; ".join(d.reasons or []),
-            ]
-        )
+    writer.writerow(["id", "amount", "category", "verdict", "outcome", "reasons", "created_at"])
+    for r in rows:
+        writer.writerow([
+            str(r.id),
+            f"{float(r.amount_paise) / 100.0:.2f}",
+            r.category,
+            r.decision,
+            outcome_map.get(str(r.id), "undecided"),
+            " | ".join(r.reasons or []),
+            r.created_at.isoformat(),
+        ])
 
     buf.seek(0)
     return StreamingResponse(
         iter([buf.getvalue()]),
         media_type="text/csv",
-        headers={
-            "Content-Disposition": 'attachment; filename="clar-decisions.csv"'
-        },
+        headers={"Content-Disposition": "attachment; filename=clar-decisions.csv"},
     )
+
+
+@router.get("/{decision_id}", response_model=DecisionItemResponse)
+def get_decision(
+    decision_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    dec_uuid = _parse_uuid(decision_id)
+    row = (
+        db.query(DecisionLog)
+        .filter(DecisionLog.id == dec_uuid, DecisionLog.user_id == current_user.id)
+        .first()
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Decision not found")
+
+    fb = (
+        db.query(DecisionFeedback)
+        .filter(
+            DecisionFeedback.decision_id == row.id,
+            DecisionFeedback.user_id == current_user.id,
+        )
+        .first()
+    )
+    return DecisionItemResponse(
+        id=str(row.id),
+        amount=round(float(row.amount_paise) / 100.0, 2),
+        category=row.category,
+        verdict=row.decision,
+        reasons=list(row.reasons or []),
+        created_at=row.created_at.isoformat(),
+        outcome=fb.outcome if fb else None,
+    )
+
+
+@router.post("/{decision_id}/outcome", response_model=OutcomeResponse)
+def record_outcome(
+    decision_id: str,
+    payload: OutcomeRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    dec_uuid = _parse_uuid(decision_id)
+    row = (
+        db.query(DecisionLog)
+        .filter(DecisionLog.id == dec_uuid, DecisionLog.user_id == current_user.id)
+        .first()
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Decision not found")
+
+    fb = (
+        db.query(DecisionFeedback)
+        .filter(
+            DecisionFeedback.decision_id == row.id,
+            DecisionFeedback.user_id == current_user.id,
+        )
+        .first()
+    )
+    if fb is None:
+        fb = DecisionFeedback(
+            decision_id=row.id,
+            user_id=current_user.id,
+            outcome=payload.outcome,
+        )
+        db.add(fb)
+    else:
+        fb.outcome = payload.outcome
+    db.commit()
+    return OutcomeResponse(decision_id=str(row.id), outcome=payload.outcome)
+
+
+@router.delete("/{decision_id}")
+def delete_decision(
+    decision_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    dec_uuid = _parse_uuid(decision_id)
+    row = (
+        db.query(DecisionLog)
+        .filter(DecisionLog.id == dec_uuid, DecisionLog.user_id == current_user.id)
+        .first()
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Decision not found")
+
+    db.delete(row)
+    db.commit()
+    return {"ok": True, "deleted_id": str(dec_uuid)}
