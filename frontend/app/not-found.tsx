@@ -3,6 +3,7 @@ import { LayoutDashboard, PlusCircle } from 'lucide-react';
 import { TopBar } from '@/components/clar/top-bar';
 import { BottomBar } from '@/components/clar/bottom-bar';
 import { IsometricEmptyIllustration } from '@/components/clar/empty-illustration';
+import { LiquidButton } from '@/components/clar/liquid-button';
 import { Button } from '@/components/ui/button';
 
 export default function NotFound() {
@@ -30,12 +31,12 @@ export default function NotFound() {
                 Overview
               </Link>
             </Button>
-            <Button asChild className="btn-primary flex-1 min-h-[44px] rounded-[12px]">
+            <LiquidButton asChild className="flex-1 min-h-[44px]">
               <Link href="/check">
-                <PlusCircle className="h-4 w-4 mr-2" aria-hidden="true" />
+                <PlusCircle className="h-4 w-4" aria-hidden="true" />
                 Check a spend
               </Link>
-            </Button>
+            </LiquidButton>
           </div>
         </div>
       </main>

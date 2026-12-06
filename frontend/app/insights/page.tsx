@@ -13,11 +13,12 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import { Activity, HelpCircle, LogIn, PauseCircle, Wallet } from 'lucide-react';
+import { Activity, BarChart3, HelpCircle, PauseCircle, Table2, Wallet } from 'lucide-react';
 
 import { PageShell, Reveal } from '@/components/page-shell';
 import { MonthStepper, toMonthParam } from '@/components/clar/month-stepper';
 import { StatTile } from '@/components/clar/stat-tile';
+import { Vessel } from '@/components/clar/vessel';
 import {
   ChartFrame,
   ClarHatchDefs,
@@ -64,6 +65,7 @@ function InsightsContent() {
   const [month, setMonth] = useState(initialYM.month);
   const [mounted, setMounted] = useState(false);
   const [showPauseHint, setShowPauseHint] = useState(false);
+  const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
 
   useEffect(() => {
     setMounted(true);
@@ -269,8 +271,112 @@ function InsightsContent() {
               actionHref="/check"
             />
           ) : (
-            <Reveal>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <Reveal className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2">
+                  <Vessel
+                    level={Math.max(8, Math.round(pauseRatePct))}
+                    hue={pauseRatePct >= 50 ? 'warn' : 'teal'}
+                    label="Pause rate"
+                    valueText={formatPct(pauseRatePct)}
+                    size="sm"
+                    showLabel={false}
+                  />
+                  <div className="text-xs text-ink-2">
+                    <p className="font-semibold text-ink">Monthly pause vessel</p>
+                    <p>Share of checks flagged Think twice or Pause</p>
+                  </div>
+                </div>
+
+                <div
+                  role="group"
+                  aria-label="Visualization mode"
+                  className="inline-flex rounded-xl border border-[var(--control-border)] bg-sunken p-1"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'chart'}
+                    onClick={() => setViewMode('chart')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      viewMode === 'chart'
+                        ? 'bg-panel text-ink shadow-xs font-semibold'
+                        : 'text-ink-2 hover:text-ink'
+                    }`}
+                  >
+                    <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Charts
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === 'table'}
+                    onClick={() => setViewMode('table')}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      viewMode === 'table'
+                        ? 'bg-panel text-ink shadow-xs font-semibold'
+                        : 'text-ink-2 hover:text-ink'
+                    }`}
+                  >
+                    <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Data table
+                  </button>
+                </div>
+              </div>
+
+              {viewMode === 'table' ? (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  <div className="glass rounded-[20px] p-5 space-y-3">
+                    <h2 className="text-base font-semibold font-display text-ink">
+                      Checks by verdict ({monthYearLabel})
+                    </h2>
+                    <table className="w-full text-sm text-left border-collapse">
+                      <thead className="border-b border-line text-xs text-ink-2">
+                        <tr>
+                          <th scope="col" className="py-2 pr-3">Verdict</th>
+                          <th scope="col" className="py-2 px-3 text-right">Checks</th>
+                          <th scope="col" className="py-2 pl-3 text-right">Share</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line tabular-nums">
+                        {chartData.map((row) => {
+                          const share = data.total > 0 ? (row.value / data.total) * 100 : 0;
+                          return (
+                            <tr key={row.name}>
+                              <td className="py-2.5 pr-3 font-medium text-ink">{row.name}</td>
+                              <td className="py-2.5 px-3 text-right text-ink">{formatNumberIN(row.value)}</td>
+                              <td className="py-2.5 pl-3 text-right text-ink-2">{formatPct(share)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div className="glass rounded-[20px] p-5 space-y-3">
+                    <h2 className="text-base font-semibold font-display text-ink">
+                      Checked by category ({monthYearLabel})
+                    </h2>
+                    <table className="w-full text-sm text-left border-collapse">
+                      <thead className="border-b border-line text-xs text-ink-2">
+                        <tr>
+                          <th scope="col" className="py-2 pr-3">Category</th>
+                          <th scope="col" className="py-2 px-3 text-right">Checks</th>
+                          <th scope="col" className="py-2 pl-3 text-right">Amount</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-line tabular-nums">
+                        {categoryChartData.map((row) => (
+                          <tr key={row.key}>
+                            <td className="py-2.5 pr-3 font-medium text-ink">{row.name}</td>
+                            <td className="py-2.5 px-3 text-right text-ink">{formatNumberIN(row.count)}</td>
+                            <td className="py-2.5 pl-3 text-right text-ink">{formatINR(row.amount)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <ChartFrame
                   title="Checks by verdict"
                   description={`Breakdown of every check run in ${monthYearLabel}.`}
@@ -366,6 +472,7 @@ function InsightsContent() {
                   </ResponsiveContainer>
                 </ChartFrame>
               </div>
+              )}
             </Reveal>
           )}
         </div>

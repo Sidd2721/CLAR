@@ -483,4 +483,105 @@ test.describe('V2 Unit & Acceptance Gates', () => {
       document.documentElement.classList.remove('dark');
     });
   });
+
+  test('Gate 5: Insights data table, Practice P2-11, Data Sources P2-9, Goals inline delete & 360/390/768/1440 evidence', async ({
+    page,
+  }) => {
+    const gate5Dir = path.resolve(__dirname, '..', 'design-evidence', 'gate5');
+    fs.mkdirSync(gate5Dir, { recursive: true });
+
+    // 1. Signed-out 360px overflow + sample preview screenshot
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/overview');
+    await expect(page.getByText(/Sample data\. Yours appears after you sign in\./i)).toBeVisible();
+    await checkNoOverflow(page, 360, '/overview signed-out');
+    await page.screenshot({ path: path.join(gate5Dir, 'signedout-overview-360-light.png'), fullPage: false });
+
+    // 2. Data Sources P2-9: timestamp, Refresh explanation, error state + 390px capture
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/data-sources');
+    await expect(page.getByText(/Last checked:/i)).toBeVisible();
+    await expect(page.getByText(/Refresh re-queries the backend source endpoint/i)).toBeVisible();
+    await checkNoOverflow(page, 390, '/data-sources');
+    await page.screenshot({ path: path.join(gate5Dir, 'data-sources-390-light.png'), fullPage: false });
+
+    // 3. Practice mode P2-11: Example editable, Assumptions drawer, Save experiment + inline confirm delete, Apply to goal
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/sandbox');
+    await expect(page.getByText('Example, editable').first()).toBeVisible();
+    await page.getByRole('button', { name: /Assumptions/i }).click();
+    await expect(page.getByRole('heading', { name: /Practice assumptions/i })).toBeVisible();
+    await page.fill('#assump-order', '500');
+    await page.getByRole('button', { name: /^Done$/i }).click();
+    await expect(page.getByText(/~₹500 each/i)).toBeVisible();
+
+    await page.getByRole('button', { name: /Save this experiment/i }).first().click();
+    await expect(page.getByRole('heading', { name: /Saved experiments/i })).toBeVisible();
+    await page.getByRole('button', { name: /Delete Order food less often/i }).click();
+    await page.getByRole('button', { name: /^Confirm$/i }).click();
+    await expect(page.getByRole('heading', { name: /Saved experiments/i })).toHaveCount(0);
+
+    await page.getByRole('button', { name: /Apply this saving to a goal/i }).first().click();
+    await expect(page.getByText(/browser goal draft/i)).toBeVisible();
+
+    await page.evaluate(() => {
+      document.documentElement.classList.add('dark');
+    });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(gate5Dir, 'sandbox-1440-dark.png'), fullPage: false });
+    await page.evaluate(() => {
+      document.documentElement.classList.remove('dark');
+    });
+
+    // 4. Signed-in user: Goals inline delete, Insights Data table toggle, Overview dark
+    const email = `gate5-${Date.now()}@clar.local`;
+    await signInWithQuickLogin(page, email, '**/overview');
+    const token = await page.evaluate(() => localStorage.getItem('clar_token') || '');
+    expect(token).toBeTruthy();
+
+    await page.request.post('/api/simulate', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { amount: 4500, category: 'shopping', is_essential: false },
+    });
+
+    await page.goto('/goals');
+    await page.getByRole('button', { name: /Add your first goal|Add goal/i }).click();
+    await page.fill('#sheet-goal-title', 'Gate 5 Goal');
+    await page.fill('#sheet-goal-target', '80000');
+    await page.fill('#sheet-goal-saved', '20000');
+    await page.fill('#sheet-goal-monthly', '5000');
+    await page.getByRole('button', { name: /Save goal/i }).click();
+    await expect(page.getByRole('heading', { name: 'Gate 5 Goal' })).toBeVisible();
+    await page.screenshot({ path: path.join(gate5Dir, 'goals-1440-light.png'), fullPage: false });
+
+    // Inline delete confirmation on Goals (cancel then confirm)
+    await page.getByRole('button', { name: /^Delete$/i }).first().click();
+    await expect(page.getByRole('button', { name: /Confirm delete/i })).toBeVisible();
+    await page.getByRole('button', { name: /^Cancel$/i }).click();
+    await expect(page.getByRole('heading', { name: 'Gate 5 Goal' })).toBeVisible();
+    await page.getByRole('button', { name: /^Delete$/i }).first().click();
+    await page.getByRole('button', { name: /Confirm delete/i }).click();
+    await expect(page.getByText(/No savings goals yet/i)).toBeVisible();
+
+    // Insights Chart vs Data table toggle
+    await page.goto('/insights');
+    await page.getByRole('button', { name: /Data table/i }).click();
+    await expect(page.getByRole('table').first()).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Shopping' })).toBeVisible();
+    await page.screenshot({ path: path.join(gate5Dir, 'insights-table-1440-light.png'), fullPage: false });
+
+    // Overview dark + tablet 768 overflow check
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.goto('/overview');
+    await checkNoOverflow(page, 768, '/overview tablet');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.evaluate(() => {
+      document.documentElement.classList.add('dark');
+    });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(gate5Dir, 'overview-1440-dark.png'), fullPage: false });
+    await page.evaluate(() => {
+      document.documentElement.classList.remove('dark');
+    });
+  });
 });

@@ -1,7 +1,8 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw } from 'lucide-react';
+import { Clock, RefreshCw, WifiOff } from 'lucide-react';
 
 import { PageShell, Reveal } from '@/components/page-shell';
 import { Banner } from '@/components/clar/banner';
@@ -25,7 +26,33 @@ function freshnessEdge(freshness?: string): string {
   return 'border-l-[3px] border-l-[var(--accent)]';
 }
 
+function formatCheckedAt(ts: number): string {
+  if (!ts) return 'Not checked yet';
+  return new Date(ts).toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  });
+}
+
 export default function DataSourcesPage() {
+  const [isOnline, setIsOnline] = useState(true);
+
+  useEffect(() => {
+    setIsOnline(typeof navigator !== 'undefined' ? navigator.onLine : true);
+    const onOffline = () => setIsOnline(false);
+    const onOnline = () => setIsOnline(true);
+    window.addEventListener('offline', onOffline);
+    window.addEventListener('online', onOnline);
+    return () => {
+      window.removeEventListener('offline', onOffline);
+      window.removeEventListener('online', onOnline);
+    };
+  }, []);
+
   const sourcesQuery = useQuery({
     queryKey: ['benchmarks-sources'],
     queryFn: fetchBenchmarkSources,
@@ -44,35 +71,58 @@ export default function DataSourcesPage() {
     staleTime: 5 * 60_000,
   });
 
+  const handleRefresh = () => {
+    void sourcesQuery.refetch();
+    void festivalsQuery.refetch();
+    void currencyQuery.refetch();
+  };
+
+  const lastChecked = Math.max(
+    sourcesQuery.dataUpdatedAt || 0,
+    festivalsQuery.dataUpdatedAt || 0,
+    currencyQuery.dataUpdatedAt || 0
+  );
+
   return (
     <PageShell
       title="Data sources & freshness"
       subtitle="Every external reference in CLAR displays its exact source and freshness state."
       width="max-w-[960px]"
       action={
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            void sourcesQuery.refetch();
-            void festivalsQuery.refetch();
-            void currencyQuery.refetch();
-          }}
-          disabled={sourcesQuery.isFetching}
-          className="glass min-h-[44px] rounded-[12px] shrink-0"
-        >
-          <RefreshCw
-            className={`mr-2 h-4 w-4 ${sourcesQuery.isFetching ? 'animate-spin' : ''}`}
-            aria-hidden="true"
-          />
-          Refresh
-        </Button>
+        <div className="flex flex-col items-start sm:items-end gap-1.5">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleRefresh}
+            disabled={sourcesQuery.isFetching || !isOnline}
+            className="glass min-h-[44px] rounded-[12px] shrink-0"
+          >
+            <RefreshCw
+              className={`mr-2 h-4 w-4 ${sourcesQuery.isFetching ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            {sourcesQuery.isFetching ? 'Refreshing...' : 'Refresh'}
+          </Button>
+          <p className="text-[11px] text-ink-2 inline-flex items-center gap-1 tabular-nums">
+            <Clock className="h-3 w-3" aria-hidden="true" />
+            Last checked: {formatCheckedAt(lastChecked)}
+          </p>
+        </div>
       }
     >
+      {!isOnline && (
+        <Banner variant="warning" title="Offline">
+          <span className="inline-flex items-center gap-1.5">
+            <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
+            You&apos;re offline. Showing any cached benchmark references; refresh when back online.
+          </span>
+        </Banner>
+      )}
+
       <Banner variant="info" title="Deterministic core, honest references">
         Gold, fixed deposit, currency, and festival benchmarks shown below are illustrative
         defaults packaged in the engine so your checks stay fast and offline-resilient. They never
-        change a verdict.
+        change a verdict. Refresh re-queries the backend source endpoint and updates the check timestamp above.
       </Banner>
 
       {sourcesQuery.isLoading ? (
@@ -83,7 +133,7 @@ export default function DataSourcesPage() {
       ) : sourcesQuery.error ? (
         <ErrorState
           message="Could not fetch benchmark source metadata right now."
-          onRetry={() => sourcesQuery.refetch()}
+          onRetry={handleRefresh}
         />
       ) : (
         <div className="space-y-6">

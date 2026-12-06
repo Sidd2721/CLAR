@@ -45,8 +45,8 @@ export default function GlobalError({ error, reset }: ErrorProps) {
       <TopBar />
       <main id="main" className="flex-1 container mx-auto px-4 py-16 flex items-center justify-center">
         <div className="glass w-full max-w-md rounded-[22px] p-7 sm:p-8 text-center space-y-5">
-          <div className="mx-auto w-12 h-12 rounded-full bg-destructive/15 border border-destructive/30 flex items-center justify-center">
-            <AlertCircle className="h-6 w-6 text-destructive" aria-hidden="true" />
+          <div className="mx-auto w-12 h-12 rounded-full bg-[var(--reflect-bg)] border border-[var(--reflect-line)] flex items-center justify-center">
+            <AlertCircle className="h-6 w-6 text-[var(--reflect)]" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
             <h1 className="font-display text-xl font-bold text-foreground">

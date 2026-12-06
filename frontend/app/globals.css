@@ -1073,6 +1073,10 @@
     transform 120ms var(--ease),
     box-shadow 180ms var(--ease);
 }
+.btn-liquid > * {
+  position: relative;
+  z-index: 1;
+}
 .btn-liquid::before {
   content: '';
   position: absolute;

@@ -9,6 +9,8 @@ import { toast } from 'sonner';
 import { PageShell, Reveal } from '@/components/page-shell';
 import { ProgressBar } from '@/components/clar/progress-bar';
 import { CoinTower } from '@/components/clar/coin-tower';
+import { Vessel } from '@/components/clar/vessel';
+import { LiquidButton } from '@/components/clar/liquid-button';
 import { SamplePreviewShell } from '@/components/clar/sample-preview';
 import { EmptyState } from '@/components/clar/empty-state';
 import { ErrorState } from '@/components/clar/error-state';
@@ -96,6 +98,7 @@ export default function GoalsPage() {
   const [formActive, setFormActive] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const openCreateSheet = () => {
     setEditingGoal(null);
@@ -206,13 +209,13 @@ export default function GoalsPage() {
       subtitle="Only one goal is active at a time. Your active goal powers the timeline impact line inside every spending check."
       action={
         hasToken ? (
-          <Button
+          <LiquidButton
             onClick={openCreateSheet}
-            className="btn-primary min-h-[44px] rounded-[12px] shrink-0 px-5"
+            className="min-h-[44px] shrink-0 px-5"
           >
-            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Add goal
-          </Button>
+          </LiquidButton>
         ) : undefined
       }
     >
@@ -341,6 +344,17 @@ export default function GoalsPage() {
                   </div>
 
                   <div className="flex items-end gap-4">
+                    <Vessel
+                      level={Math.min(
+                        100,
+                        Math.max(6, Math.round((goal.saved_amount / Math.max(goal.target_amount, 1)) * 100))
+                      )}
+                      hue={goal.is_active ? 'teal' : 'brand'}
+                      label={goal.title}
+                      valueText={`${Math.min(100, Math.round((goal.saved_amount / Math.max(goal.target_amount, 1)) * 100))}%`}
+                      size="sm"
+                      showLabel={false}
+                    />
                     <div className="flex-1 min-w-0">
                       <ProgressBar
                         label="Saved toward target"
@@ -369,7 +383,7 @@ export default function GoalsPage() {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-border">
                   <Button
                     type="button"
                     variant="outline"
@@ -380,17 +394,43 @@ export default function GoalsPage() {
                     <Pencil className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                     Edit
                   </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={busyId === goal.id}
-                    onClick={() => handleDelete(goal)}
-                    className="min-h-[38px] rounded-[10px] text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                    Delete
-                  </Button>
+                  {confirmDeleteId === goal.id ? (
+                    <div className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--reflect-line)] bg-[var(--reflect-bg)] px-2 py-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={busyId === goal.id}
+                        onClick={() => {
+                          setConfirmDeleteId(null);
+                          void handleDelete(goal);
+                        }}
+                        className="h-8 rounded-lg bg-[var(--reflect)] text-white hover:opacity-90 text-xs px-2.5"
+                      >
+                        Confirm delete
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="h-8 rounded-lg text-xs px-2 text-ink"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={busyId === goal.id}
+                      onClick={() => setConfirmDeleteId(goal.id)}
+                      className="min-h-[38px] rounded-[10px] text-[var(--reflect)] hover:text-[var(--reflect)]"
+                    >
+                      <Trash2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                      Delete
+                    </Button>
+                  )}
                 </div>
               </section>
             ))}

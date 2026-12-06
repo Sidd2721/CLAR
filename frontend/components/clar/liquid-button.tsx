@@ -20,6 +20,7 @@ export interface LiquidButtonProps extends ButtonProps {
 export function LiquidButton({
   className,
   liquidTone = 'brand',
+  asChild = false,
   onPointerEnter,
   onPointerMove,
   children,
@@ -37,6 +38,7 @@ export function LiquidButton({
 
   return (
     <Button
+      asChild={asChild}
       onPointerEnter={(e) => {
         setPointerOrigin(e);
         onPointerEnter?.(e);
@@ -52,9 +54,13 @@ export function LiquidButton({
       )}
       {...props}
     >
-      <span className="relative z-10 inline-flex items-center justify-center gap-2">
-        {children}
-      </span>
+      {asChild ? (
+        children
+      ) : (
+        <span className="relative z-10 inline-flex items-center justify-center gap-2">
+          {children}
+        </span>
+      )}
     </Button>
   );
 }

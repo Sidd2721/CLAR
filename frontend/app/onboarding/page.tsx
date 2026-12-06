@@ -12,6 +12,8 @@ import { ErrorState } from '@/components/clar/error-state';
 import { Skeleton } from '@/components/clar/skeleton';
 import { TimeRibbon } from '@/components/clar/time-ribbon';
 import { ProgressBar } from '@/components/clar/progress-bar';
+import { Vessel } from '@/components/clar/vessel';
+import { LiquidButton } from '@/components/clar/liquid-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -303,6 +305,40 @@ export default function OnboardingPage() {
                       </div>
                     </div>
 
+                    <div className="rounded-2xl border border-line bg-canvas-2 p-4 flex items-center gap-4">
+                      <Vessel
+                        level={Math.min(
+                          100,
+                          Math.max(
+                            8,
+                            Math.round(
+                              ((Number(discretionaryBudget) || 0) /
+                                Math.max(Number(monthlyIncome) || 1, 1)) *
+                                100
+                            )
+                          )
+                        )}
+                        hue="brand"
+                        label="Flexible share"
+                        valueText={`${Math.min(
+                          100,
+                          Math.round(
+                            ((Number(discretionaryBudget) || 0) /
+                              Math.max(Number(monthlyIncome) || 1, 1)) *
+                              100
+                          )
+                        )}%`}
+                        size="sm"
+                        showLabel={false}
+                      />
+                      <div className="space-y-1 text-xs text-ink-2">
+                        <p className="font-semibold text-ink">Flexible budget preview</p>
+                        <p>
+                          Shows how much of your take-home stays flexible after essential monthly bills.
+                        </p>
+                      </div>
+                    </div>
+
                     <div className="flex justify-between gap-3">
                       <Button
                         type="button"
@@ -381,9 +417,9 @@ export default function OnboardingPage() {
                       >
                         Back
                       </Button>
-                      <Button type="submit" disabled={saving} className="btn-primary">
+                      <LiquidButton type="submit" disabled={saving}>
                         {saving ? 'Saving...' : 'Save and open overview'}
-                      </Button>
+                      </LiquidButton>
                     </div>
                   </motion.div>
                 )}

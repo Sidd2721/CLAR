@@ -504,9 +504,9 @@ export default function SettingsPage() {
 
               <div className="space-y-2.5 pt-2 border-t border-border">
                 <div className="space-y-0.5">
-                  <p className="text-sm font-medium text-foreground">Perspective wording</p>
+                  <p className="text-sm font-medium text-foreground">Wording style</p>
                   <p className="text-xs text-muted-foreground">
-                    Changes framing and examples across CLAR. Verdicts stay identical for the same numbers.
+                    Changes framing and examples across CLAR. Rules and verdicts stay identical.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

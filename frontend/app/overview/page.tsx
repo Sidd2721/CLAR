@@ -36,6 +36,8 @@ import {
 import { VerdictBadge } from '@/components/clar/verdict-badge';
 import { ProgressBar } from '@/components/clar/progress-bar';
 import { CoinTower } from '@/components/clar/coin-tower';
+import { Vessel } from '@/components/clar/vessel';
+import { LiquidButton } from '@/components/clar/liquid-button';
 import { SamplePreviewShell } from '@/components/clar/sample-preview';
 import { SourceNote } from '@/components/clar/source-note';
 import { EmptyState } from '@/components/clar/empty-state';
@@ -232,12 +234,12 @@ export default function OverviewPage() {
       title="Your overview"
       subtitle="Every check evaluated with the same five deterministic rules, plus your goal progress."
       action={
-        <Button asChild size="lg" className="btn-primary min-h-[44px] rounded-[12px] shrink-0 px-5">
+        <LiquidButton asChild size="lg" className="min-h-[44px] shrink-0 px-5">
           <Link href="/check">
-            <Plus className="mr-2 h-4 w-4" aria-hidden="true" />
+            <Plus className="h-4 w-4" aria-hidden="true" />
             Check a spend
           </Link>
-        </Button>
+        </LiquidButton>
       }
     >
       {!mounted ? (
@@ -607,6 +609,17 @@ export default function OverviewPage() {
                 ) : activeGoal ? (
                   <div className="space-y-4">
                     <div className="flex items-end gap-4">
+                      <Vessel
+                        level={Math.min(
+                          100,
+                          Math.max(6, Math.round(((activeGoal.saved_amount ?? 0) / Math.max(activeGoal.target_amount, 1)) * 100))
+                        )}
+                        hue="teal"
+                        label={activeGoal.title}
+                        valueText={`${Math.min(100, Math.round(((activeGoal.saved_amount ?? 0) / Math.max(activeGoal.target_amount, 1)) * 100))}%`}
+                        size="sm"
+                        showLabel={false}
+                      />
                       <div className="flex-1 min-w-0">
                         <ProgressBar
                           label={activeGoal.title}

@@ -120,6 +120,7 @@ function HistoryContent() {
   const [limit, setLimit] = useState(50);
 
   const [selectedRow, setSelectedRow] = useState<DecisionRow | null>(null);
+  const [confirmSheetDelete, setConfirmSheetDelete] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -462,25 +463,28 @@ function HistoryContent() {
                           </td>
                           <td className="py-3.5 pl-3 pr-5 text-right">
                             <div className="inline-flex items-center gap-2">
-                              <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setSelectedRow(row)}
-                                className="min-h-[36px] rounded-[10px] bg-card"
-                              >
-                                <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                                Inspect
-                              </Button>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Delete check"
-                                disabled={busyId === row.id}
-                                onClick={() => handleDelete(row.id)}
-                                className="min-h-[36px] min-w-[36px] rounded-[10px] text-destructive hover:text-destructive"
-                              >
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    setConfirmSheetDelete(false);
+                                    setSelectedRow(row);
+                                  }}
+                                  className="min-h-[36px] rounded-[10px] bg-card"
+                                >
+                                  <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                                  Inspect
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label="Delete check"
+                                  disabled={busyId === row.id}
+                                  onClick={() => handleDelete(row.id)}
+                                  className="min-h-[36px] min-w-[36px] rounded-[10px] text-[var(--reflect)] hover:text-[var(--reflect)]"
+                                >
                                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                               </Button>
                             </div>
@@ -534,7 +538,10 @@ function HistoryContent() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => setSelectedRow(row)}
+                          onClick={() => {
+                            setConfirmSheetDelete(false);
+                            setSelectedRow(row);
+                          }}
                           className="min-h-[38px] rounded-[10px] bg-card"
                         >
                           <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
@@ -547,7 +554,7 @@ function HistoryContent() {
                           aria-label="Delete check"
                           disabled={busyId === row.id}
                           onClick={() => handleDelete(row.id)}
-                          className="min-h-[38px] min-w-[38px] rounded-[10px] text-destructive hover:text-destructive"
+                          className="min-h-[38px] min-w-[38px] rounded-[10px] text-[var(--reflect)] hover:text-[var(--reflect)]"
                         >
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
@@ -599,16 +606,47 @@ function HistoryContent() {
                   saving={busyId === selectedRow.id}
                   onSelect={(next) => handleOutcomeChange(selectedRow.id, next)}
                 />
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busyId === selectedRow.id}
-                  onClick={() => handleDelete(selectedRow.id)}
-                  className="w-full min-h-[40px] rounded-[10px] text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                  Delete check
-                </Button>
+                {confirmSheetDelete ? (
+                  <div className="rounded-xl border border-[var(--reflect-line)] bg-[var(--reflect-bg)] p-3 space-y-2.5">
+                    <p className="text-xs font-medium text-[var(--reflect)]">
+                      Remove this check from history?
+                    </p>
+                    <div className="flex gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={busyId === selectedRow.id}
+                        onClick={() => {
+                          setConfirmSheetDelete(false);
+                          void handleDelete(selectedRow.id);
+                        }}
+                        className="flex-1 h-9 rounded-lg bg-[var(--reflect)] text-white hover:opacity-90"
+                      >
+                        Confirm delete
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setConfirmSheetDelete(false)}
+                        className="h-9 rounded-lg bg-card"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={busyId === selectedRow.id}
+                    onClick={() => setConfirmSheetDelete(true)}
+                    className="w-full min-h-[40px] rounded-[10px] text-[var(--reflect)] hover:text-[var(--reflect)]"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                    Delete from history
+                  </Button>
+                )}
               </div>
             </>
           )}
