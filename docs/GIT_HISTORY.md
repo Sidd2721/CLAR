@@ -21,9 +21,12 @@ flowchart LR
     B2 --> M3
     M3 --> M4["01f5134 Merge 'docs/architecture-and-problem-statement' into main"]
     B3 --> M4
-    M4 --> B4["docs/git-log (this log record)"]
-    B4 --> M5["Merge 'docs/git-log' into main"]
+    M4 --> B4["e52831e docs/git-log"]
+    B4 --> M5["2ed971f Merge 'docs/git-log' into main"]
     M4 --> M5
+    M5 --> B5["99dc203 fix/ci-backend-tests"]
+    B5 --> M6["9965a3e Merge 'fix/ci-backend-tests' into main"]
+    M5 --> M6
 ```
 
 ---
@@ -35,6 +38,7 @@ flowchart LR
   docs/git-log
   feat/backend-engine-api
   feat/frontend-ui
+  fix/ci-backend-tests
   frontend-pro-ui
 * main
   master
@@ -47,22 +51,30 @@ flowchart LR
 ## 3. Actual `git log --all --graph --decorate --oneline`
 
 ```text
-*   01f5134 (HEAD -> main) Merge branch 'docs/architecture-and-problem-statement' into main: problem statement, structure docs & diagrams
+*   9965a3e (HEAD -> main) Merge branch 'fix/ci-backend-tests' into main: green CI backend pytest suite
 |\  
-| * c8a4f74 (docs/architecture-and-problem-statement) docs: detailed problem statement, system structure, Mermaid diagrams and README
+| * 99dc203 (fix/ci-backend-tests) fix(ci): target active v1.0.0 backend test suite and fix canonical API test assertions
+|/  
+*   2ed971f (origin/main, origin/HEAD) Merge branch 'docs/git-log' into main: record git commit, branch and merge history
+|\  
+| * e52831e (origin/docs/git-log, docs/git-log) docs(git): add repository branch, pull, merge and commit history log
+|/  
+*   01f5134 Merge branch 'docs/architecture-and-problem-statement' into main: problem statement, structure docs & diagrams
+|\  
+| * c8a4f74 (origin/docs/architecture-and-problem-statement, docs/architecture-and-problem-statement) docs: detailed problem statement, system structure, Mermaid diagrams and README
 * |   0c668ae Merge branch 'feat/frontend-ui' into main: single-file UI (frontend/index.html) & Next.js updates
 |\ \  
-| * | 9b2493f (feat/frontend-ui) feat(frontend): self-contained single-file UI (index.html), Next.js app and E2E specs
+| * | 9b2493f (origin/feat/frontend-ui, feat/frontend-ui) feat(frontend): self-contained single-file UI (index.html), Next.js app and E2E specs
 | |/  
 * |   13c1dc3 Merge branch 'feat/backend-engine-api' into main: deterministic engine, 37-op API & tests
 |\ \  
 | |/  
 |/|   
-| * 40a0e52 (feat/backend-engine-api) feat(backend): deterministic 5-rule engine, 37-op FastAPI contract, CI and tests
+| * 40a0e52 (origin/feat/backend-engine-api, feat/backend-engine-api) feat(backend): deterministic 5-rule engine, 37-op FastAPI contract, CI and tests
 |/  
 *   3eb8e83 Merge branch 'master' into main: integrate CLAR baseline history
 |\  
-| * 4eff816 (master, frontend-pro-ui) chore(deploy): document local-only JWT_SECRET_KEY in frontend/.env.example
+| * 4eff816 (origin/master, origin/frontend-pro-ui, master, frontend-pro-ui) chore(deploy): document local-only JWT_SECRET_KEY in frontend/.env.example
 | * 2da868e test(e2e): commit latest Playwright visual/page specs and config
 | * 512298b feat(frontend): commit latest pages, components, and robots/icon assets
 | * d5eac57 feat(backend): commit latest repository, router, and schema updates
@@ -75,7 +87,7 @@ flowchart LR
 | * e5b60ec fix(auth): add APP_ENV, DB user find-or-create, and clean .env.example
 | * adf1fb4 fix(auth): secure config, standardize JWT/auth endpoints, and update login UI
 | * 2b36893 chore: baseline CLAR repository
-* 4760253 (origin/main, origin/HEAD) Initial commit
+* 4760253 Initial commit
 ```
 
 ---
@@ -83,6 +95,10 @@ flowchart LR
 ## 4. Commit Attribution Log (`git log --all --format="%h | %ad | %an <%ae> | %s" --date=short`)
 
 ```text
+9965a3e | 2026-12-06 | Av27 (Avadut) <avadutsakpal6428@gmail.com> | Merge branch 'fix/ci-backend-tests' into main: green CI backend pytest suite
+99dc203 | 2026-12-06 | Av27 (Avadut) <avadutsakpal6428@gmail.com> | fix(ci): target active v1.0.0 backend test suite and fix canonical API test assertions
+2ed971f | 2026-12-06 | Av27 (Avadut) <avadutsakpal6428@gmail.com> | Merge branch 'docs/git-log' into main: record git commit, branch and merge history
+e52831e | 2026-12-06 | Av27 (Avadut) <avadutsakpal6428@gmail.com> | docs(git): add repository branch, pull, merge and commit history log
 01f5134 | 2026-12-06 | Av27 (Avadut) <avadutsakpal6428@gmail.com> | Merge branch 'docs/architecture-and-problem-statement' into main: problem statement, structure docs & diagrams
 0c668ae | 2026-12-06 | Av27 (Avadut) <avadutsakpal6428@gmail.com> | Merge branch 'feat/frontend-ui' into main: single-file UI (frontend/index.html) & Next.js updates
 13c1dc3 | 2026-12-06 | Av27 (Avadut) <avadutsakpal6428@gmail.com> | Merge branch 'feat/backend-engine-api' into main: deterministic engine, 37-op API & tests
