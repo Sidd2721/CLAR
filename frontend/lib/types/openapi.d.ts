@@ -4,41 +4,7 @@
  */
 
 export interface paths {
-    "/api/categories": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Categories */
-        get: operations["list_categories_api_categories_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/insights/monthly": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Monthly Insights */
-        get: operations["monthly_insights_api_insights_monthly_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/auth/google": {
+    "/api/auth/register": {
         parameters: {
             query?: never;
             header?: never;
@@ -47,8 +13,8 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Google Login */
-        post: operations["google_login_api_auth_google_post"];
+        /** Register */
+        post: operations["register_api_auth_register_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -72,6 +38,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/guest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Guest Login */
+        post: operations["guest_login_api_auth_guest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Google Login */
+        post: operations["google_login_api_auth_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -83,6 +83,23 @@ export interface paths {
         get: operations["get_me_api_auth_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Logout */
+        post: operations["logout_api_auth_logout_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -106,7 +123,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/sandbox/simulate": {
+    "/api/simulate/guest": {
         parameters: {
             query?: never;
             header?: never;
@@ -115,40 +132,23 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Sandbox Simulation */
-        post: operations["sandbox_simulation_api_sandbox_simulate_post"];
+        /** Simulate Guest */
+        post: operations["simulate_guest_api_simulate_guest_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/sandbox/ledger": {
+    "/api/categories": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Sandbox Ledger */
-        get: operations["sandbox_ledger_api_sandbox_ledger_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/decisions/": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Decisions */
-        get: operations["list_decisions_api_decisions__get"];
+        /** List Categories */
+        get: operations["list_categories_api_categories_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -174,6 +174,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/decisions/export/csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Decisions Csv */
+        get: operations["export_decisions_csv_api_decisions_export_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/decisions/{decision_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Decision */
+        get: operations["get_decision_api_decisions__decision_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Decision */
+        delete: operations["delete_decision_api_decisions__decision_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/decisions/{decision_id}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Record Outcome */
+        post: operations["record_outcome_api_decisions__decision_id__outcome_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/dashboard/summary": {
         parameters: {
             query?: never;
@@ -181,11 +233,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Dashboard Summary
-         * @description Returns aggregated decision counts for dashboard graphs.
-         *     Frontend NEVER sees raw DB rows.
-         */
+        /** Dashboard Summary */
         get: operations["dashboard_summary_api_dashboard_summary_get"];
         put?: never;
         post?: never;
@@ -195,7 +243,112 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/benchmarks/time-cost": {
+    "/api/insights/monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Monthly Insights */
+        get: operations["monthly_insights_api_insights_monthly_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Goals */
+        get: operations["list_goals_api_goals_get"];
+        put?: never;
+        /** Create Goal */
+        post: operations["create_goal_api_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Goal */
+        put: operations["update_goal_api_goals__goal_id__put"];
+        post?: never;
+        /** Delete Goal */
+        delete: operations["delete_goal_api_goals__goal_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/goals/{goal_id}/impact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Goal Impact */
+        get: operations["goal_impact_api_goals__goal_id__impact_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_api_profile_get"];
+        /** Update Profile */
+        put: operations["update_profile_api_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Profile Data */
+        get: operations["export_profile_data_api_profile_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/profile/delete": {
         parameters: {
             query?: never;
             header?: never;
@@ -204,26 +357,77 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Post Time Cost */
-        post: operations["post_time_cost_api_benchmarks_time_cost_post"];
-        delete?: never;
+        post?: never;
+        /** Delete Profile And Account */
+        delete: operations["delete_profile_and_account_api_profile_delete_delete"];
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/benchmarks": {
+    "/api/sandbox/compute": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Benchmarks */
-        get: operations["get_benchmarks_api_benchmarks_get"];
+        get?: never;
+        put?: never;
+        /** Sandbox Compute */
+        post: operations["sandbox_compute_api_sandbox_compute_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sandbox Save */
+        post: operations["sandbox_save_api_sandbox_save_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sandbox List */
+        get: operations["sandbox_list_api_sandbox_get"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/sandbox/{scenario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Sandbox Delete */
+        delete: operations["sandbox_delete_api_sandbox__scenario_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -236,8 +440,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Gold Endpoint */
-        get: operations["get_gold_endpoint_api_benchmarks_gold_get"];
+        /** Benchmark Gold */
+        get: operations["benchmark_gold_api_benchmarks_gold_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -253,8 +457,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Fd Endpoint */
-        get: operations["get_fd_endpoint_api_benchmarks_fd_get"];
+        /** Benchmark Fd */
+        get: operations["benchmark_fd_api_benchmarks_fd_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -263,15 +467,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/benchmarks/festivals": {
+    "/api/benchmarks/time-cost": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Festivals Endpoint */
-        get: operations["get_festivals_endpoint_api_benchmarks_festivals_get"];
+        /** Benchmark Time Cost */
+        get: operations["benchmark_time_cost_api_benchmarks_time_cost_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -287,8 +491,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Alternatives Endpoint */
-        get: operations["get_alternatives_endpoint_api_benchmarks_alternatives_get"];
+        /** Benchmark Alternatives */
+        get: operations["benchmark_alternatives_api_benchmarks_alternatives_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -297,15 +501,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/benchmarks/status": {
+    "/api/benchmarks/festivals": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Benchmarks Status */
-        get: operations["get_benchmarks_status_api_benchmarks_status_get"];
+        /** Benchmark Festivals */
+        get: operations["benchmark_festivals_api_benchmarks_festivals_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -314,32 +518,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/benchmarks/time-cost": {
+    "/api/benchmarks/currency": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
-        put?: never;
-        /** Post Time Cost */
-        post: operations["post_time_cost_benchmarks_time_cost_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/benchmarks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Benchmarks */
-        get: operations["get_benchmarks_benchmarks_get"];
+        /** Benchmark Currency */
+        get: operations["benchmark_currency_api_benchmarks_currency_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -348,15 +535,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/benchmarks/gold": {
+    "/api/benchmarks/sources": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Gold Endpoint */
-        get: operations["get_gold_endpoint_benchmarks_gold_get"];
+        /** Benchmark Sources */
+        get: operations["benchmark_sources_api_benchmarks_sources_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -365,100 +552,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/benchmarks/fd": {
+    "/api/health": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Fd Endpoint */
-        get: operations["get_fd_endpoint_benchmarks_fd_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/benchmarks/festivals": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Festivals Endpoint */
-        get: operations["get_festivals_endpoint_benchmarks_festivals_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/benchmarks/alternatives": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Alternatives Endpoint */
-        get: operations["get_alternatives_endpoint_benchmarks_alternatives_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/benchmarks/status": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Benchmarks Status */
-        get: operations["get_benchmarks_status_benchmarks_status_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/health": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Health Check */
-        get: operations["health_check_health_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/healthz": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Healthz */
-        get: operations["healthz_healthz_get"];
+        /** Api Health */
+        get: operations["api_health_api_health_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -471,201 +573,469 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /**
-         * Category
-         * @enum {string}
-         */
-        Category: "food" | "shopping" | "travel" | "entertainment" | "utilities" | "other" | "transport" | "health";
+        /** AuthResponse */
+        AuthResponse: {
+            /** Token */
+            token: string;
+            /** User Id */
+            user_id: string;
+            /** Email */
+            email?: string | null;
+            /** Name */
+            name?: string | null;
+        };
         /** DashboardSummaryResponse */
         DashboardSummaryResponse: {
-            /** Allow */
+            /** Total */
+            total: number;
+            /** Total Decisions */
+            total_decisions: number;
+            /** Evaluated Amount */
+            evaluated_amount: number;
+            /** Skipped */
+            skipped: number;
+            /** Delayed */
+            delayed: number;
+            /** Pause Count */
+            pause_count: number;
+            /** Pause Rate */
+            pause_rate: number;
+            /** Active Goals */
+            active_goals: number;
+            /**
+             * Allow
+             * @default 0
+             */
             ALLOW: number;
-            /** Warn */
+            /**
+             * Warn
+             * @default 0
+             */
             WARN: number;
-            /** Reflect */
+            /**
+             * Reflect
+             * @default 0
+             */
             REFLECT: number;
         };
-        /** DecisionLogItem */
-        DecisionLogItem: {
+        /** DecisionItemResponse */
+        DecisionItemResponse: {
             /** Id */
             id: string;
             /** Amount */
             amount: number;
-            category: components["schemas"]["Category"];
-            decision: components["schemas"]["DecisionType"];
+            /** Category */
+            category: string;
+            /** Verdict */
+            verdict: string;
+            /** Reasons */
+            reasons: string[];
+            /** Created At */
+            created_at: string;
+            /** Outcome */
+            outcome?: string | null;
+        };
+        /** DecisionsListResponse */
+        DecisionsListResponse: {
+            /** Total */
+            total: number;
+            /** Items */
+            items: components["schemas"]["DecisionItemResponse"][];
+            /** Outcome Map */
+            outcome_map: {
+                [key: string]: string;
+            };
+        };
+        /** GoalCreateRequest */
+        GoalCreateRequest: {
+            /** Title */
+            title: string;
+            /** Target Amount */
+            target_amount: number;
+            /**
+             * Saved Amount
+             * @default 0
+             */
+            saved_amount: number;
+            /**
+             * Monthly Contribution
+             * @default 0
+             */
+            monthly_contribution: number;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** GoalImpactResponse */
+        GoalImpactResponse: {
+            /** Goal Id */
+            goal_id: string;
+            /** Goal Title */
+            goal_title: string;
+            /** Months Now */
+            months_now?: number | null;
+            /** Months If All Funded From Goal */
+            months_if_all_funded_from_goal?: number | null;
+            /** Decisions Considered */
+            decisions_considered: number;
+        };
+        /** GoalResponse */
+        GoalResponse: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Target Amount */
+            target_amount: number;
+            /** Saved Amount */
+            saved_amount: number;
+            /** Monthly Contribution */
+            monthly_contribution: number;
+            /** Is Active */
+            is_active: boolean;
             /** Created At */
             created_at: string;
         };
-        /** DecisionResponse */
-        DecisionResponse: {
-            /**
-             * @description System decision
-             * @example REFLECT
-             */
-            decision: components["schemas"]["DecisionType"];
-            /**
-             * Reasons
-             * @description Human-readable explanations
-             * @example [
-             *       "High frequency spending detected in a short time window.",
-             *       "Small frequent expenses are adding up significantly."
-             *     ]
-             */
-            reasons: string[];
+        /** GoalUpdateRequest */
+        GoalUpdateRequest: {
+            /** Title */
+            title?: string | null;
+            /** Target Amount */
+            target_amount?: number | null;
+            /** Saved Amount */
+            saved_amount?: number | null;
+            /** Monthly Contribution */
+            monthly_contribution?: number | null;
+            /** Is Active */
+            is_active?: boolean | null;
         };
-        /**
-         * DecisionType
-         * @enum {string}
-         */
-        DecisionType: "ALLOW" | "WARN" | "REFLECT";
+        /** GoogleLoginRequest */
+        GoogleLoginRequest: {
+            /** Id Token */
+            id_token?: string | null;
+            /** Token */
+            token?: string | null;
+        };
+        /** GuestSimulateRequest */
+        GuestSimulateRequest: {
+            /** Amount */
+            amount: number;
+            /** Category */
+            category: string;
+            /**
+             * Is Essential
+             * @default false
+             */
+            is_essential: boolean;
+            /** Monthly Income */
+            monthly_income?: number | null;
+            /** Hourly Earnings */
+            hourly_earnings?: number | null;
+            /**
+             * Monthly Hours
+             * @default 160
+             */
+            monthly_hours: number;
+            /** Discretionary Budget */
+            discretionary_budget?: number | null;
+            /** Essential Expenses */
+            essential_expenses?: number | null;
+            /** Spends Per Day */
+            spends_per_day?: number | null;
+            /** Small Spend Total */
+            small_spend_total?: number | null;
+            /** Goal Title */
+            goal_title?: string | null;
+            /** Goal Target */
+            goal_target?: number | null;
+            /** Goal Saved */
+            goal_saved?: number | null;
+            /** Goal Monthly */
+            goal_monthly?: number | null;
+            /**
+             * Similar Last 30D
+             * @default 0
+             */
+            similar_last_30d: number;
+            /**
+             * Similar Count 30D
+             * @default 0
+             */
+            similar_count_30d: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** IntentSchema */
-        IntentSchema: {
+        /** HealthResponse */
+        HealthResponse: {
             /**
-             * Amount
-             * @description Amount user intends to spend
-             * @example 2500
+             * Status
+             * @default ok
              */
-            amount: number;
+            status: string;
             /**
-             * @description Spending category
-             * @example food
+             * Engine Version
+             * @default 1.0.0
              */
-            category: components["schemas"]["Category"];
-            /**
-             * @description UI persona (presentation only)
-             * @example aspirant
-             */
-            persona: components["schemas"]["Persona"];
-            /**
-             * Daily Spend Count
-             * @description Number of spends today
-             * @example 5
-             */
-            daily_spend_count: number;
-            /**
-             * Monthly Micro Spend Total
-             * @description Total of small frequent spends this month
-             * @example 4200
-             */
-            monthly_micro_spend_total: number;
-            /**
-             * Monthly Income
-             * @description Declared monthly income
-             * @example 30000
-             */
-            monthly_income: number;
-            /**
-             * Hourly Income
-             * @description Approximate hourly income
-             * @example 200
-             */
-            hourly_income: number;
-            /**
-             * Goal Active
-             * @description Whether user has an active financial goal
-             * @example true
-             */
-            goal_active: boolean;
+            engine_version: string;
         };
         /** LoginRequest */
         LoginRequest: {
-            /** Token */
-            token: string;
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
         };
-        /** LoginResponse */
-        LoginResponse: {
-            /** Access Token */
-            access_token: string;
+        /** LogoutResponse */
+        LogoutResponse: {
             /**
-             * Token Type
-             * @default bearer
+             * Ok
+             * @default true
              */
-            token_type: string;
+            ok: boolean;
+            /**
+             * Note
+             * @default stateless — delete the client token
+             */
+            note: string;
         };
-        /** MonthlyInsightsResponse */
-        MonthlyInsightsResponse: {
-            /** Year */
-            year: number;
-            /** Month */
-            month: number;
-            /** Total */
-            total: number;
-            /** Allow */
-            allow: number;
-            /** Warn */
-            warn: number;
-            /** Reflect */
-            reflect: number;
-            /** Mindful Rate */
-            mindful_rate: number;
-        };
-        /**
-         * Persona
-         * @enum {string}
-         */
-        Persona: "senior" | "aspirant" | "family";
-        /** TimeCostDetail */
-        TimeCostDetail: {
-            /** Hours */
-            hours: string;
-            /** Label */
-            label: string;
-        };
-        /** TimeCostRequest */
-        TimeCostRequest: {
-            /** Amount */
-            amount: number | string;
-            /**
-             * Hourly Income
-             * @default 0
-             */
-            hourly_income: number | string;
-        };
-        /** TimeCostResponse */
-        TimeCostResponse: {
-            /** Hours */
-            hours?: string | null;
-            /** Label */
-            label?: string | null;
-            /** Message */
-            message?: string | null;
-            time_cost?: components["schemas"]["TimeCostDetail"] | null;
-            /** Value */
-            value?: string | null;
-            /**
-             * Unit
-             * @default hours
-             */
-            unit: string;
-            /**
-             * Source
-             * @default user-input
-             */
-            source: string;
-            /**
-             * Source Url
-             * @default
-             */
-            source_url: string;
-            /** Fetched At */
-            fetched_at?: string | null;
-            /**
-             * Cache State
-             * @default fresh
-             */
-            cache_state: string;
-        };
-        /** UserResponse */
-        UserResponse: {
+        /** MeResponse */
+        MeResponse: {
             /** User Id */
             user_id: string;
             /** Email */
             email?: string | null;
+            /** Name */
+            name?: string | null;
+            /**
+             * Is Guest
+             * @default false
+             */
+            is_guest: boolean;
+        };
+        /** MonthlyInsightsResponse */
+        MonthlyInsightsResponse: {
+            /** Month */
+            month: string;
+            /** Total */
+            total: number;
+            /** Verdict Counts */
+            verdict_counts: {
+                [key: string]: number;
+            };
+            /** Pause Rate */
+            pause_rate: number;
+            /** By Category */
+            by_category: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Amount Total */
+            amount_total: number;
+        };
+        /** OutcomeRequest */
+        OutcomeRequest: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "purchased" | "delayed" | "skipped" | "undecided";
+        };
+        /** OutcomeResponse */
+        OutcomeResponse: {
+            /** Decision Id */
+            decision_id: string;
+            /** Outcome */
+            outcome: string;
+        };
+        /** ProfileResponse */
+        ProfileResponse: {
+            /** Monthly Income */
+            monthly_income: number;
+            /** Hourly Earnings */
+            hourly_earnings: number;
+            /** Monthly Hours */
+            monthly_hours: number;
+            /** Discretionary Budget */
+            discretionary_budget: number;
+            /** Essential Expenses */
+            essential_expenses: number;
+            /** Spends Per Day */
+            spends_per_day: number;
+            /** Small Spend Total */
+            small_spend_total: number;
+            /** Persona */
+            persona: string;
+        };
+        /** ProfileUpdateRequest */
+        ProfileUpdateRequest: {
+            /** Monthly Income */
+            monthly_income?: number | null;
+            /** Hourly Earnings */
+            hourly_earnings?: number | null;
+            /** Monthly Hours */
+            monthly_hours?: number | null;
+            /** Discretionary Budget */
+            discretionary_budget?: number | null;
+            /** Essential Expenses */
+            essential_expenses?: number | null;
+            /** Spends Per Day */
+            spends_per_day?: number | null;
+            /** Small Spend Total */
+            small_spend_total?: number | null;
+            /** Persona */
+            persona?: ("aspirant" | "family" | "senior") | null;
+        };
+        /** RegisterRequest */
+        RegisterRequest: {
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+            /** Name */
+            name?: string | null;
+        };
+        /** SandboxComputeRequest */
+        SandboxComputeRequest: {
+            /**
+             * Kind
+             * @default delay_purchase
+             * @enum {string}
+             */
+            kind: "reduce_spends" | "cancel_subscription" | "delay_purchase" | "save_more";
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /**
+             * Category
+             * @default other
+             */
+            category: string;
+            /**
+             * Monthly Income
+             * @default 0
+             */
+            monthly_income: number;
+            /**
+             * Monthly Saving
+             * @default 0
+             */
+            monthly_saving: number;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SandboxComputeResponse */
+        SandboxComputeResponse: {
+            /** Kind */
+            kind: string;
+            /** Inputs */
+            inputs: {
+                [key: string]: unknown;
+            };
+            /** Projections */
+            projections: {
+                [key: string]: unknown;
+            };
+        };
+        /** SandboxItemResponse */
+        SandboxItemResponse: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Amount */
+            amount: number;
+            /** Category */
+            category: string;
+            /** Inputs */
+            inputs: {
+                [key: string]: unknown;
+            };
+            /** Projections */
+            projections: {
+                [key: string]: unknown;
+            };
+            /** Created At */
+            created_at: string;
+        };
+        /** SandboxSaveRequest */
+        SandboxSaveRequest: {
+            /**
+             * Name
+             * @default Sandbox Scenario
+             */
+            name: string;
+            /**
+             * Kind
+             * @default delay_purchase
+             */
+            kind: string;
+            /**
+             * Amount
+             * @default 0
+             */
+            amount: number;
+            /**
+             * Category
+             * @default other
+             */
+            category: string;
+            /** Inputs */
+            inputs?: {
+                [key: string]: unknown;
+            } | null;
+            /** Projections */
+            projections?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** SimulateRequest */
+        SimulateRequest: {
+            /** Amount */
+            amount: number;
+            /** Category */
+            category: string;
+            /**
+             * Is Essential
+             * @default false
+             */
+            is_essential: boolean;
+        };
+        /** SimulateResponse */
+        SimulateResponse: {
+            /** Decision Id */
+            decision_id?: string | null;
+            /** Verdict */
+            verdict: string;
+            /** Score */
+            score: number;
+            /** Sentence */
+            sentence: string;
+            /** Reasons */
+            reasons: string[];
+            /** Awareness */
+            awareness: {
+                [key: string]: unknown;
+            };
+            /** Alignment */
+            alignment: {
+                [key: string]: unknown;
+            };
+            /** Alternatives */
+            alternatives: {
+                [key: string]: unknown;
+            };
         };
         /** ValidationError */
         ValidationError: {
@@ -689,59 +1059,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    list_categories_api_categories_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Category"][];
-                };
-            };
-        };
-    };
-    monthly_insights_api_insights_monthly_get: {
-        parameters: {
-            query: {
-                year: number;
-                month: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MonthlyInsightsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    google_login_api_auth_google_post: {
+    register_api_auth_register_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -750,7 +1068,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LoginRequest"];
+                "application/json": components["schemas"]["RegisterRequest"];
             };
         };
         responses: {
@@ -760,7 +1078,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponse"];
+                    "application/json": components["schemas"]["AuthResponse"];
                 };
             };
             /** @description Validation Error */
@@ -793,7 +1111,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginResponse"];
+                    "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    guest_login_api_auth_guest_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResponse"];
+                };
+            };
+        };
+    };
+    google_login_api_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthResponse"];
                 };
             };
             /** @description Validation Error */
@@ -822,7 +1193,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserResponse"];
+                    "application/json": components["schemas"]["MeResponse"];
+                };
+            };
+        };
+    };
+    logout_api_auth_logout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogoutResponse"];
                 };
             };
         };
@@ -836,7 +1227,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["IntentSchema"];
+                "application/json": components["schemas"]["SimulateRequest"];
             };
         };
         responses: {
@@ -846,7 +1237,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DecisionResponse"];
+                    "application/json": components["schemas"]["SimulateResponse"];
                 };
             };
             /** @description Validation Error */
@@ -860,7 +1251,7 @@ export interface operations {
             };
         };
     };
-    sandbox_simulation_api_sandbox_simulate_post: {
+    simulate_guest_api_simulate_guest_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -869,9 +1260,146 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["IntentSchema"];
+                "application/json": components["schemas"]["GuestSimulateRequest"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulateResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_categories_api_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string[];
+                };
+            };
+        };
+    };
+    list_decisions_api_decisions_get: {
+        parameters: {
+            query?: {
+                month?: string | null;
+                verdict?: string | null;
+                category?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionsListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_decisions_csv_api_decisions_export_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    get_decision_api_decisions__decision_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionItemResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_decision_api_decisions__decision_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -893,34 +1421,20 @@ export interface operations {
             };
         };
     };
-    sandbox_ledger_api_sandbox_ledger_get: {
+    record_outcome_api_decisions__decision_id__outcome_post: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                decision_id: string;
+            };
             cookie?: never;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeRequest"];
             };
         };
-    };
-    list_decisions_api_decisions__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -928,27 +1442,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DecisionLogItem"][];
+                    "application/json": components["schemas"]["OutcomeResponse"];
                 };
             };
-        };
-    };
-    list_decisions_api_decisions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
+            /** @description Validation Error */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["DecisionLogItem"][];
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -973,19 +1476,67 @@ export interface operations {
             };
         };
     };
-    post_time_cost_api_benchmarks_time_cost_post: {
+    monthly_insights_api_insights_monthly_get: {
         parameters: {
             query?: {
-                amount?: number | string | null;
-                hourly_income?: number | string | null;
+                month?: string | null;
             };
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: {
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthlyInsightsResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_goals_api_goals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalResponse"][];
+                };
+            };
+        };
+    };
+    create_goal_api_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["TimeCostRequest"] | null;
+                "application/json": components["schemas"]["GoalCreateRequest"];
             };
         };
         responses: {
@@ -995,7 +1546,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TimeCostResponse"];
+                    "application/json": components["schemas"]["GoalResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1009,199 +1560,18 @@ export interface operations {
             };
         };
     };
-    get_benchmarks_api_benchmarks_get: {
-        parameters: {
-            query: {
-                amount: number | string;
-                income?: number | string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_gold_endpoint_api_benchmarks_gold_get: {
-        parameters: {
-            query?: {
-                amount?: number | string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_fd_endpoint_api_benchmarks_fd_get: {
-        parameters: {
-            query?: {
-                amount?: number | string | null;
-                years?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_festivals_endpoint_api_benchmarks_festivals_get: {
-        parameters: {
-            query?: {
-                year?: number | null;
-                month?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_alternatives_endpoint_api_benchmarks_alternatives_get: {
-        parameters: {
-            query: {
-                amount: number | string;
-                years?: number;
-                scheme_code?: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_benchmarks_status_api_benchmarks_status_get: {
+    update_goal_api_goals__goal_id__put: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                goal_id: string;
+            };
             cookie?: never;
         };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-        };
-    };
-    post_time_cost_benchmarks_time_cost_post: {
-        parameters: {
-            query?: {
-                amount?: number | string | null;
-                hourly_income?: number | string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": components["schemas"]["TimeCostRequest"] | null;
+                "application/json": components["schemas"]["GoalUpdateRequest"];
             };
         };
         responses: {
@@ -1211,7 +1581,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TimeCostResponse"];
+                    "application/json": components["schemas"]["GoalResponse"];
                 };
             };
             /** @description Validation Error */
@@ -1225,11 +1595,282 @@ export interface operations {
             };
         };
     };
-    get_benchmarks_benchmarks_get: {
+    delete_goal_api_goals__goal_id__delete: {
         parameters: {
-            query: {
-                amount: number | string;
-                income?: number | string | null;
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    goal_impact_api_goals__goal_id__impact_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalImpactResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_profile_api_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+        };
+    };
+    update_profile_api_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_profile_data_api_profile_export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    delete_profile_and_account_api_profile_delete_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    sandbox_compute_api_sandbox_compute_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SandboxComputeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxComputeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sandbox_save_api_sandbox_save_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SandboxSaveRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxItemResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sandbox_list_api_sandbox_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SandboxItemResponse"][];
+                };
+            };
+        };
+    };
+    sandbox_delete_api_sandbox__scenario_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    benchmark_gold_api_benchmarks_gold_get: {
+        parameters: {
+            query?: {
+                amount?: number;
             };
             header?: never;
             path?: never;
@@ -1257,41 +1898,10 @@ export interface operations {
             };
         };
     };
-    get_gold_endpoint_benchmarks_gold_get: {
+    benchmark_fd_api_benchmarks_fd_get: {
         parameters: {
             query?: {
-                amount?: number | string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_fd_endpoint_benchmarks_fd_get: {
-        parameters: {
-            query?: {
-                amount?: number | string | null;
+                amount?: number;
                 years?: number;
             };
             header?: never;
@@ -1320,44 +1930,13 @@ export interface operations {
             };
         };
     };
-    get_festivals_endpoint_benchmarks_festivals_get: {
-        parameters: {
-            query?: {
-                year?: number | null;
-                month?: number | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_alternatives_endpoint_benchmarks_alternatives_get: {
+    benchmark_time_cost_api_benchmarks_time_cost_get: {
         parameters: {
             query: {
-                amount: number | string;
-                years?: number;
-                scheme_code?: string;
+                amount: number;
+                hourly?: number | null;
+                hourly_income?: number | null;
+                monthly_income?: number | null;
             };
             header?: never;
             path?: never;
@@ -1385,7 +1964,38 @@ export interface operations {
             };
         };
     };
-    get_benchmarks_status_benchmarks_status_get: {
+    benchmark_alternatives_api_benchmarks_alternatives_get: {
+        parameters: {
+            query: {
+                amount: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    benchmark_festivals_api_benchmarks_festivals_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1405,7 +2015,38 @@ export interface operations {
             };
         };
     };
-    health_check_health_get: {
+    benchmark_currency_api_benchmarks_currency_get: {
+        parameters: {
+            query?: {
+                amount?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    benchmark_sources_api_benchmarks_sources_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1425,7 +2066,7 @@ export interface operations {
             };
         };
     };
-    healthz_healthz_get: {
+    api_health_api_health_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -1440,7 +2081,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["HealthResponse"];
                 };
             };
         };

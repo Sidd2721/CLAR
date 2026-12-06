@@ -31,18 +31,18 @@ export default function NotFound() {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col sm:flex-row gap-3">
-            <Link href="/overview" className="flex-1">
-              <Button variant="outline" className="w-full gap-2">
+            <Button asChild variant="outline" className="flex-1 gap-2">
+              <Link href="/overview">
                 <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
                 Overview
-              </Button>
-            </Link>
-            <Link href="/app" className="flex-1">
-              <Button className="w-full gap-2">
+              </Link>
+            </Button>
+            <Button asChild className="flex-1 gap-2">
+              <Link href="/check">
                 <PlusCircle className="h-4 w-4" aria-hidden="true" />
                 Check
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </CardContent>
         </Card>
       </main>

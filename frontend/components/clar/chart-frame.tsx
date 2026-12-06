@@ -3,9 +3,29 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
+export function ClarHatchDefs() {
+  return (
+    <defs>
+      <pattern id="clar-hatch-allow" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="var(--chart-1)" fillOpacity="0.88" />
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="1.5" />
+      </pattern>
+      <pattern id="clar-hatch-warn" width="6" height="6" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="var(--chart-2)" fillOpacity="0.9" />
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#000000" strokeOpacity="0.2" strokeWidth="1.5" />
+      </pattern>
+      <pattern id="clar-hatch-reflect" width="6" height="6" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
+        <rect width="6" height="6" fill="var(--chart-3)" fillOpacity="0.88" />
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="1.5" />
+      </pattern>
+    </defs>
+  );
+}
+
 export interface ChartFrameProps {
   title: string;
   description?: string;
+  accessibleSummary?: string;
   height?: number;
   isEmpty?: boolean;
   emptyMessage?: string;
@@ -17,6 +37,7 @@ export interface ChartFrameProps {
 export function ChartFrame({
   title,
   description,
+  accessibleSummary,
   height = 240,
   isEmpty = false,
   emptyMessage = 'No data to chart yet.',
@@ -34,9 +55,13 @@ export function ChartFrame({
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
       </div>
 
+      {accessibleSummary && (
+        <p className="sr-only">{accessibleSummary}</p>
+      )}
+
       {isEmpty ? (
         <div
-          className="flex items-center justify-center rounded-[10px] border border-dashed border-border bg-background/50 text-sm text-muted-foreground"
+          className="flex items-center justify-center rounded-[10px] border border-dashed border-border bg-background/50 text-sm text-muted-foreground px-4 text-center"
           style={{ height }}
         >
           {emptyMessage}
@@ -47,7 +72,11 @@ export function ChartFrame({
         </div>
       )}
 
-      {footer && <div className="pt-1 border-t border-border text-xs text-muted-foreground">{footer}</div>}
+      {footer && (
+        <div className="pt-2 border-t border-border text-xs text-muted-foreground">
+          {footer}
+        </div>
+      )}
     </section>
   );
 }

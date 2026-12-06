@@ -6,6 +6,10 @@ import { Button } from '@/components/ui/button';
 import { formatMonthYear } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
+export function toMonthParam(year: number, month: number): string {
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
 export interface MonthStepperProps {
   year: number;
   month: number; // 1-12

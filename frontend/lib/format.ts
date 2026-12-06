@@ -6,19 +6,30 @@ export const CANONICAL_CATEGORIES: Category[] = [
   'travel',
   'entertainment',
   'utilities',
-  'other',
   'transport',
   'health',
+  'other',
+  'rent',
+  'groceries',
+  'education',
+];
+
+export const ESSENTIAL_CATEGORIES: Category[] = [
+  'rent',
+  'utilities',
+  'health',
+  'groceries',
+  'education',
 ];
 
 export const CATEGORY_META: Record<
   Category,
-  { label: string; shortLabel: string; description: string }
+  { label: string; shortLabel: string; description: string; isEssential?: boolean }
 > = {
   food: {
     label: 'Food & dining',
     shortLabel: 'Food',
-    description: 'Meals, coffee, groceries, delivery',
+    description: 'Meals, coffee, takeaway, delivery',
   },
   shopping: {
     label: 'Shopping',
@@ -38,12 +49,8 @@ export const CATEGORY_META: Record<
   utilities: {
     label: 'Utilities & bills',
     shortLabel: 'Utilities',
-    description: 'Power, internet, phone, rent',
-  },
-  other: {
-    label: 'Other',
-    shortLabel: 'Other',
-    description: 'Gifts, miscellaneous, one-off',
+    description: 'Power, internet, phone, gas',
+    isEssential: true,
   },
   transport: {
     label: 'Transport',
@@ -53,7 +60,31 @@ export const CATEGORY_META: Record<
   health: {
     label: 'Health',
     shortLabel: 'Health',
-    description: 'Pharmacy, checkups, fitness',
+    description: 'Pharmacy, checkups, care',
+    isEssential: true,
+  },
+  other: {
+    label: 'Other',
+    shortLabel: 'Other',
+    description: 'Gifts, miscellaneous, one-off',
+  },
+  rent: {
+    label: 'Rent & housing',
+    shortLabel: 'Rent',
+    description: 'Monthly rent, maintenance',
+    isEssential: true,
+  },
+  groceries: {
+    label: 'Groceries',
+    shortLabel: 'Groceries',
+    description: 'Daily staples, produce, household basics',
+    isEssential: true,
+  },
+  education: {
+    label: 'Education',
+    shortLabel: 'Education',
+    description: 'Courses, tuition, books, exams',
+    isEssential: true,
   },
 };
 
@@ -101,13 +132,13 @@ export function formatNumberIN(
 }
 
 /**
- * Formats an INR amount consistently as "Rs 6,000" using en-IN grouping.
+ * Formats an INR amount consistently as "₹6,000" using en-IN grouping.
  */
 export function formatINR(
   amount: number,
   options?: { decimals?: number }
 ): string {
-  if (!Number.isFinite(amount)) return 'Rs 0';
+  if (!Number.isFinite(amount)) return '₹0';
   const decimals = options?.decimals ?? 0;
   const abs = Math.abs(amount);
   const formatted =
@@ -117,7 +148,7 @@ export function formatINR(
           maximumFractionDigits: decimals,
         })
       : inrIntegerFormatter.format(Math.round(abs));
-  return amount < 0 ? `-Rs ${formatted}` : `Rs ${formatted}`;
+  return amount < 0 ? `-₹${formatted}` : `₹${formatted}`;
 }
 
 /**
@@ -163,13 +194,28 @@ export function formatWorkdays(hours: number, hoursPerDay = 8): string {
   return `${display} ${rounded === 1 ? 'day' : 'days'} of your work`;
 }
 
+function parseApiDate(dateInput: string | Date | null | undefined): Date | null {
+  if (!dateInput) return null;
+  if (dateInput instanceof Date) {
+    return Number.isNaN(dateInput.getTime()) ? null : dateInput;
+  }
+  const trimmed = String(dateInput).trim();
+  if (!trimmed) return null;
+  const normalized =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(trimmed) &&
+    !/(Z|[+-]\d{2}:?\d{2})$/i.test(trimmed)
+      ? `${trimmed}Z`
+      : trimmed;
+  const date = new Date(normalized);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 /**
  * Formats a timestamp relative to now, falling back to "14 Nov 2026" for older dates.
  */
 export function formatRelative(dateInput: string | Date | null | undefined): string {
-  if (!dateInput) return 'Date unavailable';
-  const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  const date = parseApiDate(dateInput);
+  if (!date) return 'Date unavailable';
 
   const now = Date.now();
   const diffMs = now - date.getTime();
@@ -190,9 +236,8 @@ export function formatRelative(dateInput: string | Date | null | undefined): str
 }
 
 export function formatDateShort(dateInput: string | Date | null | undefined): string {
-  if (!dateInput) return 'Date unavailable';
-  const date = dateInput instanceof Date ? dateInput : new Date(dateInput);
-  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+  const date = parseApiDate(dateInput);
+  if (!date) return 'Date unavailable';
   return date.toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',

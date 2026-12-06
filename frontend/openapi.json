@@ -6,11 +6,293 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/auth/register": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register",
+        "operationId": "register_api_auth_register_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Login",
+        "operationId": "login_api_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/guest": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Guest Login",
+        "operationId": "guest_login_api_auth_guest_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/google": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Google Login",
+        "operationId": "google_login_api_auth_google_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoogleLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Get Me",
+        "operationId": "get_me_api_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Logout",
+        "operationId": "logout_api_auth_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/simulate": {
+      "post": {
+        "tags": [
+          "Simulate"
+        ],
+        "summary": "Simulate Spend",
+        "operationId": "simulate_spend_api_simulate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/simulate/guest": {
+      "post": {
+        "tags": [
+          "Simulate"
+        ],
+        "summary": "Simulate Guest",
+        "operationId": "simulate_guest_api_simulate_guest_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestSimulateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/categories": {
       "get": {
         "tags": [
-          "Insights",
-          "Insights"
+          "Simulate"
         ],
         "summary": "List Categories",
         "operationId": "list_categories_api_categories_get",
@@ -21,7 +303,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/Category"
+                    "type": "string"
                   },
                   "type": "array",
                   "title": "Response List Categories Api Categories Get"
@@ -32,10 +314,315 @@
         }
       }
     },
+    "/api/decisions": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "List Decisions",
+        "operationId": "list_decisions_api_decisions_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Month"
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionsListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/export/csv": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Export Decisions Csv",
+        "operationId": "export_decisions_csv_api_decisions_export_csv_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/decisions/{decision_id}": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Get Decision",
+        "operationId": "get_decision_api_decisions__decision_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Delete Decision",
+        "operationId": "delete_decision_api_decisions__decision_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decisions/{decision_id}/outcome": {
+      "post": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Record Outcome",
+        "operationId": "record_outcome_api_decisions__decision_id__outcome_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "decision_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Decision Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutcomeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutcomeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/dashboard/summary": {
+      "get": {
+        "tags": [
+          "Dashboard"
+        ],
+        "summary": "Dashboard Summary",
+        "operationId": "dashboard_summary_api_dashboard_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardSummaryResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/insights/monthly": {
       "get": {
         "tags": [
-          "Insights",
           "Insights"
         ],
         "summary": "Monthly Insights",
@@ -47,24 +634,18 @@
         ],
         "parameters": [
           {
-            "name": "year",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "maximum": 2100,
-              "minimum": 2000,
-              "title": "Year"
-            }
-          },
-          {
             "name": "month",
             "in": "query",
-            "required": true,
+            "required": false,
             "schema": {
-              "type": "integer",
-              "maximum": 12,
-              "minimum": 1,
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "title": "Month"
             }
           }
@@ -93,242 +674,13 @@
         }
       }
     },
-    "/api/auth/google": {
-      "post": {
-        "tags": [
-          "Auth",
-          "Auth"
-        ],
-        "summary": "Google Login",
-        "operationId": "google_login_api_auth_google_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/auth/login": {
-      "post": {
-        "tags": [
-          "Auth",
-          "Auth"
-        ],
-        "summary": "Login",
-        "operationId": "login_api_auth_login_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoginRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/LoginResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/auth/me": {
+    "/api/goals": {
       "get": {
         "tags": [
-          "Auth",
-          "Auth"
+          "Goals"
         ],
-        "summary": "Get Me",
-        "operationId": "get_me_api_auth_me_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/simulate": {
-      "post": {
-        "tags": [
-          "Simulation",
-          "Simulation"
-        ],
-        "summary": "Simulate Spend",
-        "operationId": "simulate_spend_api_simulate_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IntentSchema"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DecisionResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/sandbox/simulate": {
-      "post": {
-        "tags": [
-          "Sandbox",
-          "Sandbox"
-        ],
-        "summary": "Sandbox Simulation",
-        "operationId": "sandbox_simulation_api_sandbox_simulate_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IntentSchema"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/sandbox/ledger": {
-      "get": {
-        "tags": [
-          "Sandbox",
-          "Sandbox"
-        ],
-        "summary": "Sandbox Ledger",
-        "operationId": "sandbox_ledger_api_sandbox_ledger_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/decisions/": {
-      "get": {
-        "tags": [
-          "Decisions",
-          "Decisions"
-        ],
-        "summary": "List Decisions",
-        "operationId": "list_decisions_api_decisions__get",
+        "summary": "List Goals",
+        "operationId": "list_goals_api_goals_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -336,10 +688,10 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/DecisionLogItem"
+                    "$ref": "#/components/schemas/GoalResponse"
                   },
                   "type": "array",
-                  "title": "Response List Decisions Api Decisions  Get"
+                  "title": "Response List Goals Api Goals Get"
                 }
               }
             }
@@ -350,133 +702,22 @@
             "HTTPBearer": []
           }
         ]
-      }
-    },
-    "/api/decisions": {
-      "get": {
-        "tags": [
-          "Decisions",
-          "Decisions"
-        ],
-        "summary": "List Decisions",
-        "operationId": "list_decisions_api_decisions_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/DecisionLogItem"
-                  },
-                  "type": "array",
-                  "title": "Response List Decisions Api Decisions Get"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/dashboard/summary": {
-      "get": {
-        "tags": [
-          "Dashboard"
-        ],
-        "summary": "Dashboard Summary",
-        "description": "Returns aggregated decision counts for dashboard graphs.\nFrontend NEVER sees raw DB rows.",
-        "operationId": "dashboard_summary_api_dashboard_summary_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DashboardSummaryResponse"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
-      }
-    },
-    "/api/benchmarks/time-cost": {
+      },
       "post": {
         "tags": [
-          "Benchmarks"
+          "Goals"
         ],
-        "summary": "Post Time Cost",
-        "operationId": "post_time_cost_api_benchmarks_time_cost_post",
-        "parameters": [
-          {
-            "name": "amount",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Amount"
-            }
-          },
-          {
-            "name": "hourly_income",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "minimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Hourly Income"
-            }
-          }
-        ],
+        "summary": "Create Goal",
+        "operationId": "create_goal_api_goals_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/TimeCostRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
+                "$ref": "#/components/schemas/GoalCreateRequest"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -484,7 +725,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TimeCostResponse"
+                  "$ref": "#/components/schemas/GoalResponse"
                 }
               }
             }
@@ -499,54 +740,416 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
-    "/api/benchmarks": {
-      "get": {
+    "/api/goals/{goal_id}": {
+      "put": {
         "tags": [
-          "Benchmarks"
+          "Goals"
         ],
-        "summary": "Get Benchmarks",
-        "operationId": "get_benchmarks_api_benchmarks_get",
+        "summary": "Update Goal",
+        "operationId": "update_goal_api_goals__goal_id__put",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
-            "name": "amount",
-            "in": "query",
+            "name": "goal_id",
+            "in": "path",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
+              "type": "string",
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalResponse"
                 }
-              ],
-              "title": "Amount"
+              }
             }
           },
-          {
-            "name": "income",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "minimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
-              ],
-              "title": "Income"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Delete Goal",
+        "operationId": "delete_goal_api_goals__goal_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/goals/{goal_id}/impact": {
+      "get": {
+        "tags": [
+          "Goals"
+        ],
+        "summary": "Goal Impact",
+        "operationId": "goal_impact_api_goals__goal_id__impact_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "goal_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Goal Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalImpactResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/profile": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Get Profile",
+        "operationId": "get_profile_api_profile_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Update Profile",
+        "operationId": "update_profile_api_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/profile/export": {
+      "get": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Export Profile Data",
+        "operationId": "export_profile_data_api_profile_export_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/profile/delete": {
+      "delete": {
+        "tags": [
+          "Profile"
+        ],
+        "summary": "Delete Profile And Account",
+        "operationId": "delete_profile_and_account_api_profile_delete_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/sandbox/compute": {
+      "post": {
+        "tags": [
+          "Sandbox"
+        ],
+        "summary": "Sandbox Compute",
+        "operationId": "sandbox_compute_api_sandbox_compute_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxComputeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxComputeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sandbox/save": {
+      "post": {
+        "tags": [
+          "Sandbox"
+        ],
+        "summary": "Sandbox Save",
+        "operationId": "sandbox_save_api_sandbox_save_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SandboxSaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SandboxItemResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/sandbox": {
+      "get": {
+        "tags": [
+          "Sandbox"
+        ],
+        "summary": "Sandbox List",
+        "operationId": "sandbox_list_api_sandbox_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SandboxItemResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Sandbox List Api Sandbox Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/sandbox/{scenario_id}": {
+      "delete": {
+        "tags": [
+          "Sandbox"
+        ],
+        "summary": "Sandbox Delete",
+        "operationId": "sandbox_delete_api_sandbox__scenario_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "scenario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Scenario Id"
             }
           }
         ],
@@ -577,27 +1180,17 @@
         "tags": [
           "Benchmarks"
         ],
-        "summary": "Get Gold Endpoint",
-        "operationId": "get_gold_endpoint_api_benchmarks_gold_get",
+        "summary": "Benchmark Gold",
+        "operationId": "benchmark_gold_api_benchmarks_gold_get",
         "parameters": [
           {
             "name": "amount",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 10000.0,
               "title": "Amount"
             }
           }
@@ -629,27 +1222,17 @@
         "tags": [
           "Benchmarks"
         ],
-        "summary": "Get Fd Endpoint",
-        "operationId": "get_fd_endpoint_api_benchmarks_fd_get",
+        "summary": "Benchmark Fd",
+        "operationId": "benchmark_fd_api_benchmarks_fd_get",
         "parameters": [
           {
             "name": "amount",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 10000.0,
               "title": "Amount"
             }
           },
@@ -659,7 +1242,7 @@
             "required": false,
             "schema": {
               "type": "integer",
-              "maximum": 30,
+              "maximum": 20,
               "minimum": 1,
               "default": 1,
               "title": "Years"
@@ -688,48 +1271,73 @@
         }
       }
     },
-    "/api/benchmarks/festivals": {
+    "/api/benchmarks/time-cost": {
       "get": {
         "tags": [
           "Benchmarks"
         ],
-        "summary": "Get Festivals Endpoint",
-        "operationId": "get_festivals_endpoint_api_benchmarks_festivals_get",
+        "summary": "Benchmark Time Cost",
+        "operationId": "benchmark_time_cost_api_benchmarks_time_cost_get",
         "parameters": [
           {
-            "name": "year",
+            "name": "amount",
             "in": "query",
-            "required": false,
+            "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 2100,
-                  "minimum": 2000
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Year"
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "title": "Amount"
             }
           },
           {
-            "name": "month",
+            "name": "hourly",
             "in": "query",
             "required": false,
             "schema": {
               "anyOf": [
                 {
-                  "type": "integer",
-                  "maximum": 12,
-                  "minimum": 1
+                  "type": "number",
+                  "exclusiveMinimum": 0
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Month"
+              "title": "Hourly"
+            }
+          },
+          {
+            "name": "hourly_income",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hourly Income"
+            }
+          },
+          {
+            "name": "monthly_income",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Monthly Income"
             }
           }
         ],
@@ -760,47 +1368,17 @@
         "tags": [
           "Benchmarks"
         ],
-        "summary": "Get Alternatives Endpoint",
-        "operationId": "get_alternatives_endpoint_api_benchmarks_alternatives_get",
+        "summary": "Benchmark Alternatives",
+        "operationId": "benchmark_alternatives_api_benchmarks_alternatives_get",
         "parameters": [
           {
             "name": "amount",
             "in": "query",
             "required": true,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                }
-              ],
+              "type": "number",
+              "exclusiveMinimum": 0,
               "title": "Amount"
-            }
-          },
-          {
-            "name": "years",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 30,
-              "minimum": 1,
-              "default": 1,
-              "title": "Years"
-            }
-          },
-          {
-            "name": "scheme_code",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "119551",
-              "title": "Scheme Code"
             }
           }
         ],
@@ -826,13 +1404,13 @@
         }
       }
     },
-    "/api/benchmarks/status": {
+    "/api/benchmarks/festivals": {
       "get": {
         "tags": [
           "Benchmarks"
         ],
-        "summary": "Get Benchmarks Status",
-        "operationId": "get_benchmarks_status_api_benchmarks_status_get",
+        "summary": "Benchmark Festivals",
+        "operationId": "benchmark_festivals_api_benchmarks_festivals_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -845,194 +1423,22 @@
         }
       }
     },
-    "/benchmarks/time-cost": {
-      "post": {
+    "/api/benchmarks/currency": {
+      "get": {
         "tags": [
           "Benchmarks"
         ],
-        "summary": "Post Time Cost",
-        "operationId": "post_time_cost_benchmarks_time_cost_post",
+        "summary": "Benchmark Currency",
+        "operationId": "benchmark_currency_api_benchmarks_currency_get",
         "parameters": [
           {
             "name": "amount",
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Amount"
-            }
-          },
-          {
-            "name": "hourly_income",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "minimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Hourly Income"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "anyOf": [
-                  {
-                    "$ref": "#/components/schemas/TimeCostRequest"
-                  },
-                  {
-                    "type": "null"
-                  }
-                ],
-                "title": "Body"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/TimeCostResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/benchmarks": {
-      "get": {
-        "tags": [
-          "Benchmarks"
-        ],
-        "summary": "Get Benchmarks",
-        "operationId": "get_benchmarks_benchmarks_get",
-        "parameters": [
-          {
-            "name": "amount",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                }
-              ],
-              "title": "Amount"
-            }
-          },
-          {
-            "name": "income",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "minimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Income"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/benchmarks/gold": {
-      "get": {
-        "tags": [
-          "Benchmarks"
-        ],
-        "summary": "Get Gold Endpoint",
-        "operationId": "get_gold_endpoint_benchmarks_gold_get",
-        "parameters": [
-          {
-            "name": "amount",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "default": 1000.0,
               "title": "Amount"
             }
           }
@@ -1059,215 +1465,13 @@
         }
       }
     },
-    "/benchmarks/fd": {
+    "/api/benchmarks/sources": {
       "get": {
         "tags": [
           "Benchmarks"
         ],
-        "summary": "Get Fd Endpoint",
-        "operationId": "get_fd_endpoint_benchmarks_fd_get",
-        "parameters": [
-          {
-            "name": "amount",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Amount"
-            }
-          },
-          {
-            "name": "years",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 30,
-              "minimum": 1,
-              "default": 1,
-              "title": "Years"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/benchmarks/festivals": {
-      "get": {
-        "tags": [
-          "Benchmarks"
-        ],
-        "summary": "Get Festivals Endpoint",
-        "operationId": "get_festivals_endpoint_benchmarks_festivals_get",
-        "parameters": [
-          {
-            "name": "year",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 2100,
-                  "minimum": 2000
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Year"
-            }
-          },
-          {
-            "name": "month",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "integer",
-                  "maximum": 12,
-                  "minimum": 1
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Month"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/benchmarks/alternatives": {
-      "get": {
-        "tags": [
-          "Benchmarks"
-        ],
-        "summary": "Get Alternatives Endpoint",
-        "operationId": "get_alternatives_endpoint_benchmarks_alternatives_get",
-        "parameters": [
-          {
-            "name": "amount",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "number",
-                  "exclusiveMinimum": 0.0
-                },
-                {
-                  "type": "string",
-                  "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-                }
-              ],
-              "title": "Amount"
-            }
-          },
-          {
-            "name": "years",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "integer",
-              "maximum": 30,
-              "minimum": 1,
-              "default": 1,
-              "title": "Years"
-            }
-          },
-          {
-            "name": "scheme_code",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "type": "string",
-              "default": "119551",
-              "title": "Scheme Code"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/benchmarks/status": {
-      "get": {
-        "tags": [
-          "Benchmarks"
-        ],
-        "summary": "Get Benchmarks Status",
-        "operationId": "get_benchmarks_status_benchmarks_status_get",
+        "summary": "Benchmark Sources",
+        "operationId": "benchmark_sources_api_benchmarks_sources_get",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -1280,38 +1484,21 @@
         }
       }
     },
-    "/health": {
+    "/api/health": {
       "get": {
         "tags": [
           "System"
         ],
-        "summary": "Health Check",
-        "operationId": "health_check_health_get",
+        "summary": "Api Health",
+        "operationId": "api_health_api_health_get",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": {}
-              }
-            }
-          }
-        }
-      }
-    },
-    "/healthz": {
-      "get": {
-        "tags": [
-          "System"
-        ],
-        "summary": "Healthz",
-        "operationId": "healthz_healthz_get",
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
               }
             }
           }
@@ -1321,44 +1508,110 @@
   },
   "components": {
     "schemas": {
-      "Category": {
-        "type": "string",
-        "enum": [
-          "food",
-          "shopping",
-          "travel",
-          "entertainment",
-          "utilities",
-          "other",
-          "transport",
-          "health"
-        ],
-        "title": "Category"
-      },
-      "DashboardSummaryResponse": {
+      "AuthResponse": {
         "properties": {
-          "ALLOW": {
-            "type": "integer",
-            "title": "Allow"
+          "token": {
+            "type": "string",
+            "title": "Token"
           },
-          "WARN": {
-            "type": "integer",
-            "title": "Warn"
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
           },
-          "REFLECT": {
-            "type": "integer",
-            "title": "Reflect"
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "type": "object",
         "required": [
-          "ALLOW",
-          "WARN",
-          "REFLECT"
+          "token",
+          "user_id"
+        ],
+        "title": "AuthResponse"
+      },
+      "DashboardSummaryResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "total_decisions": {
+            "type": "integer",
+            "title": "Total Decisions"
+          },
+          "evaluated_amount": {
+            "type": "number",
+            "title": "Evaluated Amount"
+          },
+          "skipped": {
+            "type": "integer",
+            "title": "Skipped"
+          },
+          "delayed": {
+            "type": "integer",
+            "title": "Delayed"
+          },
+          "pause_count": {
+            "type": "integer",
+            "title": "Pause Count"
+          },
+          "pause_rate": {
+            "type": "number",
+            "title": "Pause Rate"
+          },
+          "active_goals": {
+            "type": "integer",
+            "title": "Active Goals"
+          },
+          "ALLOW": {
+            "type": "integer",
+            "title": "Allow",
+            "default": 0
+          },
+          "WARN": {
+            "type": "integer",
+            "title": "Warn",
+            "default": 0
+          },
+          "REFLECT": {
+            "type": "integer",
+            "title": "Reflect",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "total_decisions",
+          "evaluated_amount",
+          "skipped",
+          "delayed",
+          "pause_count",
+          "pause_rate",
+          "active_goals"
         ],
         "title": "DashboardSummaryResponse"
       },
-      "DecisionLogItem": {
+      "DecisionItemResponse": {
         "properties": {
           "id": {
             "type": "string",
@@ -1369,10 +1622,184 @@
             "title": "Amount"
           },
           "category": {
-            "$ref": "#/components/schemas/Category"
+            "type": "string",
+            "title": "Category"
           },
-          "decision": {
-            "$ref": "#/components/schemas/DecisionType"
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "amount",
+          "category",
+          "verdict",
+          "reasons",
+          "created_at"
+        ],
+        "title": "DecisionItemResponse"
+      },
+      "DecisionsListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "outcome_map": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Outcome Map"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "items",
+          "outcome_map"
+        ],
+        "title": "DecisionsListResponse"
+      },
+      "GoalCreateRequest": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "target_amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Target Amount"
+          },
+          "saved_amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Saved Amount",
+            "default": 0.0
+          },
+          "monthly_contribution": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Monthly Contribution",
+            "default": 0.0
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "target_amount"
+        ],
+        "title": "GoalCreateRequest"
+      },
+      "GoalImpactResponse": {
+        "properties": {
+          "goal_id": {
+            "type": "string",
+            "title": "Goal Id"
+          },
+          "goal_title": {
+            "type": "string",
+            "title": "Goal Title"
+          },
+          "months_now": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months Now"
+          },
+          "months_if_all_funded_from_goal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Months If All Funded From Goal"
+          },
+          "decisions_considered": {
+            "type": "integer",
+            "title": "Decisions Considered"
+          }
+        },
+        "type": "object",
+        "required": [
+          "goal_id",
+          "goal_title",
+          "decisions_considered"
+        ],
+        "title": "GoalImpactResponse"
+      },
+      "GoalResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "target_amount": {
+            "type": "number",
+            "title": "Target Amount"
+          },
+          "saved_amount": {
+            "type": "number",
+            "title": "Saved Amount"
+          },
+          "monthly_contribution": {
+            "type": "number",
+            "title": "Monthly Contribution"
+          },
+          "is_active": {
+            "type": "boolean",
+            "title": "Is Active"
           },
           "created_at": {
             "type": "string",
@@ -1382,49 +1809,269 @@
         "type": "object",
         "required": [
           "id",
-          "amount",
-          "category",
-          "decision",
+          "title",
+          "target_amount",
+          "saved_amount",
+          "monthly_contribution",
+          "is_active",
           "created_at"
         ],
-        "title": "DecisionLogItem"
+        "title": "GoalResponse"
       },
-      "DecisionResponse": {
+      "GoalUpdateRequest": {
         "properties": {
-          "decision": {
-            "$ref": "#/components/schemas/DecisionType",
-            "description": "System decision",
-            "example": "REFLECT"
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           },
-          "reasons": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Reasons",
-            "description": "Human-readable explanations",
-            "example": [
-              "High frequency spending detected in a short time window.",
-              "Small frequent expenses are adding up significantly."
-            ]
+          "target_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Amount"
+          },
+          "saved_amount": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Saved Amount"
+          },
+          "monthly_contribution": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Contribution"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
           }
         },
-        "additionalProperties": false,
+        "type": "object",
+        "title": "GoalUpdateRequest"
+      },
+      "GoogleLoginRequest": {
+        "properties": {
+          "id_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Token"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "title": "GoogleLoginRequest"
+      },
+      "GuestSimulateRequest": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "is_essential": {
+            "type": "boolean",
+            "title": "Is Essential",
+            "default": false
+          },
+          "monthly_income": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Income"
+          },
+          "hourly_earnings": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Earnings"
+          },
+          "monthly_hours": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Monthly Hours",
+            "default": 160.0
+          },
+          "discretionary_budget": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discretionary Budget"
+          },
+          "essential_expenses": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essential Expenses"
+          },
+          "spends_per_day": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spends Per Day"
+          },
+          "small_spend_total": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Small Spend Total"
+          },
+          "goal_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Title"
+          },
+          "goal_target": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Target"
+          },
+          "goal_saved": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Saved"
+          },
+          "goal_monthly": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Goal Monthly"
+          },
+          "similar_last_30d": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Similar Last 30D",
+            "default": 0.0
+          },
+          "similar_count_30d": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Similar Count 30D",
+            "default": 0
+          }
+        },
         "type": "object",
         "required": [
-          "decision",
-          "reasons"
+          "amount",
+          "category"
         ],
-        "title": "DecisionResponse"
-      },
-      "DecisionType": {
-        "type": "string",
-        "enum": [
-          "ALLOW",
-          "WARN",
-          "REFLECT"
-        ],
-        "title": "DecisionType"
+        "title": "GuestSimulateRequest"
       },
       "HTTPValidationError": {
         "properties": {
@@ -1439,311 +2086,61 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "IntentSchema": {
+      "HealthResponse": {
         "properties": {
-          "amount": {
-            "type": "number",
-            "maximum": 1000000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Amount",
-            "description": "Amount user intends to spend",
-            "example": 2500
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "ok"
           },
-          "category": {
-            "$ref": "#/components/schemas/Category",
-            "description": "Spending category",
-            "example": "food"
-          },
-          "persona": {
-            "$ref": "#/components/schemas/Persona",
-            "description": "UI persona (presentation only)",
-            "example": "aspirant"
-          },
-          "daily_spend_count": {
-            "type": "integer",
-            "maximum": 50.0,
-            "minimum": 0.0,
-            "title": "Daily Spend Count",
-            "description": "Number of spends today",
-            "example": 5
-          },
-          "monthly_micro_spend_total": {
-            "type": "number",
-            "maximum": 100000.0,
-            "minimum": 0.0,
-            "title": "Monthly Micro Spend Total",
-            "description": "Total of small frequent spends this month",
-            "example": 4200
-          },
-          "monthly_income": {
-            "type": "number",
-            "maximum": 10000000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Monthly Income",
-            "description": "Declared monthly income",
-            "example": 30000
-          },
-          "hourly_income": {
-            "type": "number",
-            "maximum": 100000.0,
-            "exclusiveMinimum": 0.0,
-            "title": "Hourly Income",
-            "description": "Approximate hourly income",
-            "example": 200
-          },
-          "goal_active": {
-            "type": "boolean",
-            "title": "Goal Active",
-            "description": "Whether user has an active financial goal",
-            "example": true
+          "engine_version": {
+            "type": "string",
+            "title": "Engine Version",
+            "default": "1.0.0"
           }
         },
-        "additionalProperties": false,
         "type": "object",
-        "required": [
-          "amount",
-          "category",
-          "persona",
-          "daily_spend_count",
-          "monthly_micro_spend_total",
-          "monthly_income",
-          "hourly_income",
-          "goal_active"
-        ],
-        "title": "IntentSchema"
+        "title": "HealthResponse"
       },
       "LoginRequest": {
         "properties": {
-          "token": {
+          "email": {
             "type": "string",
-            "title": "Token"
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Password"
           }
         },
         "type": "object",
         "required": [
-          "token"
+          "email",
+          "password"
         ],
         "title": "LoginRequest"
       },
-      "LoginResponse": {
+      "LogoutResponse": {
         "properties": {
-          "access_token": {
-            "type": "string",
-            "title": "Access Token"
+          "ok": {
+            "type": "boolean",
+            "title": "Ok",
+            "default": true
           },
-          "token_type": {
+          "note": {
             "type": "string",
-            "title": "Token Type",
-            "default": "bearer"
+            "title": "Note",
+            "default": "stateless — delete the client token"
           }
         },
         "type": "object",
-        "required": [
-          "access_token"
-        ],
-        "title": "LoginResponse"
+        "title": "LogoutResponse"
       },
-      "MonthlyInsightsResponse": {
-        "properties": {
-          "year": {
-            "type": "integer",
-            "title": "Year"
-          },
-          "month": {
-            "type": "integer",
-            "title": "Month"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          },
-          "allow": {
-            "type": "integer",
-            "title": "Allow"
-          },
-          "warn": {
-            "type": "integer",
-            "title": "Warn"
-          },
-          "reflect": {
-            "type": "integer",
-            "title": "Reflect"
-          },
-          "mindful_rate": {
-            "type": "number",
-            "title": "Mindful Rate"
-          }
-        },
-        "type": "object",
-        "required": [
-          "year",
-          "month",
-          "total",
-          "allow",
-          "warn",
-          "reflect",
-          "mindful_rate"
-        ],
-        "title": "MonthlyInsightsResponse"
-      },
-      "Persona": {
-        "type": "string",
-        "enum": [
-          "senior",
-          "aspirant",
-          "family"
-        ],
-        "title": "Persona"
-      },
-      "TimeCostDetail": {
-        "properties": {
-          "hours": {
-            "type": "string",
-            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
-            "title": "Hours"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          }
-        },
-        "type": "object",
-        "required": [
-          "hours",
-          "label"
-        ],
-        "title": "TimeCostDetail"
-      },
-      "TimeCostRequest": {
-        "properties": {
-          "amount": {
-            "anyOf": [
-              {
-                "type": "number",
-                "exclusiveMinimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              }
-            ],
-            "title": "Amount"
-          },
-          "hourly_income": {
-            "anyOf": [
-              {
-                "type": "number",
-                "minimum": 0.0
-              },
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              }
-            ],
-            "title": "Hourly Income",
-            "default": "0"
-          }
-        },
-        "type": "object",
-        "required": [
-          "amount"
-        ],
-        "title": "TimeCostRequest"
-      },
-      "TimeCostResponse": {
-        "properties": {
-          "hours": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Hours"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label"
-          },
-          "message": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Message"
-          },
-          "time_cost": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TimeCostDetail"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "value": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Value"
-          },
-          "unit": {
-            "type": "string",
-            "title": "Unit",
-            "default": "hours"
-          },
-          "source": {
-            "type": "string",
-            "title": "Source",
-            "default": "user-input"
-          },
-          "source_url": {
-            "type": "string",
-            "title": "Source Url",
-            "default": ""
-          },
-          "fetched_at": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fetched At"
-          },
-          "cache_state": {
-            "type": "string",
-            "title": "Cache State",
-            "default": "fresh"
-          }
-        },
-        "type": "object",
-        "title": "TimeCostResponse"
-      },
-      "UserResponse": {
+      "MeResponse": {
         "properties": {
           "user_id": {
             "type": "string",
@@ -1759,13 +2156,553 @@
               }
             ],
             "title": "Email"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "is_guest": {
+            "type": "boolean",
+            "title": "Is Guest",
+            "default": false
           }
         },
         "type": "object",
         "required": [
           "user_id"
         ],
-        "title": "UserResponse"
+        "title": "MeResponse"
+      },
+      "MonthlyInsightsResponse": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "verdict_counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Verdict Counts"
+          },
+          "pause_rate": {
+            "type": "number",
+            "title": "Pause Rate"
+          },
+          "by_category": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "object",
+            "title": "By Category"
+          },
+          "amount_total": {
+            "type": "number",
+            "title": "Amount Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "total",
+          "verdict_counts",
+          "pause_rate",
+          "by_category",
+          "amount_total"
+        ],
+        "title": "MonthlyInsightsResponse"
+      },
+      "OutcomeRequest": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "purchased",
+              "delayed",
+              "skipped",
+              "undecided"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "OutcomeRequest"
+      },
+      "OutcomeResponse": {
+        "properties": {
+          "decision_id": {
+            "type": "string",
+            "title": "Decision Id"
+          },
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decision_id",
+          "outcome"
+        ],
+        "title": "OutcomeResponse"
+      },
+      "ProfileResponse": {
+        "properties": {
+          "monthly_income": {
+            "type": "number",
+            "title": "Monthly Income"
+          },
+          "hourly_earnings": {
+            "type": "number",
+            "title": "Hourly Earnings"
+          },
+          "monthly_hours": {
+            "type": "number",
+            "title": "Monthly Hours"
+          },
+          "discretionary_budget": {
+            "type": "number",
+            "title": "Discretionary Budget"
+          },
+          "essential_expenses": {
+            "type": "number",
+            "title": "Essential Expenses"
+          },
+          "spends_per_day": {
+            "type": "integer",
+            "title": "Spends Per Day"
+          },
+          "small_spend_total": {
+            "type": "number",
+            "title": "Small Spend Total"
+          },
+          "persona": {
+            "type": "string",
+            "title": "Persona"
+          }
+        },
+        "type": "object",
+        "required": [
+          "monthly_income",
+          "hourly_earnings",
+          "monthly_hours",
+          "discretionary_budget",
+          "essential_expenses",
+          "spends_per_day",
+          "small_spend_total",
+          "persona"
+        ],
+        "title": "ProfileResponse"
+      },
+      "ProfileUpdateRequest": {
+        "properties": {
+          "monthly_income": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Income"
+          },
+          "hourly_earnings": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hourly Earnings"
+          },
+          "monthly_hours": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monthly Hours"
+          },
+          "discretionary_budget": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discretionary Budget"
+          },
+          "essential_expenses": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Essential Expenses"
+          },
+          "spends_per_day": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spends Per Day"
+          },
+          "small_spend_total": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Small Spend Total"
+          },
+          "persona": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aspirant",
+                  "family",
+                  "senior"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona"
+          }
+        },
+        "type": "object",
+        "title": "ProfileUpdateRequest"
+      },
+      "RegisterRequest": {
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 3,
+            "title": "Email"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 256,
+            "minLength": 6,
+            "title": "Password"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "RegisterRequest"
+      },
+      "SandboxComputeRequest": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "reduce_spends",
+              "cancel_subscription",
+              "delay_purchase",
+              "save_more"
+            ],
+            "title": "Kind",
+            "default": "delay_purchase"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Amount",
+            "default": 0.0
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "other"
+          },
+          "monthly_income": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Monthly Income",
+            "default": 0.0
+          },
+          "monthly_saving": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Monthly Saving",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "SandboxComputeRequest"
+      },
+      "SandboxComputeResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Inputs"
+          },
+          "projections": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Projections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "inputs",
+          "projections"
+        ],
+        "title": "SandboxComputeResponse"
+      },
+      "SandboxItemResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "number",
+            "title": "Amount"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Inputs"
+          },
+          "projections": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Projections"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "amount",
+          "category",
+          "inputs",
+          "projections",
+          "created_at"
+        ],
+        "title": "SandboxItemResponse"
+      },
+      "SandboxSaveRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Name",
+            "default": "Sandbox Scenario"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "delay_purchase"
+          },
+          "amount": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Amount",
+            "default": 0.0
+          },
+          "category": {
+            "type": "string",
+            "title": "Category",
+            "default": "other"
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inputs"
+          },
+          "projections": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projections"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "title": "SandboxSaveRequest"
+      },
+      "SimulateRequest": {
+        "properties": {
+          "amount": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "is_essential": {
+            "type": "boolean",
+            "title": "Is Essential",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount",
+          "category"
+        ],
+        "title": "SimulateRequest"
+      },
+      "SimulateResponse": {
+        "properties": {
+          "decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decision Id"
+          },
+          "verdict": {
+            "type": "string",
+            "title": "Verdict"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "sentence": {
+            "type": "string",
+            "title": "Sentence"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "awareness": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Awareness"
+          },
+          "alignment": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Alignment"
+          },
+          "alternatives": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Alternatives"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "score",
+          "sentence",
+          "reasons",
+          "awareness",
+          "alignment",
+          "alternatives"
+        ],
+        "title": "SimulateResponse"
       },
       "ValidationError": {
         "properties": {

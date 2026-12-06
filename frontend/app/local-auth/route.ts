@@ -1,100 +1,94 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 
-function readJwtSecretFromEnvFile(): string | null {
-  const candidates = [
-    path.resolve(process.cwd(), '.env'),
-    path.resolve(process.cwd(), '..', '.env'),
-  ];
-
-  for (const filePath of candidates) {
-    try {
-      if (!fs.existsSync(filePath)) continue;
-      const raw = fs.readFileSync(filePath, 'utf8');
-      for (const line of raw.split(/\r?\n/)) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith('#')) continue;
-        const eqIdx = trimmed.indexOf('=');
-        if (eqIdx === -1) continue;
-        const key = trimmed.slice(0, eqIdx).trim();
-        if (key === 'JWT_SECRET_KEY') {
-          const val = trimmed.slice(eqIdx + 1).trim().replace(/^['"]|['"]$/g, '');
-          if (val) return val;
-        }
-      }
-    } catch {
-      // Ignore unreadable env files
-    }
-  }
-  return null;
-}
-
-function base64UrlEncode(input: Buffer | string): string {
-  const buf = typeof input === 'string' ? Buffer.from(input, 'utf8') : input;
-  return buf
-    .toString('base64')
-    .replace(/=/g, '')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_');
-}
-
-function deterministicUuid(seed: string): string {
-  const hex = crypto.createHash('sha256').update(seed).digest('hex');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+function devPasswordForEmail(email: string): string {
+  const hash = crypto.createHash('sha256').update(`clar-local-dev:${email}`).digest('hex');
+  return `ClarDev#${hash.slice(0, 16)}`;
 }
 
 export async function POST(request: Request) {
-  if (process.env.NEXT_PUBLIC_APP_ENV === 'production') {
-    return NextResponse.json(
-      { detail: 'Quick login is disabled in production.' },
-      { status: 403 }
-    );
-  }
+  const isProd =
+    process.env.NODE_ENV === 'production' ||
+    process.env.NEXT_PUBLIC_APP_ENV === 'production';
 
-  const secret = process.env.JWT_SECRET_KEY || readJwtSecretFromEnvFile();
-  if (!secret) {
+  if (isProd) {
     return NextResponse.json(
-      {
-        detail:
-          'JWT_SECRET_KEY is not configured in .env. Paste a test token manually or set JWT_SECRET_KEY.',
-      },
-      { status: 503 }
+      { detail: 'Not found.' },
+      { status: 404 }
     );
   }
 
   let email = 'demo@clar.local';
+  let name = 'Demo User';
   try {
-    const body = (await request.json()) as { email?: string };
+    const body = (await request.json()) as { email?: string; name?: string };
     if (body?.email && typeof body.email === 'string' && body.email.trim()) {
       email = body.email.trim().toLowerCase().slice(0, 120);
+    }
+    if (body?.name && typeof body.name === 'string' && body.name.trim()) {
+      name = body.name.trim().slice(0, 80);
     }
   } catch {
     // Default email is fine when no JSON body is supplied
   }
 
-  const now = Math.floor(Date.now() / 1000);
-  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
-  const payload = base64UrlEncode(
-    JSON.stringify({
-      sub: deterministicUuid(email),
-      email,
-      iss: 'clar',
-      aud: 'clar-api',
-      iat: now,
-      exp: now + 30 * 60,
-    })
-  );
+  const backendUrl = process.env.BACKEND_URL || 'http://127.0.0.1:8000';
+  const password = devPasswordForEmail(email);
 
-  const signingInput = `${header}.${payload}`;
-  const signature = base64UrlEncode(
-    crypto.createHmac('sha256', secret).update(signingInput).digest()
-  );
+  try {
+    const loginRes = await fetch(`${backendUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
 
-  return NextResponse.json({
-    access_token: `${signingInput}.${signature}`,
-    token_type: 'bearer',
-    email,
-  });
+    if (loginRes.ok) {
+      const data = (await loginRes.json()) as {
+        token: string;
+        user_id: string;
+        email?: string | null;
+        name?: string | null;
+      };
+      return NextResponse.json({
+        token: data.token,
+        access_token: data.token,
+        user_id: data.user_id,
+        email: data.email || email,
+        name: data.name || name,
+      });
+    }
+
+    const regRes = await fetch(`${backendUrl}/api/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password, name }),
+    });
+
+    if (regRes.ok) {
+      const data = (await regRes.json()) as {
+        token: string;
+        user_id: string;
+        email?: string | null;
+        name?: string | null;
+      };
+      return NextResponse.json({
+        token: data.token,
+        access_token: data.token,
+        user_id: data.user_id,
+        email: data.email || email,
+        name: data.name || name,
+      });
+    }
+
+    const errText = await regRes.text().catch(() => 'Authentication failed');
+    return NextResponse.json(
+      { detail: errText || 'Could not create or sign into local test account.' },
+      { status: regRes.status >= 400 ? regRes.status : 502 }
+    );
+  } catch {
+    return NextResponse.json(
+      { detail: 'Backend API is unreachable on port 8000.' },
+      { status: 503 }
+    );
+  }
 }

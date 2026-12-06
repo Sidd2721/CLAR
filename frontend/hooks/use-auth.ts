@@ -3,81 +3,51 @@
 import { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  API_BASE_URL,
-  loginWithToken,
-  logout as apiLogout,
-  clearToken,
+  loginWithEmailPassword,
+  registerUser,
+  loginWithGoogle as apiLoginWithGoogle,
+  loginAsGuest as apiLoginAsGuest,
+  logoutUser,
   getToken,
-  setToken,
   APIError,
 } from '@/lib/api/client';
+import { useSession } from '@/contexts/SessionContext';
 
 interface UseAuthResult {
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
-  login: (token: string) => Promise<boolean>;
+  clearError: () => void;
+  loginWithEmail: (email: string, password: string) => Promise<boolean>;
+  register: (email: string, password: string, name?: string) => Promise<boolean>;
   loginWithGoogle: (googleToken: string) => Promise<boolean>;
+  loginAsGuest: () => Promise<boolean>;
   logout: () => void;
   enterDemoMode: () => void;
 }
 
 export function useAuthActions(): UseAuthResult {
   const router = useRouter();
+  const { refreshAuth } = useSession();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     if (typeof window !== 'undefined') {
-      return !!getToken();
+      return Boolean(getToken());
     }
     return false;
   });
 
-  const login = useCallback(async (token: string): Promise<boolean> => {
-    setIsLoading(true);
-    setError(null);
+  const clearError = useCallback(() => setError(null), []);
 
-    try {
-      await loginWithToken(token);
-      setIsAuthenticated(true);
-      return true;
-    } catch (err) {
-      if (err instanceof APIError) {
-        setError(err.message);
-      } else {
-        setError('Unable to connect. Please try again.');
-      }
-      return false;
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  const loginWithGoogle = useCallback(
-    async (googleToken: string): Promise<boolean> => {
+  const loginWithEmail = useCallback(
+    async (email: string, password: string): Promise<boolean> => {
       setIsLoading(true);
       setError(null);
-
       try {
-        const response = await fetch(`${API_BASE_URL}/auth/google`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ token: googleToken }),
-        });
-
-        if (!response.ok) {
-          throw new APIError(
-            response.status,
-            'Google authentication failed. Please try again.'
-          );
-        }
-
-        const data = (await response.json()) as {
-          access_token: string;
-          token_type: string;
-        };
-        setToken(data.access_token);
+        await loginWithEmailPassword({ email, password });
         setIsAuthenticated(true);
+        await refreshAuth();
         return true;
       } catch (err) {
         if (err instanceof APIError) {
@@ -90,26 +60,95 @@ export function useAuthActions(): UseAuthResult {
         setIsLoading(false);
       }
     },
-    []
+    [refreshAuth]
   );
 
+  const register = useCallback(
+    async (email: string, password: string, name?: string): Promise<boolean> => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        await registerUser({ email, password, name: name || null });
+        setIsAuthenticated(true);
+        await refreshAuth();
+        return true;
+      } catch (err) {
+        if (err instanceof APIError) {
+          setError(err.message);
+        } else {
+          setError('Unable to create account. Please try again.');
+        }
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [refreshAuth]
+  );
+
+  const loginWithGoogle = useCallback(
+    async (googleToken: string): Promise<boolean> => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        await apiLoginWithGoogle(googleToken);
+        setIsAuthenticated(true);
+        await refreshAuth();
+        return true;
+      } catch (err) {
+        if (err instanceof APIError) {
+          setError(err.message);
+        } else {
+          setError('Google sign-in is unavailable right now.');
+        }
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [refreshAuth]
+  );
+
+  const loginAsGuest = useCallback(async (): Promise<boolean> => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      await apiLoginAsGuest();
+      setIsAuthenticated(true);
+      await refreshAuth();
+      return true;
+    } catch (err) {
+      if (err instanceof APIError) {
+        setError(err.message);
+      } else {
+        setError('Could not start a guest session. Please try again.');
+      }
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  }, [refreshAuth]);
+
   const logout = useCallback(() => {
-    apiLogout();
-    clearToken();
+    void logoutUser();
     setIsAuthenticated(false);
+    void refreshAuth();
     router.push('/login');
-  }, [router]);
+  }, [refreshAuth, router]);
 
   const enterDemoMode = useCallback(() => {
-    router.push('/app');
+    router.push('/sandbox');
   }, [router]);
 
   return {
     isAuthenticated,
     isLoading,
     error,
-    login,
+    clearError,
+    loginWithEmail,
+    register,
     loginWithGoogle,
+    loginAsGuest,
     logout,
     enterDemoMode,
   };

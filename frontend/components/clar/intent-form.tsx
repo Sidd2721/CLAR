@@ -12,8 +12,8 @@ import { Switch } from '@/components/ui/switch';
 import { AmountInput } from './amount-input';
 import { CategoryTiles } from './category-tiles';
 import { Banner } from './banner';
-import { formatINR } from '@/lib/format';
-import type { Category, Persona, SimulateRequest } from '@/lib/api/client';
+import { CANONICAL_CATEGORIES, formatINR } from '@/lib/format';
+import type { Category, Persona } from '@/lib/api/client';
 import {
   loadCheckDraft,
   saveCheckDraft,
@@ -24,45 +24,64 @@ import { cn } from '@/lib/utils';
 
 const checkSchema = z.object({
   amount: z
-    .number({ invalid_type_error: 'Enter an amount greater than Rs 0.' })
-    .positive('Enter an amount greater than Rs 0.')
-    .max(1_000_000, 'Amount must be Rs 10,00,000 or less.'),
+    .number({ invalid_type_error: 'Enter an amount greater than ₹0.' })
+    .positive('Enter an amount greater than ₹0.')
+    .max(10_000_000, 'Amount must be ₹1,00,00,000 or less.'),
   category: z.enum([
     'food',
     'shopping',
     'travel',
     'entertainment',
     'utilities',
-    'other',
     'transport',
     'health',
+    'other',
+    'rent',
+    'groceries',
+    'education',
   ]),
   isEssential: z.boolean(),
   monthly_income: z
     .number({ invalid_type_error: 'Enter your monthly income.' })
-    .positive('Monthly income must be greater than Rs 0.')
-    .max(10_000_000, 'Monthly income must be Rs 1,00,00,000 or less.'),
-  hourly_income: z
-    .number({ invalid_type_error: 'Enter your hourly rate.' })
-    .positive('Hourly rate must be greater than Rs 0.')
-    .max(100_000, 'Hourly rate must be Rs 1,00,000 or less.'),
-  daily_spend_count: z
+    .positive('Monthly income must be greater than ₹0.')
+    .max(10_000_000, 'Monthly income must be ₹1,00,00,000 or less.'),
+  hourly_earnings: z
+    .number({ invalid_type_error: 'Enter your hourly earnings.' })
+    .positive('Hourly earnings must be greater than ₹0.')
+    .max(100_000, 'Hourly earnings must be ₹1,00,000 or less.'),
+  spends_per_day: z
     .number({ invalid_type_error: 'Enter a whole number.' })
     .int('Enter a whole number.')
     .min(0, 'Cannot be negative.')
     .max(50, 'Maximum 50 spends per day.'),
-  monthly_micro_spend_total: z
+  small_spend_total: z
     .number({ invalid_type_error: 'Enter a valid amount.' })
     .min(0, 'Cannot be negative.')
-    .max(100_000, 'Maximum Rs 1,00,000.'),
+    .max(500_000, 'Maximum ₹5,00,000.'),
+  discretionary_budget: z
+    .number({ invalid_type_error: 'Enter a valid budget.' })
+    .min(0, 'Cannot be negative.')
+    .max(10_000_000, 'Maximum ₹1,00,00,000.'),
   goal_active: z.boolean(),
 });
 
 export type CheckFormValues = z.infer<typeof checkSchema>;
 
+export interface IntentFormNumbers {
+  monthly_income: number;
+  hourly_earnings: number;
+  spends_per_day: number;
+  small_spend_total: number;
+  discretionary_budget: number;
+  goal_active: boolean;
+}
+
 export interface IntentFormSubmitPayload {
-  request: SimulateRequest;
+  amount: number;
+  category: Category;
   isEssential: boolean;
+  numbers: IntentFormNumbers;
+  numbersDirty: boolean;
 }
 
 interface IntentFormProps {
@@ -70,7 +89,7 @@ interface IntentFormProps {
   categories?: Category[];
   initialAmount?: number | null;
   profile?: UserNumbersProfile | null;
-  onSaveProfile?: (profile: UserNumbersProfile) => Promise<void>;
+  onSaveProfile?: (numbers: IntentFormNumbers) => Promise<void>;
   onSubmit: (payload: IntentFormSubmitPayload) => Promise<void>;
   isLoading: boolean;
   submitLabel?: string;
@@ -78,13 +97,13 @@ interface IntentFormProps {
   stickyMobileSubmit?: boolean;
 }
 
-const EXAMPLE_NUMBERS: UserNumbersProfile = {
+const EXAMPLE_NUMBERS: IntentFormNumbers = {
   monthly_income: 40000,
-  hourly_income: 250,
-  daily_spend_count: 2,
-  monthly_micro_spend_total: 1500,
+  hourly_earnings: 250,
+  spends_per_day: 2,
+  small_spend_total: 1500,
+  discretionary_budget: 15000,
   goal_active: true,
-  is_example: true,
 };
 
 export function IntentForm({
@@ -99,7 +118,20 @@ export function IntentForm({
   hideYourNumbersCollapse = false,
   stickyMobileSubmit = true,
 }: IntentFormProps) {
-  const effectiveProfile = profile ?? EXAMPLE_NUMBERS;
+  const effectiveNumbers: IntentFormNumbers = profile && profile.monthly_income > 0
+    ? {
+        monthly_income: profile.monthly_income,
+        hourly_earnings: profile.hourly_earnings || Math.round(profile.monthly_income / 160),
+        spends_per_day: profile.spends_per_day,
+        small_spend_total: profile.small_spend_total,
+        discretionary_budget:
+          profile.discretionary_budget > 0
+            ? profile.discretionary_budget
+            : Math.round(profile.monthly_income * 0.35),
+        goal_active: profile.goal_active,
+      }
+    : EXAMPLE_NUMBERS;
+
   const isUsingExamples = !profile || Boolean(profile.is_example);
 
   const [numbersExpanded, setNumbersExpanded] = useState(
@@ -108,7 +140,8 @@ export function IntentForm({
   const [showWhyAsk, setShowWhyAsk] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
 
-  const draft: CheckDraft | null = typeof window !== 'undefined' ? loadCheckDraft() : null;
+  const draft: CheckDraft | null =
+    typeof window !== 'undefined' ? loadCheckDraft() : null;
 
   const {
     control,
@@ -129,36 +162,43 @@ export function IntentForm({
             : (undefined as unknown as number),
       category: draft?.category ?? 'food',
       isEssential: draft?.isEssential ?? false,
-      monthly_income: draft?.monthlyIncome ?? effectiveProfile.monthly_income,
-      hourly_income: draft?.hourlyIncome ?? effectiveProfile.hourly_income,
-      daily_spend_count: draft?.dailySpendCount ?? effectiveProfile.daily_spend_count,
-      monthly_micro_spend_total:
-        draft?.monthlyMicroSpendTotal ?? effectiveProfile.monthly_micro_spend_total,
-      goal_active: draft?.goalActive ?? effectiveProfile.goal_active,
+      monthly_income: draft?.monthlyIncome ?? effectiveNumbers.monthly_income,
+      hourly_earnings: draft?.hourlyIncome ?? effectiveNumbers.hourly_earnings,
+      spends_per_day: draft?.dailySpendCount ?? effectiveNumbers.spends_per_day,
+      small_spend_total:
+        draft?.monthlyMicroSpendTotal ?? effectiveNumbers.small_spend_total,
+      discretionary_budget:
+        draft?.discretionaryBudget ?? effectiveNumbers.discretionary_budget,
+      goal_active: draft?.goalActive ?? effectiveNumbers.goal_active,
     },
   });
 
-  // Sync profile values when profile loads from API and user has no overriding draft
   useEffect(() => {
     if (!profile) return;
     if (!profile.is_example && !hideYourNumbersCollapse) {
       setNumbersExpanded(false);
     }
     const existingDraft = loadCheckDraft();
-    if (!existingDraft?.monthlyIncome) setValue('monthly_income', profile.monthly_income);
-    if (!existingDraft?.hourlyIncome) setValue('hourly_income', profile.hourly_income);
+    if (!existingDraft?.monthlyIncome && profile.monthly_income > 0) {
+      setValue('monthly_income', profile.monthly_income);
+    }
+    if (!existingDraft?.hourlyIncome && profile.hourly_earnings > 0) {
+      setValue('hourly_earnings', profile.hourly_earnings);
+    }
     if (existingDraft?.dailySpendCount === undefined) {
-      setValue('daily_spend_count', profile.daily_spend_count);
+      setValue('spends_per_day', profile.spends_per_day);
     }
     if (existingDraft?.monthlyMicroSpendTotal === undefined) {
-      setValue('monthly_micro_spend_total', profile.monthly_micro_spend_total);
+      setValue('small_spend_total', profile.small_spend_total);
+    }
+    if (!existingDraft?.discretionaryBudget && profile.discretionary_budget > 0) {
+      setValue('discretionary_budget', profile.discretionary_budget);
     }
     if (existingDraft?.goalActive === undefined) {
       setValue('goal_active', profile.goal_active);
     }
   }, [profile, hideYourNumbersCollapse, setValue]);
 
-  // Persist draft in sessionStorage on any change so 30-min session expiry never drops form state
   useEffect(() => {
     const subscription = watch((values) => {
       saveCheckDraft({
@@ -166,9 +206,10 @@ export function IntentForm({
         category: values.category,
         isEssential: values.isEssential,
         monthlyIncome: values.monthly_income,
-        hourlyIncome: values.hourly_income,
-        dailySpendCount: values.daily_spend_count,
-        monthlyMicroSpendTotal: values.monthly_micro_spend_total,
+        hourlyIncome: values.hourly_earnings,
+        dailySpendCount: values.spends_per_day,
+        monthlyMicroSpendTotal: values.small_spend_total,
+        discretionaryBudget: values.discretionary_budget,
         goalActive: values.goal_active,
         persona,
       });
@@ -177,7 +218,7 @@ export function IntentForm({
   }, [watch, persona]);
 
   const monthlyIncomeVal = watch('monthly_income');
-  const hourlyIncomeVal = watch('hourly_income');
+  const hourlyIncomeVal = watch('hourly_earnings');
   const goalActiveVal = watch('goal_active');
   const amountVal = watch('amount');
 
@@ -191,11 +232,12 @@ export function IntentForm({
     try {
       await onSaveProfile({
         monthly_income: Number(vals.monthly_income) || EXAMPLE_NUMBERS.monthly_income,
-        hourly_income: Number(vals.hourly_income) || EXAMPLE_NUMBERS.hourly_income,
-        daily_spend_count: Number(vals.daily_spend_count) || 0,
-        monthly_micro_spend_total: Number(vals.monthly_micro_spend_total) || 0,
+        hourly_earnings: Number(vals.hourly_earnings) || EXAMPLE_NUMBERS.hourly_earnings,
+        spends_per_day: Number(vals.spends_per_day) || 0,
+        small_spend_total: Number(vals.small_spend_total) || 0,
+        discretionary_budget:
+          Number(vals.discretionary_budget) || EXAMPLE_NUMBERS.discretionary_budget,
         goal_active: Boolean(vals.goal_active),
-        is_example: false,
       });
       setNumbersExpanded(false);
     } finally {
@@ -204,31 +246,42 @@ export function IntentForm({
   };
 
   const onFormSubmit = async (values: CheckFormValues) => {
+    const nextNumbers: IntentFormNumbers = {
+      monthly_income: values.monthly_income,
+      hourly_earnings: values.hourly_earnings,
+      spends_per_day: values.spends_per_day,
+      small_spend_total: values.small_spend_total,
+      discretionary_budget: values.discretionary_budget,
+      goal_active: values.goal_active,
+    };
+
+    const numbersDirty =
+      !profile ||
+      profile.is_example ||
+      profile.monthly_income !== nextNumbers.monthly_income ||
+      profile.hourly_earnings !== nextNumbers.hourly_earnings ||
+      profile.spends_per_day !== nextNumbers.spends_per_day ||
+      profile.small_spend_total !== nextNumbers.small_spend_total ||
+      profile.discretionary_budget !== nextNumbers.discretionary_budget;
+
     await onSubmit({
-      request: {
-        amount: values.amount,
-        category: values.category,
-        persona,
-        daily_spend_count: values.daily_spend_count,
-        monthly_micro_spend_total: values.monthly_micro_spend_total,
-        monthly_income: values.monthly_income,
-        hourly_income: values.hourly_income,
-        goal_active: values.goal_active,
-      },
+      amount: values.amount,
+      category: values.category,
       isEssential: values.isEssential,
+      numbers: nextNumbers,
+      numbersDirty,
     });
   };
 
+  const availableCategories =
+    categories && categories.length > 0 ? categories : CANONICAL_CATEGORIES;
+
   return (
-    <form
-      onSubmit={handleSubmit(onFormSubmit)}
-      noValidate
-      className="space-y-6"
-    >
+    <form onSubmit={handleSubmit(onFormSubmit)} noValidate className="space-y-6">
       {isUsingExamples && (
-        <Banner variant="example">
+        <Banner variant="info">
           Using example numbers ({formatINR(EXAMPLE_NUMBERS.monthly_income)} a month,{' '}
-          {formatINR(EXAMPLE_NUMBERS.hourly_income)} an hour). Replace with yours below when ready.
+          {formatINR(EXAMPLE_NUMBERS.hourly_earnings)} an hour). Adjust yours below when ready.
         </Banner>
       )}
 
@@ -241,7 +294,9 @@ export function IntentForm({
               id="amount"
               label="How much are you about to spend?"
               value={field.value}
-              onChange={(val) => field.onChange(val ?? (undefined as unknown as number))}
+              onChange={(val) =>
+                field.onChange(val ?? (undefined as unknown as number))
+              }
               onBlur={field.onBlur}
               error={errors.amount?.message}
               quickChips={[500, 1000, 2500, 5000]}
@@ -257,7 +312,7 @@ export function IntentForm({
             <CategoryTiles
               value={field.value}
               onChange={field.onChange}
-              categories={categories}
+              categories={availableCategories}
             />
           )}
         />
@@ -268,11 +323,14 @@ export function IntentForm({
           render={({ field }) => (
             <div className="flex items-center justify-between gap-4 rounded-[10px] border border-border bg-background/60 px-4 py-3">
               <div className="space-y-0.5">
-                <Label htmlFor="essential-expense" className="text-sm font-medium text-foreground cursor-pointer">
+                <Label
+                  htmlFor="essential-expense"
+                  className="text-sm font-medium text-foreground cursor-pointer"
+                >
                   Essential expense
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Rent, medicine, bills, or emergencies. Result wording stays supportive.
+                  Rent, medicine, groceries, bills, or education. Result stays calm and supportive.
                 </p>
               </div>
               <Switch
@@ -285,14 +343,14 @@ export function IntentForm({
         />
       </div>
 
-      {/* Your numbers (collapsible after saved) */}
+      {/* Your numbers (collapsible once saved) */}
       <div className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4">
         {!numbersExpanded ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-foreground tabular-nums">
               Using {formatINR(monthlyIncomeVal || 0)} a month,{' '}
-              {formatINR(hourlyIncomeVal || 0)} an hour, goal{' '}
-              {goalActiveVal ? 'on' : 'off'}.
+              {formatINR(hourlyIncomeVal || 0)} an hour
+              {goalActiveVal ? ', goal tracking on.' : '.'}
             </p>
             <Button
               type="button"
@@ -324,8 +382,8 @@ export function IntentForm({
 
             {showWhyAsk && (
               <p className="text-xs text-muted-foreground rounded-[10px] border border-border bg-background/60 p-3 leading-relaxed">
-                CLAR never connects to your bank. These four numbers let the engine calculate
-                work-hour cost and whether this spend crowds out your monthly goal.
+                CLAR never connects to your bank. These numbers let the deterministic engine
+                compute your work-hours cost, discretionary share, and goal timeline shift.
               </p>
             )}
 
@@ -336,7 +394,7 @@ export function IntentForm({
                 render={({ field }) => (
                   <NumberField
                     id="monthlyIncome"
-                    label="Monthly take-home (Rs)"
+                    label="Monthly take-home (₹)"
                     value={field.value}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
@@ -345,21 +403,35 @@ export function IntentForm({
                 )}
               />
               <Controller
-                name="hourly_income"
+                name="hourly_earnings"
                 control={control}
                 render={({ field }) => (
                   <NumberField
                     id="hourlyIncome"
-                    label="Hourly earnings (Rs)"
+                    label="Hourly earnings (₹)"
                     value={field.value}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
-                    error={errors.hourly_income?.message}
+                    error={errors.hourly_earnings?.message}
                   />
                 )}
               />
               <Controller
-                name="daily_spend_count"
+                name="discretionary_budget"
+                control={control}
+                render={({ field }) => (
+                  <NumberField
+                    id="discretionaryBudget"
+                    label="Monthly flexible budget (₹)"
+                    value={field.value}
+                    onChange={field.onChange}
+                    onBlur={field.onBlur}
+                    error={errors.discretionary_budget?.message}
+                  />
+                )}
+              />
+              <Controller
+                name="spends_per_day"
                 control={control}
                 render={({ field }) => (
                   <NumberField
@@ -368,42 +440,25 @@ export function IntentForm({
                     value={field.value}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
-                    error={errors.daily_spend_count?.message}
+                    error={errors.spends_per_day?.message}
                   />
                 )}
               />
               <Controller
-                name="monthly_micro_spend_total"
+                name="small_spend_total"
                 control={control}
                 render={({ field }) => (
                   <NumberField
                     id="monthlyMicroSpendTotal"
-                    label="Small spends this month (Rs)"
+                    label="Small spends this month (₹)"
                     value={field.value}
                     onChange={field.onChange}
                     onBlur={field.onBlur}
-                    error={errors.monthly_micro_spend_total?.message}
+                    error={errors.small_spend_total?.message}
                   />
                 )}
               />
             </div>
-
-            <Controller
-              name="goal_active"
-              control={control}
-              render={({ field }) => (
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <Label htmlFor="goalActive" className="text-sm text-foreground cursor-pointer">
-                    I have an active savings goal
-                  </Label>
-                  <Switch
-                    id="goalActive"
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                </div>
-              )}
-            />
 
             {!hideYourNumbersCollapse && (
               <div className="flex justify-end pt-1">

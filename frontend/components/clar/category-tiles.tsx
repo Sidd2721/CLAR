@@ -10,11 +10,14 @@ import {
   Package,
   Car,
   HeartPulse,
+  Home,
+  ShoppingBasket,
+  GraduationCap,
   Check,
   type LucideIcon,
 } from 'lucide-react';
 import type { Category } from '@/lib/api/client';
-import { CANONICAL_CATEGORIES, CATEGORY_META } from '@/lib/format';
+import { CANONICAL_CATEGORIES, CATEGORY_META, ESSENTIAL_CATEGORIES } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export interface CategoryTilesProps {
@@ -32,9 +35,12 @@ const CATEGORY_ICONS: Record<Category, LucideIcon> = {
   travel: Plane,
   entertainment: Film,
   utilities: Zap,
-  other: Package,
   transport: Car,
   health: HeartPulse,
+  other: Package,
+  rent: Home,
+  groceries: ShoppingBasket,
+  education: GraduationCap,
 };
 
 export function CategoryTiles({
@@ -76,7 +82,7 @@ export function CategoryTiles({
         role="radiogroup"
         aria-labelledby={label ? 'clar-category-label' : undefined}
         aria-label={!label ? 'Spending category' : undefined}
-        className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
+        className="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
       >
         {list.map((cat, index) => {
           const selected = value === cat;
@@ -86,6 +92,7 @@ export function CategoryTiles({
             shortLabel: cat,
             description: '',
           };
+          const isEssential = ESSENTIAL_CATEGORIES.includes(cat);
 
           return (
             <button
@@ -101,7 +108,7 @@ export function CategoryTiles({
                 'relative flex items-center gap-2.5 min-h-[44px] px-3 py-2.5 rounded-[10px] text-left text-sm font-medium transition-colors',
                 selected
                   ? 'border-2 border-[var(--clarity)] bg-[var(--clarity)]/8 text-foreground'
-                  : 'border border-border bg-card text-foreground hover:border-input'
+                  : 'border border-input bg-card text-foreground hover:border-foreground/50'
               )}
             >
               <Icon
@@ -111,7 +118,14 @@ export function CategoryTiles({
                 )}
                 aria-hidden="true"
               />
-              <span className="truncate flex-1">{meta.shortLabel}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{meta.shortLabel}</span>
+                {isEssential && (
+                  <span className="block text-[11px] font-normal text-muted-foreground leading-tight">
+                    Essential
+                  </span>
+                )}
+              </span>
               {selected && (
                 <Check
                   className="h-4 w-4 shrink-0 text-[var(--clarity)]"

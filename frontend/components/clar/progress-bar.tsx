@@ -54,7 +54,7 @@ export function ProgressBar({
         aria-valuemin={0}
         aria-valuemax={safeMax}
         aria-valuenow={Math.round(safeVal)}
-        className="h-3 w-full rounded-full bg-muted overflow-hidden flex border border-border"
+        className="h-3 w-full rounded-full bg-muted overflow-hidden flex border border-input"
       >
         <div
           className={cn('h-full transition-all duration-300', FILL_CLASSES[tone])}
