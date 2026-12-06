@@ -10,49 +10,97 @@ import React, {
 } from 'react';
 
 import {
-  loginWithToken,
-  logout as apiLogout,
+  getMe,
+  loginWithEmailPassword,
+  loginWithGoogle as apiLoginWithGoogle,
+  loginAsGuest as apiLoginAsGuest,
+  registerUser,
+  logoutUser,
   getToken,
   clearToken,
+  type MeResponse,
 } from '@/lib/api/client';
 
-interface User {
-  id: string;
-  email?: string;
-}
-
 interface AuthContextValue {
-  user: User | null;
+  user: MeResponse | null;
   isAuthenticated: boolean;
-  loginWithDevToken: (token: string) => Promise<void>;
+  loginWithEmail: (email: string, password: string) => Promise<void>;
+  registerAccount: (email: string, password: string, name?: string) => Promise<void>;
+  loginWithGoogleToken: (idToken: string) => Promise<void>;
+  continueAsGuest: () => Promise<void>;
   logout: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<MeResponse | null>(null);
 
-  // 🔁 Restore session on refresh
   useEffect(() => {
     const token = getToken();
-    if (token) {
-      // Minimal user stub (backend is source of truth)
-      setUser({ id: 'local-user' });
+    if (!token) {
+      setUser(null);
+      return;
     }
+    let active = true;
+    getMe()
+      .then((me) => {
+        if (active) setUser(me);
+      })
+      .catch(() => {
+        if (active) setUser(null);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  // 🔐 LOGIN using Google ID token or DEV token
-  const loginWithDevToken = useCallback(async (token: string) => {
-    const response = await loginWithToken(token);
+  const loginWithEmail = useCallback(async (email: string, password: string) => {
+    const res = await loginWithEmailPassword({ email, password });
+    setUser({
+      user_id: res.user_id,
+      email: res.email ?? null,
+      name: res.name ?? null,
+      is_guest: false,
+    });
+  }, []);
 
-    // We don’t decode JWT on frontend (by design)
-    setUser({ id: 'authenticated-user' });
+  const registerAccount = useCallback(
+    async (email: string, password: string, name?: string) => {
+      const res = await registerUser({ email, password, name: name || null });
+      setUser({
+        user_id: res.user_id,
+        email: res.email ?? null,
+        name: res.name ?? null,
+        is_guest: false,
+      });
+    },
+    []
+  );
+
+  const loginWithGoogleToken = useCallback(async (idToken: string) => {
+    const res = await apiLoginWithGoogle(idToken);
+    setUser({
+      user_id: res.user_id,
+      email: res.email ?? null,
+      name: res.name ?? null,
+      is_guest: false,
+    });
+  }, []);
+
+  const continueAsGuest = useCallback(async () => {
+    const res = await apiLoginAsGuest();
+    setUser({
+      user_id: res.user_id,
+      email: res.email ?? null,
+      name: res.name ?? null,
+      is_guest: true,
+    });
   }, []);
 
   const logout = useCallback(() => {
     clearToken();
-    apiLogout();
+    void logoutUser();
     setUser(null);
   }, []);
 
@@ -60,8 +108,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated: Boolean(user),
-        loginWithDevToken,
+        isAuthenticated: Boolean(user || getToken()),
+        loginWithEmail,
+        registerAccount,
+        loginWithGoogleToken,
+        continueAsGuest,
         logout,
       }}
     >

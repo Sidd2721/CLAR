@@ -132,10 +132,10 @@ export function AmountInput({
                 disabled={disabled}
                 onClick={() => onChange(chip)}
                 className={cn(
-                  'min-h-[36px] px-3.5 py-1.5 rounded-full text-sm font-medium tabular-nums border transition-colors',
+                  'min-h-[40px] px-3.5 py-1.5 rounded-full text-sm font-medium tabular-nums border transition-colors',
                   active
                     ? 'border-[var(--clarity)] bg-[var(--clarity)]/10 text-[var(--clarity)]'
-                    : 'border-border bg-card text-foreground hover:border-input'
+                    : 'border-input bg-card text-foreground hover:border-foreground/50'
                 )}
               >
                 {formatINR(chip)}

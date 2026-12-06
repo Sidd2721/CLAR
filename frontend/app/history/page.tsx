@@ -1,30 +1,21 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Eye,
-  History as HistoryIcon,
-  LogIn,
-  PauseCircle,
-} from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Download, Eye, History as HistoryIcon, LogIn, Trash2 } from 'lucide-react';
+import { toast } from 'sonner';
 
-import { Navbar } from '@/components/clar/navbar';
-import { ErrorDisplay } from '@/components/clar/error-display';
-import { Badge } from '@/components/ui/badge';
+import { TopBar } from '@/components/clar/top-bar';
+import { BottomBar } from '@/components/clar/bottom-bar';
+import { MonthStepper, toMonthParam } from '@/components/clar/month-stepper';
+import { VerdictBadge } from '@/components/clar/verdict-badge';
+import { ReasonList } from '@/components/clar/reason-list';
+import { OutcomePicker } from '@/components/clar/outcome-picker';
+import { EmptyState } from '@/components/clar/empty-state';
+import { ErrorState } from '@/components/clar/error-state';
+import { Skeleton } from '@/components/clar/skeleton';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import {
   Select,
   SelectContent,
@@ -39,698 +30,389 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
-import { Skeleton } from '@/components/ui/skeleton';
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+  downloadDecisionsCsv,
+  fetchDecisionsList,
+  formatOutcomeLabel,
+  removeDecision,
+  submitOutcomeFeedback,
+  useSession,
+  type SpendOutcome,
+} from '@/contexts/SessionContext';
 import {
-  API_BASE_URL,
+  APIError,
   getToken,
+  type ApiOutcome,
+  type Category,
   type Decision,
+  type DecisionItemResponse,
 } from '@/lib/api/client';
-import { CATEGORIES, CATEGORY_LABELS } from '@/lib/utils/constants';
 import {
-  formatCurrency,
-  formatDateTime,
-  formatRelativeTime,
-} from '@/lib/utils/formatters';
+  CANONICAL_CATEGORIES,
+  CATEGORY_META,
+  formatDateShort,
+  formatINR,
+  formatRelative,
+} from '@/lib/format';
 
-interface HistoryDecisionRow {
-  id: string;
-  amount: number;
-  category: string;
-  decision: Decision;
-  outcome?: string | null;
-  reasons?: string[];
-  created_at: string;
-  work_hours?: number | null;
-}
+type DecisionRow = DecisionItemResponse;
 
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-function VerdictBadge({ decision }: { decision: Decision }) {
-  if (decision === 'ALLOW') {
-    return (
-      <Badge
-        variant="outline"
-        className="gap-1 border-[var(--verdict-allow-border)] bg-[var(--verdict-allow-bg)] text-[var(--verdict-allow)]"
-      >
-        <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-        ALLOW
-      </Badge>
-    );
+function apiToSpendOutcome(raw: string | null | undefined): SpendOutcome | null {
+  switch (raw?.toLowerCase()) {
+    case 'purchased':
+      return 'Purchased';
+    case 'delayed':
+      return 'Delayed';
+    case 'skipped':
+    case 'skip':
+      return 'Skip';
+    case 'undecided':
+      return 'Undecided';
+    default:
+      return null;
   }
-  if (decision === 'WARN') {
-    return (
-      <Badge
-        variant="outline"
-        className="gap-1 border-[var(--verdict-warn-border)] bg-[var(--verdict-warn-bg)] text-[var(--verdict-warn)]"
-      >
-        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-        WARN
-      </Badge>
-    );
-  }
-  return (
-    <Badge
-      variant="outline"
-      className="gap-1 border-[var(--verdict-reflect-border)] bg-[var(--verdict-reflect-bg)] text-[var(--verdict-reflect)]"
-    >
-      <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" />
-      REFLECT
-    </Badge>
-  );
 }
 
 export default function HistoryPage() {
+  const queryClient = useQueryClient();
+  const { isSignedIn, handleSessionExpired } = useSession();
+
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
-  const [month, setMonth] = useState(now.getMonth() + 1); // 1-12
-
-  const [verdictFilter, setVerdictFilter] = useState<string>('all');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [outcomeFilter, setOutcomeFilter] = useState<string>('all');
-
+  const [month, setMonth] = useState(now.getMonth() + 1);
+  const [verdictFilter, setVerdictFilter] = useState<'all' | Decision>('all');
+  const [categoryFilter, setCategoryFilter] = useState<'all' | Category>('all');
+  const [outcomeFilter, setOutcomeFilter] = useState<'all' | ApiOutcome>('all');
   const [mounted, setMounted] = useState(false);
-  const [loggedOut, setLoggedOut] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+
+  const [selectedRow, setSelectedRow] = useState<DecisionRow | null>(null);
   const [exporting, setExporting] = useState(false);
-  const [exportError, setExportError] = useState<string | null>(null);
-
-  const [rows, setRows] = useState<HistoryDecisionRow[]>([]);
-  const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [selectedRow, setSelectedRow] = useState<HistoryDecisionRow | null>(
-    null
-  );
-
-  const buildQueryParams = useCallback(() => {
-    const params = new URLSearchParams();
-    params.set('year', String(year));
-    params.set('month', String(month));
-    if (verdictFilter !== 'all') params.set('decision', verdictFilter);
-    if (categoryFilter !== 'all') params.set('category', categoryFilter);
-    if (outcomeFilter !== 'all') params.set('outcome', outcomeFilter);
-    return params.toString();
-  }, [year, month, verdictFilter, categoryFilter, outcomeFilter]);
-
-  const loadDecisions = useCallback(async () => {
-    const token = getToken();
-    if (!token) {
-      setLoggedOut(true);
-      setLoading(false);
-      return;
-    }
-
-    setLoggedOut(false);
-    setLoading(true);
-    setError(null);
-
-    try {
-      const qs = buildQueryParams();
-      const res = await fetch(`${API_BASE_URL}/decisions?${qs}`, {
-        headers: { Authorization: `Bearer ${token}` },
-        cache: 'no-store',
-      });
-
-      if (res.status === 401 || res.status === 403) {
-        setLoggedOut(true);
-        return;
-      }
-      if (!res.ok) {
-        throw new Error('Failed to load decision history.');
-      }
-
-      const data = await res.json();
-      setRows(Array.isArray(data) ? data : []);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : 'Failed to load decision history.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [buildQueryParams]);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     setMounted(true);
-    loadDecisions();
-  }, [loadDecisions]);
+  }, []);
 
-  const filteredRows = useMemo(() => {
-    return rows.filter((row) => {
-      if (verdictFilter !== 'all' && row.decision !== verdictFilter) {
-        return false;
-      }
-      if (categoryFilter !== 'all' && row.category !== categoryFilter) {
-        return false;
-      }
-      if (outcomeFilter !== 'all') {
-        const normalized = row.outcome ? row.outcome.toLowerCase() : 'unrecorded';
-        if (normalized !== outcomeFilter) return false;
-      }
-      return true;
-    });
-  }, [rows, verdictFilter, categoryFilter, outcomeFilter]);
+  const hasToken = mounted && (isSignedIn || Boolean(getToken()));
+  const monthParam = toMonthParam(year, month);
 
-  const handlePrevMonth = () => {
-    if (month === 1) {
-      setYear((y) => y - 1);
-      setMonth(12);
-    } else {
-      setMonth((m) => m - 1);
+  const decisionsQuery = useQuery({
+    queryKey: ['decisions', 'history', monthParam, verdictFilter, categoryFilter],
+    queryFn: () =>
+      fetchDecisionsList({
+        month: monthParam,
+        verdict: verdictFilter === 'all' ? '' : verdictFilter,
+        category: categoryFilter === 'all' ? '' : categoryFilter,
+        limit: 50,
+        offset: 0,
+      }),
+    enabled: hasToken,
+    staleTime: 15_000,
+  });
+
+  useEffect(() => {
+    const err = decisionsQuery.error;
+    if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
+      handleSessionExpired();
     }
-  };
+  }, [decisionsQuery.error, handleSessionExpired]);
 
-  const handleNextMonth = () => {
-    if (month === 12) {
-      setYear((y) => y + 1);
-      setMonth(1);
-    } else {
-      setMonth((m) => m + 1);
-    }
-  };
-
-  const handleOutcomeChange = async (id: string, nextValue: string) => {
-    const token = getToken();
-    if (!token) {
-      setLoggedOut(true);
-      return;
-    }
-    const outcomePayload = nextValue === 'unrecorded' ? null : nextValue;
-    setUpdatingId(id);
-
-    // Optimistic update
-    setRows((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, outcome: outcomePayload } : r))
-    );
-    if (selectedRow?.id === id) {
-      setSelectedRow((prev) =>
-        prev ? { ...prev, outcome: outcomePayload } : prev
-      );
-    }
-
-    try {
-      await fetch(`${API_BASE_URL}/decisions/${id}`, {
-        method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ outcome: outcomePayload }),
-      });
-    } finally {
-      setUpdatingId(null);
-    }
-  };
+  const rows = useMemo(() => {
+    const items = decisionsQuery.data?.items ?? [];
+    if (outcomeFilter === 'all') return items;
+    return items.filter((item) => item.outcome === outcomeFilter);
+  }, [decisionsQuery.data?.items, outcomeFilter]);
 
   const handleExportCsv = async () => {
-    const token = getToken();
-    if (!token) {
-      setLoggedOut(true);
-      return;
-    }
     setExporting(true);
-    setExportError(null);
     try {
-      const qs = buildQueryParams();
-      const res = await fetch(`${API_BASE_URL}/decisions/export?${qs}`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.status === 401 || res.status === 403) {
-        setLoggedOut(true);
+      await downloadDecisionsCsv();
+      toast.success('Downloaded your check history CSV.');
+    } catch (err) {
+      if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
+        handleSessionExpired();
         return;
       }
-      if (!res.ok) {
-        throw new Error('Could not export CSV right now.');
-      }
-
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `clar-decisions-${year}-${String(month).padStart(2, '0')}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setExportError(
-        err instanceof Error ? err.message : 'Could not export CSV.'
-      );
+      toast.error(err instanceof Error ? err.message : 'Could not export CSV.');
     } finally {
       setExporting(false);
     }
   };
 
+  const handleOutcomeChange = async (id: string, outcome: SpendOutcome) => {
+    setBusyId(id);
+    try {
+      const res = await submitOutcomeFeedback(id, outcome);
+      if (selectedRow?.id === id) {
+        setSelectedRow({ ...selectedRow, outcome: res.outcome });
+      }
+      await queryClient.invalidateQueries({ queryKey: ['decisions'] });
+      await queryClient.invalidateQueries({ queryKey: ['overview-summary'] });
+      toast.success('Updated decision outcome.');
+    } catch (err) {
+      if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
+        handleSessionExpired();
+        return;
+      }
+      toast.error('Could not save outcome.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    setBusyId(id);
+    try {
+      await removeDecision(id);
+      if (selectedRow?.id === id) setSelectedRow(null);
+      await queryClient.invalidateQueries({ queryKey: ['decisions'] });
+      await queryClient.invalidateQueries({ queryKey: ['overview-summary'] });
+      await queryClient.invalidateQueries({ queryKey: ['monthly-insights'] });
+      toast.success('Check deleted from history.');
+    } catch (err) {
+      if (err instanceof APIError && err.status === 404) {
+        await queryClient.invalidateQueries({ queryKey: ['decisions'] });
+        setSelectedRow(null);
+        return;
+      }
+      toast.error(err instanceof Error ? err.message : 'Could not delete check.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <Navbar />
+      <TopBar />
 
-      <main className="flex-1 container mx-auto px-4 py-8">
-        <div className="max-w-5xl mx-auto space-y-6">
-          {/* Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                Decision History
-              </h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                Review past spending checks, update outcomes, or export your log.
+      <main className="flex-1 pb-24 md:pb-12">
+        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6">
+          <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2.5">
+                <HistoryIcon className="h-6 w-6 text-[var(--clarity)] shrink-0" aria-hidden="true" />
+                <h1 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
+                  Check history
+                </h1>
+              </div>
+              <p className="text-base text-muted-foreground">
+                Filter saved checks by month, verdict, category, or outcome, or export CSV.
               </p>
             </div>
-            {!loggedOut && (
-              <Button
-                variant="outline"
-                onClick={handleExportCsv}
-                disabled={exporting}
-                className="gap-2 self-start sm:self-auto"
-              >
-                <Download className="h-4 w-4" aria-hidden="true" />
-                {exporting ? 'Exporting...' : 'Export CSV'}
-              </Button>
+
+            {hasToken && (
+              <div className="flex flex-wrap items-center gap-3">
+                <MonthStepper
+                  year={year}
+                  month={month}
+                  onChange={(y, m) => {
+                    setYear(y);
+                    setMonth(m);
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleExportCsv}
+                  disabled={exporting}
+                  className="min-h-[44px] rounded-[10px] bg-card"
+                >
+                  <Download className="mr-2 h-4 w-4" aria-hidden="true" />
+                  {exporting ? 'Exporting...' : 'Export CSV'}
+                </Button>
+              </div>
             )}
-          </div>
+          </header>
 
-          {exportError && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-sm text-destructive"
-            >
-              {exportError}
-            </div>
-          )}
-
-          {!mounted || loading ? (
-            <Card className="border border-border">
-              <CardHeader>
-                <Skeleton className="h-8 w-64" />
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
-                <Skeleton className="h-12 w-full" />
-              </CardContent>
-            </Card>
-          ) : loggedOut ? (
-            <Card className="border border-border">
-              <CardHeader>
-                <CardTitle>Sign in to view History</CardTitle>
-                <CardDescription>
-                  Your decision history is private to your account.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Link href="/login">
-                  <Button className="gap-2">
-                    <LogIn className="h-4 w-4" aria-hidden="true" />
-                    Sign In
-                  </Button>
+          {!mounted ? (
+            <Skeleton variant="panel" className="h-72" />
+          ) : !hasToken ? (
+            <div className="rounded-[16px] border border-border bg-card p-6 sm:p-8 space-y-4">
+              <h2 className="text-xl font-semibold font-display text-foreground">
+                Sign in to view your history
+              </h2>
+              <p className="text-sm text-muted-foreground max-w-lg">
+                Your checked spends, chosen outcomes, and CSV exports are private to your account.
+              </p>
+              <Button asChild className="min-h-[44px] rounded-[10px]">
+                <Link href="/login?next=/history">
+                  <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Sign in
                 </Link>
-              </CardContent>
-            </Card>
+              </Button>
+            </div>
           ) : (
             <>
-              {/* MonthStepper & Filters */}
-              <Card className="border border-border shadow-sm">
-                <CardContent className="pt-6 space-y-4">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    {/* MonthStepper */}
-                    <div
-                      className="inline-flex items-center gap-2 self-start"
-                      role="group"
-                      aria-label="Month navigation"
-                    >
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        onClick={handlePrevMonth}
-                        aria-label="Previous month"
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                      </Button>
-                      <span className="min-w-[140px] text-center text-sm font-semibold">
-                        {MONTH_NAMES[month - 1]} {year}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon-sm"
-                        onClick={handleNextMonth}
-                        aria-label="Next month"
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                      </Button>
-                    </div>
+              {/* Filters */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-[16px] border border-border bg-card p-4">
+                <Select
+                  value={verdictFilter}
+                  onValueChange={(v) => setVerdictFilter(v as 'all' | Decision)}
+                >
+                  <SelectTrigger aria-label="Filter by verdict" className="h-11 rounded-[10px]">
+                    <SelectValue placeholder="All verdicts" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All verdicts</SelectItem>
+                    <SelectItem value="ALLOW">Looks fine</SelectItem>
+                    <SelectItem value="WARN">Think twice</SelectItem>
+                    <SelectItem value="REFLECT">Pause and reconsider</SelectItem>
+                  </SelectContent>
+                </Select>
 
-                    {/* Filters */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 flex-1 md:max-w-xl">
-                      <Select
-                        value={verdictFilter}
-                        onValueChange={setVerdictFilter}
-                      >
-                        <SelectTrigger aria-label="Filter by verdict">
-                          <SelectValue placeholder="Verdict" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All verdicts</SelectItem>
-                          <SelectItem value="ALLOW">ALLOW</SelectItem>
-                          <SelectItem value="WARN">WARN</SelectItem>
-                          <SelectItem value="REFLECT">REFLECT</SelectItem>
-                        </SelectContent>
-                      </Select>
+                <Select
+                  value={categoryFilter}
+                  onValueChange={(v) => setCategoryFilter(v as 'all' | Category)}
+                >
+                  <SelectTrigger aria-label="Filter by category" className="h-11 rounded-[10px]">
+                    <SelectValue placeholder="All categories" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All categories</SelectItem>
+                    {CANONICAL_CATEGORIES.map((cat) => (
+                      <SelectItem key={cat} value={cat}>
+                        {CATEGORY_META[cat].label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
 
-                      <Select
-                        value={categoryFilter}
-                        onValueChange={setCategoryFilter}
-                      >
-                        <SelectTrigger aria-label="Filter by category">
-                          <SelectValue placeholder="Category" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All categories</SelectItem>
-                          {CATEGORIES.map((cat) => (
-                            <SelectItem key={cat.value} value={cat.value}>
-                              {cat.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                <Select
+                  value={outcomeFilter}
+                  onValueChange={(v) => setOutcomeFilter(v as 'all' | ApiOutcome)}
+                >
+                  <SelectTrigger aria-label="Filter by outcome" className="h-11 rounded-[10px]">
+                    <SelectValue placeholder="All outcomes" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All outcomes</SelectItem>
+                    <SelectItem value="skipped">Skipped</SelectItem>
+                    <SelectItem value="delayed">Waiting</SelectItem>
+                    <SelectItem value="purchased">Bought it</SelectItem>
+                    <SelectItem value="undecided">Still deciding</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-                      <Select
-                        value={outcomeFilter}
-                        onValueChange={setOutcomeFilter}
-                      >
-                        <SelectTrigger aria-label="Filter by outcome">
-                          <SelectValue placeholder="Outcome" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All outcomes</SelectItem>
-                          <SelectItem value="proceeded">Proceeded</SelectItem>
-                          <SelectItem value="delayed">Delayed</SelectItem>
-                          <SelectItem value="skipped">Skipped</SelectItem>
-                          <SelectItem value="unrecorded">
-                            Not recorded
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              {error ? (
-                <ErrorDisplay message={error} onRetry={loadDecisions} />
-              ) : filteredRows.length === 0 ? (
-                <Card className="border border-dashed border-border">
-                  <CardContent className="py-12 text-center space-y-3">
-                    <div className="mx-auto w-12 h-12 rounded-full bg-muted flex items-center justify-center">
-                      <HistoryIcon
-                        className="h-6 w-6 text-muted-foreground"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <h2 className="text-lg font-semibold">
-                      No checks found
-                    </h2>
-                    <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-                      No spending checks match this month and filter selection.
-                    </p>
-                  </CardContent>
-                </Card>
+              {decisionsQuery.isLoading ? (
+                <Skeleton variant="panel" className="h-72" />
+              ) : decisionsQuery.error ? (
+                <ErrorState
+                  message={
+                    decisionsQuery.error instanceof Error
+                      ? decisionsQuery.error.message
+                      : 'Could not load history.'
+                  }
+                  onRetry={() => decisionsQuery.refetch()}
+                />
+              ) : rows.length === 0 ? (
+                <EmptyState
+                  title="No checks match this view"
+                  description="Try clearing a filter, stepping to another month, or running a new check."
+                  actionLabel="Check a spend"
+                  actionHref="/check"
+                />
               ) : (
-                <>
-                  {/* Desktop Table */}
-                  <Card className="hidden md:block border border-border shadow-sm overflow-hidden">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Amount</TableHead>
-                          <TableHead>Category</TableHead>
-                          <TableHead>Verdict</TableHead>
-                          <TableHead>Outcome</TableHead>
-                          <TableHead className="text-right">Details</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filteredRows.map((row) => {
-                          const outcomeValue = row.outcome
-                            ? row.outcome.toLowerCase()
-                            : 'unrecorded';
-                          return (
-                            <TableRow key={row.id}>
-                              <TableCell>
-                                <span
-                                  title={formatDateTime(row.created_at)}
-                                  className="text-sm text-muted-foreground cursor-help"
-                                >
-                                  {formatRelativeTime(row.created_at)}
-                                </span>
-                              </TableCell>
-                              <TableCell className="font-mono font-semibold">
-                                {formatCurrency(row.amount)}
-                              </TableCell>
-                              <TableCell className="text-sm">
-                                {CATEGORY_LABELS[row.category] ?? row.category}
-                              </TableCell>
-                              <TableCell>
-                                <VerdictBadge decision={row.decision} />
-                              </TableCell>
-                              <TableCell>
-                                <Select
-                                  value={outcomeValue}
-                                  disabled={updatingId === row.id}
-                                  onValueChange={(val) =>
-                                    handleOutcomeChange(row.id, val)
-                                  }
-                                >
-                                  <SelectTrigger
-                                    className="w-[140px] h-8 text-xs"
-                                    aria-label={`Outcome for ${formatCurrency(
-                                      row.amount
-                                    )}`}
-                                  >
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="unrecorded">
-                                      Not recorded
-                                    </SelectItem>
-                                    <SelectItem value="proceeded">
-                                      Proceeded
-                                    </SelectItem>
-                                    <SelectItem value="delayed">
-                                      Delayed
-                                    </SelectItem>
-                                    <SelectItem value="skipped">
-                                      Skipped
-                                    </SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => setSelectedRow(row)}
-                                  className="gap-1.5"
-                                >
-                                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                  View reasons
-                                </Button>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        })}
-                      </TableBody>
-                    </Table>
-                  </Card>
-
-                  {/* Mobile Stacked Rows */}
-                  <div className="md:hidden space-y-3">
-                    {filteredRows.map((row) => {
-                      const outcomeValue = row.outcome
-                        ? row.outcome.toLowerCase()
-                        : 'unrecorded';
+                <div className="rounded-[16px] border border-border bg-card overflow-hidden">
+                  <ul className="divide-y divide-border">
+                    {rows.map((row) => {
+                      const catLabel =
+                        CATEGORY_META[row.category as Category]?.label ?? row.category;
+                      const outcomeLabel = formatOutcomeLabel(row.outcome);
                       return (
-                        <Card key={row.id} className="border border-border">
-                          <CardContent className="pt-4 space-y-3">
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <div className="font-mono text-lg font-bold">
-                                  {formatCurrency(row.amount)}
-                                </div>
-                                <div className="text-xs text-muted-foreground">
-                                  {CATEGORY_LABELS[row.category] ??
-                                    row.category}{' '}
-                                  ·{' '}
-                                  <span title={formatDateTime(row.created_at)}>
-                                    {formatRelativeTime(row.created_at)}
-                                  </span>
-                                </div>
-                              </div>
-                              <VerdictBadge decision={row.decision} />
+                        <li
+                          key={row.id}
+                          className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                        >
+                          <div className="flex items-start sm:items-center gap-3 min-w-0">
+                            <VerdictBadge verdict={row.verdict as Decision} size="sm" />
+                            <div className="space-y-0.5 min-w-0">
+                              <p className="text-sm font-semibold text-foreground tabular-nums">
+                                {formatINR(row.amount)} ·{' '}
+                                <span className="font-normal text-muted-foreground">
+                                  {catLabel}
+                                </span>
+                              </p>
+                              <p className="text-xs text-muted-foreground tabular-nums">
+                                {formatDateShort(row.created_at)} ({formatRelative(row.created_at)})
+                                {outcomeLabel ? ` · Choice: ${outcomeLabel}` : ''}
+                              </p>
                             </div>
+                          </div>
 
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
-                              <Select
-                                value={outcomeValue}
-                                disabled={updatingId === row.id}
-                                onValueChange={(val) =>
-                                  handleOutcomeChange(row.id, val)
-                                }
-                              >
-                                <SelectTrigger
-                                  className="w-[140px] h-8 text-xs"
-                                  aria-label={`Outcome for ${formatCurrency(
-                                    row.amount
-                                  )}`}
-                                >
-                                  <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  <SelectItem value="unrecorded">
-                                    Not recorded
-                                  </SelectItem>
-                                  <SelectItem value="proceeded">
-                                    Proceeded
-                                  </SelectItem>
-                                  <SelectItem value="delayed">
-                                    Delayed
-                                  </SelectItem>
-                                  <SelectItem value="skipped">
-                                    Skipped
-                                  </SelectItem>
-                                </SelectContent>
-                              </Select>
-
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setSelectedRow(row)}
-                                className="gap-1.5"
-                              >
-                                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                                View reasons
-                              </Button>
-                            </div>
-                          </CardContent>
-                        </Card>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => setSelectedRow(row)}
+                              className="min-h-[38px] rounded-[10px] bg-card"
+                            >
+                              <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                              Inspect
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              aria-label="Delete check"
+                              disabled={busyId === row.id}
+                              onClick={() => handleDelete(row.id)}
+                              className="min-h-[38px] min-w-[38px] rounded-[10px] text-destructive hover:text-destructive"
+                            >
+                              <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </li>
                       );
                     })}
-                  </div>
-                </>
+                  </ul>
+                </div>
               )}
             </>
           )}
         </div>
       </main>
 
-      {/* View Reasons Sheet */}
-      <Sheet
-        open={Boolean(selectedRow)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedRow(null);
-        }}
-      >
-        <SheetContent side="right" className="overflow-y-auto">
+      <Sheet open={Boolean(selectedRow)} onOpenChange={(open) => !open && setSelectedRow(null)}>
+        <SheetContent className="sm:max-w-md clar-scroll-contain overflow-y-auto">
           {selectedRow && (
             <>
               <SheetHeader>
-                <div className="flex items-center gap-2">
-                  <VerdictBadge decision={selectedRow.decision} />
-                  <span className="text-xs text-muted-foreground">
-                    {formatDateTime(selectedRow.created_at)}
-                  </span>
-                </div>
-                <SheetTitle className="font-mono text-2xl pt-1">
-                  {formatCurrency(selectedRow.amount)}
+                <SheetTitle className="tabular-nums">
+                  {formatINR(selectedRow.amount)} ·{' '}
+                  {CATEGORY_META[selectedRow.category as Category]?.label ?? selectedRow.category}
                 </SheetTitle>
                 <SheetDescription>
-                  {CATEGORY_LABELS[selectedRow.category] ?? selectedRow.category}
+                  Checked {formatDateShort(selectedRow.created_at)}
                 </SheetDescription>
               </SheetHeader>
 
-              <div className="px-4 py-4 space-y-5">
-                <div className="space-y-2">
-                  <h3 className="text-sm font-semibold">Reasons</h3>
-                  {selectedRow.reasons && selectedRow.reasons.length > 0 ? (
-                    <ul className="space-y-2.5">
-                      {selectedRow.reasons.map((reason, idx) => (
-                        <li
-                          key={idx}
-                          className="flex items-start gap-2.5 text-sm leading-relaxed"
-                        >
-                          <CheckCircle2
-                            className="h-4 w-4 text-accent shrink-0 mt-0.5"
-                            aria-hidden="true"
-                          />
-                          <span>{reason}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">
-                      This check was evaluated deterministically based on your
-                      income, category, and goal posture at the time.
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2 pt-3 border-t border-border">
-                  <h3 className="text-sm font-semibold">Outcome</h3>
-                  <Select
-                    value={
-                      selectedRow.outcome
-                        ? selectedRow.outcome.toLowerCase()
-                        : 'unrecorded'
-                    }
-                    onValueChange={(val) =>
-                      handleOutcomeChange(selectedRow.id, val)
-                    }
-                  >
-                    <SelectTrigger aria-label="Update decision outcome">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="unrecorded">Not recorded</SelectItem>
-                      <SelectItem value="proceeded">Proceeded</SelectItem>
-                      <SelectItem value="delayed">Delayed</SelectItem>
-                      <SelectItem value="skipped">Skipped</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <p className="text-xs text-muted-foreground">
-                  These reasons come directly from our deterministic engine. The
-                  final choice is always yours.
-                </p>
+              <div className="space-y-5 py-4">
+                <VerdictBadge verdict={selectedRow.verdict as Decision} size="md" />
+                <ReasonList reasons={selectedRow.reasons} defaultOpen />
+                <OutcomePicker
+                  value={apiToSpendOutcome(selectedRow.outcome)}
+                  saving={busyId === selectedRow.id}
+                  onSelect={(next) => handleOutcomeChange(selectedRow.id, next)}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busyId === selectedRow.id}
+                  onClick={() => handleDelete(selectedRow.id)}
+                  className="w-full min-h-[40px] rounded-[10px] text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Delete check
+                </Button>
               </div>
             </>
           )}
         </SheetContent>
       </Sheet>
+
+      <BottomBar />
     </div>
   );
 }

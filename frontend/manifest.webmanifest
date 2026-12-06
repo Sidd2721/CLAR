@@ -2,7 +2,7 @@
   "name": "CLAR",
   "short_name": "CLAR",
   "description": "Pre-spend decision awareness system. Think before you spend.",
-  "start_url": "/app",
+  "start_url": "/check",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 
 export interface SkeletonProps {
   className?: string;
-  variant?: 'line' | 'panel' | 'circle';
+  variant?: 'line' | 'panel' | 'circle' | 'stat';
   lines?: number;
 }
 
@@ -13,6 +13,15 @@ export function Skeleton({
   variant = 'line',
   lines = 1,
 }: SkeletonProps) {
+  if (variant === 'stat') {
+    return (
+      <div
+        aria-hidden="true"
+        className={cn('clar-skeleton rounded-[16px] h-28 w-full border border-border', className)}
+      />
+    );
+  }
+
   if (variant === 'circle') {
     return (
       <div

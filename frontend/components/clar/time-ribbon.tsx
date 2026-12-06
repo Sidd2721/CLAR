@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import { formatHours, formatINR, formatWorkdays } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -26,6 +26,8 @@ export function TimeRibbon({
 }: TimeRibbonProps) {
   const prefersReducedMotion = useReducedMotion();
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const readoutRef = useRef<HTMLParagraphElement | null>(null);
+
   const safeHours = Number.isFinite(hours) && hours > 0 ? hours : 0;
   const safeRate = Number.isFinite(hourlyRate) && hourlyRate > 0 ? hourlyRate : 0;
   const totalEarned =
@@ -65,11 +67,20 @@ export function TimeRibbon({
 
   const activeBlock = scrubIndex !== null ? scrubIndex : filledBlocks;
 
+  const computeAtBlock = (idx: number) => {
+    if (idx <= 0) return { h: 0, earned: 0 };
+    if (idx === filledBlocks) {
+      return { h: safeHours, earned: totalEarned };
+    }
+    const h = Number((idx * stepHours).toFixed(1));
+    const earned = Math.round(h * safeRate);
+    return { h, earned };
+  };
+
   const activeHours = useMemo(() => {
     if (scrubIndex === null) return safeHours;
-    if (scrubIndex === 0) return 0;
-    if (scrubIndex === filledBlocks) return safeHours;
-    return Number((scrubIndex * stepHours).toFixed(1));
+    return computeAtBlock(scrubIndex).h;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scrubIndex, filledBlocks, safeHours, stepHours]);
 
   const activeEarned = useMemo(() => {
@@ -81,6 +92,12 @@ export function TimeRibbon({
 
   const readoutText = `${formatHours(activeHours)}, ${formatINR(activeEarned)} earned`;
 
+  useEffect(() => {
+    if (readoutRef.current) {
+      readoutRef.current.textContent = readoutText;
+    }
+  }, [readoutText]);
+
   const updateScrubFromClientX = (clientX: number) => {
     const el = trackRef.current;
     if (!el) return;
@@ -88,26 +105,30 @@ export function TimeRibbon({
     if (rect.width <= 0) return;
     const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
     const idx = Math.max(1, Math.min(totalBlocks, Math.ceil(ratio * totalBlocks)));
+    const { h, earned } = computeAtBlock(idx);
+
+    if (readoutRef.current) {
+      readoutRef.current.textContent = `${formatHours(h)}, ${formatINR(earned)} earned`;
+    }
     setScrubIndex(idx);
-    const h = idx === filledBlocks ? safeHours : Number((idx * stepHours).toFixed(1));
-    const e = idx === filledBlocks ? totalEarned : Math.round(h * safeRate);
-    onScrub?.(h, e);
+    onScrub?.(h, earned);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const stepSize = e.shiftKey ? 5 : 1;
     let next: number | null = null;
     if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
       e.preventDefault();
-      next = Math.min(totalBlocks, (scrubIndex ?? filledBlocks) + 1);
+      next = Math.min(totalBlocks, (scrubIndex ?? filledBlocks) + stepSize);
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
       e.preventDefault();
-      next = Math.max(1, (scrubIndex ?? filledBlocks) - 1);
+      next = Math.max(1, (scrubIndex ?? filledBlocks) - stepSize);
     } else if (e.key === 'Home') {
       e.preventDefault();
       next = 1;
     } else if (e.key === 'End') {
       e.preventDefault();
-      next = filledBlocks || totalBlocks;
+      next = totalBlocks;
     } else if (e.key === 'Escape') {
       e.preventDefault();
       setScrubIndex(null);
@@ -116,8 +137,7 @@ export function TimeRibbon({
 
     if (next !== null) {
       setScrubIndex(next);
-      const h = next === filledBlocks ? safeHours : Number((next * stepHours).toFixed(1));
-      const earned = next === filledBlocks ? totalEarned : Math.round(h * safeRate);
+      const { h, earned } = computeAtBlock(next);
       onScrub?.(h, earned);
     }
   };
@@ -125,20 +145,21 @@ export function TimeRibbon({
   return (
     <div className={cn('space-y-2.5', className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-sm font-medium text-foreground tabular-nums">
+        <p ref={readoutRef} className="text-sm font-medium text-foreground tabular-nums">
           {readoutText}
         </p>
         <p className="text-xs text-muted-foreground tabular-nums">
           {safeHours > 0 ? formatWorkdays(safeHours, hoursPerDay) : '0 workdays'}
-          {scrubIndex !== null ? ' (scrubbing)' : ''}
+          {scrubIndex !== null ? ' (inspecting)' : ''}
         </p>
       </div>
 
       <div
         ref={trackRef}
+        data-cursor="scrub"
         role="slider"
         tabIndex={0}
-        aria-label="Spend shown in working blocks. Use left and right arrow keys to inspect hours earned."
+        aria-label="Spend shown in working blocks. Use arrow keys or drag to inspect hours earned."
         aria-valuemin={1}
         aria-valuemax={totalBlocks}
         aria-valuenow={Math.max(1, activeBlock)}
@@ -180,29 +201,33 @@ export function TimeRibbon({
           const isFilled = blockNum <= filledBlocks;
           const isScrubActive = scrubIndex !== null && blockNum <= scrubIndex;
           const highlighted = scrubIndex !== null ? isScrubActive : isFilled;
+          const isWeekBoundary =
+            stepHours === hoursPerDay && blockNum < totalBlocks && blockNum % 5 === 0;
 
           const shouldAnimate = animate && !prefersReducedMotion && isFilled;
 
           return (
             <motion.div
               key={idx}
-              initial={shouldAnimate ? { opacity: 0.2, scaleY: 0.65 } : false}
-              animate={{ opacity: 1, scaleY: 1 }}
+              initial={shouldAnimate ? { opacity: 0.25, scaleX: 0 } : false}
+              animate={{ opacity: 1, scaleX: 1 }}
               transition={
                 shouldAnimate
                   ? {
-                      duration: 0.22,
-                      delay: idx * 0.06,
+                      duration: 0.26,
+                      delay: Math.min(idx * 0.06, 0.42),
                       ease: [0.22, 1, 0.36, 1],
                     }
                   : { duration: 0.1 }
               }
               className={cn(
-                'h-8 rounded-[4px] border transition-colors duration-150 origin-bottom',
+                'h-8 rounded-[4px] border transition-colors duration-150 origin-left',
                 highlighted
                   ? 'bg-[var(--clarity-bright)] border-transparent'
-                  : 'bg-muted/70 border-border',
-                scrubIndex === blockNum && 'ring-2 ring-[var(--clarity)] ring-offset-1 ring-offset-background'
+                  : 'bg-muted border-input/80',
+                isWeekBoundary && 'mr-1',
+                scrubIndex === blockNum &&
+                  'ring-2 ring-[var(--clarity)] ring-offset-1 ring-offset-background'
               )}
               aria-hidden="true"
             />

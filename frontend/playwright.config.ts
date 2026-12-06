@@ -21,7 +21,7 @@ function resolvePythonBin(): string {
 }
 
 const pythonBin = resolvePythonBin();
-const nextCommand = `npm run start -- -p ${FRONTEND_PORT} -H 127.0.0.1`;
+const nextCommand = `node -e "const fs=require('fs');const m='.next/routes-manifest.json';const ok=fs.existsSync('.next/BUILD_ID')&&fs.existsSync(m)&&fs.readFileSync(m,'utf8').includes(':${BACKEND_PORT}/api/');if(!ok)require('child_process').execSync('npm run build',{stdio:'inherit'})" && npm run start -- -p ${FRONTEND_PORT} -H 127.0.0.1`;
 
 export default defineConfig({
   testDir: './e2e',

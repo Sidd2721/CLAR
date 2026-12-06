@@ -13,7 +13,7 @@ const FIVE_RULES = [
   },
   {
     name: 'Small spends adding up',
-    detail: 'Reaching Rs 3,000 or more in small frequent buys this month adds weight.',
+    detail: 'Reaching ₹3,000 or more in small frequent buys this month adds weight.',
   },
   {
     name: 'Work effort',
@@ -25,7 +25,7 @@ const FIVE_RULES = [
   },
   {
     name: 'Large-amount pause',
-    detail: 'Any single purchase of Rs 5,000 or more prompts an extra check before you pay.',
+    detail: 'Any single purchase of ₹5,000 or more prompts an extra check before you pay.',
   },
 ];
 

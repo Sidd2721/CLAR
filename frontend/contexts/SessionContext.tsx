@@ -10,94 +10,135 @@ import React, {
 } from 'react';
 import { toast } from 'sonner';
 import {
-  API_BASE_URL,
   APIError,
   clearToken,
+  computeSandbox as apiComputeSandbox,
+  createGoal,
+  deleteAccountData as apiDeleteAccountData,
+  deleteDecision as apiDeleteDecision,
+  deleteGoal as apiDeleteGoal,
+  deleteSandboxScenario as apiDeleteSandboxScenario,
+  exportDecisionsCsv as apiExportDecisionsCsv,
+  exportProfileData as apiExportProfileData,
+  getBenchmarkAlternatives,
+  getBenchmarkFd,
+  getBenchmarkGold,
+  getBenchmarkSources,
+  getDashboardSummary,
+  getDecisions,
+  getGoalImpact,
+  getGoals,
+  getMe,
+  getMonthlyInsights,
+  getProfile,
+  getSandboxScenarios,
   getToken,
+  logoutUser,
+  recordDecisionOutcome,
+  saveSandboxScenario as apiSaveSandboxScenario,
   setToken,
+  simulate as apiSimulate,
+  simulateGuest as apiSimulateGuest,
+  updateGoal,
+  updateProfile,
+  type ApiOutcome,
+  type BenchmarkAlternativesResponse,
+  type BenchmarkFdResponse,
+  type BenchmarkGoldResponse,
+  type BenchmarkSourcesResponse,
   type Category,
+  type DashboardSummary,
   type Decision,
   type DecisionLogEntry,
+  type DecisionQueryParams,
+  type DecisionsListResponse,
+  type GoalCreateRequest,
+  type GoalImpactResponse,
+  type GoalResponse,
+  type GoalUpdateRequest,
+  type MeResponse,
+  type MonthlyInsights,
   type Persona,
+  type ProfileResponse,
+  type ProfileUpdateRequest,
+  type SandboxComputeRequest,
+  type SandboxComputeResponse,
+  type SandboxItemResponse,
+  type SandboxSaveRequest,
   type SimulateRequest,
   type SimulateResponse,
 } from '@/lib/api/client';
 
 export type SpendOutcome = 'Purchased' | 'Delayed' | 'Skip' | 'Undecided';
+export type { ApiOutcome, Decision, SimulateRequest, SimulateResponse };
+
+export function toApiOutcome(outcome: SpendOutcome | ApiOutcome): ApiOutcome {
+  switch (outcome) {
+    case 'Purchased':
+    case 'purchased':
+      return 'purchased';
+    case 'Delayed':
+    case 'delayed':
+      return 'delayed';
+    case 'Skip':
+    case 'skipped':
+      return 'skipped';
+    case 'Undecided':
+    case 'undecided':
+    default:
+      return 'undecided';
+  }
+}
+
+export function formatOutcomeLabel(outcome: string | null | undefined): string | null {
+  if (!outcome) return null;
+  switch (outcome.toLowerCase()) {
+    case 'purchased':
+      return 'Bought it';
+    case 'delayed':
+      return 'Waiting';
+    case 'skip':
+    case 'skipped':
+      return 'Skipped it';
+    case 'undecided':
+      return 'Still deciding';
+    default:
+      return outcome;
+  }
+}
 
 export interface CheckDraft {
   amount?: number | null;
   category?: Category;
   isEssential?: boolean;
-  dailySpendCount?: number;
-  monthlyMicroSpendTotal?: number;
   monthlyIncome?: number;
   hourlyIncome?: number;
+  monthlyHours?: number;
+  discretionaryBudget?: number;
+  essentialExpenses?: number;
+  dailySpendCount?: number;
+  monthlyMicroSpendTotal?: number;
+  goalTitle?: string;
+  goalTarget?: number;
+  goalSaved?: number;
+  goalMonthly?: number;
   goalActive?: boolean;
   persona?: Persona;
   updatedAt?: string;
 }
 
-export interface BenchmarkEntry {
-  value: string | number | null;
-  unit: string;
-  source: string;
-  source_url: string;
-  fetched_at: string | null;
-  cache_state: 'fresh' | 'cached' | 'stale' | 'unavailable' | string;
-  note?: string | null;
-  attribution?: string | null;
-  price_per_gram_inr?: string | number | null;
-  annual_rate_percent?: string | number | null;
-  years?: number;
-  compounding?: string;
-  illustration?: boolean;
-  error?: string;
-}
-
-export interface AlternativesResponse {
-  amount_inr: string | number | null;
-  gold: BenchmarkEntry;
-  fd: BenchmarkEntry;
-  mutual_fund?: BenchmarkEntry;
-  usd?: BenchmarkEntry;
-  error?: string;
-}
-
-export interface BenchmarkStatusResponse {
-  cache_backend: string;
-  checked_at: string;
-  sources: Record<
-    string,
-    {
-      source?: string;
-      source_url?: string;
-      fetched_at?: string | null;
-      expires_at?: string | null;
-      ttl_remaining_seconds?: number | null;
-      cache_state?: string;
-      note?: string | null;
-      enabled?: boolean;
-    }
-  >;
-}
-
-export interface ExtendedDashboardSummary {
-  ALLOW: number;
-  WARN: number;
-  REFLECT: number;
-  total_decisions?: number;
-  total_amount?: number;
-  purchased_amount?: number;
-  skipped_or_delayed_amount?: number;
-  recent_decisions?: Array<DecisionLogEntry & { outcome?: SpendOutcome | null }>;
-}
-
 export interface UserNumbersProfile {
   monthly_income: number;
+  hourly_earnings: number;
   hourly_income: number;
+  monthly_hours: number;
+  discretionary_budget: number;
+  essential_expenses: number;
+  spends_per_day: number;
   daily_spend_count: number;
+  small_spend_total: number;
   monthly_micro_spend_total: number;
+  persona: Persona;
   goal_active: boolean;
   is_example?: boolean;
 }
@@ -106,12 +147,24 @@ export interface GoalRecord {
   id?: string;
   title: string;
   target_amount: number;
-  saved_amount?: number;
+  saved_amount: number;
   monthly_contribution: number;
+  is_active?: boolean;
+  created_at?: string;
+}
+
+export interface LegacyLocalData {
+  hasGoal: boolean;
+  hasOutcomes: boolean;
+  hasPersona: boolean;
+  goalDraft?: GoalCreateRequest;
+  persona?: Persona;
 }
 
 const DRAFT_STORAGE_KEY = 'clar_check_draft';
 const CURSOR_STORAGE_KEY = 'clar_cursor';
+const CURSOR_EFFECTS_KEY = 'clar_cursor_effects';
+const LEGACY_KEYS = ['clar_goal', 'clar_outcomes', 'clar_persona'] as const;
 
 export function saveCheckDraft(draft: CheckDraft): void {
   if (typeof window === 'undefined') return;
@@ -146,9 +199,57 @@ export function clearCheckDraft(): void {
   }
 }
 
+export function inspectLegacyLocalData(): LegacyLocalData | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const rawGoal = localStorage.getItem('clar_goal');
+    const rawOutcomes = localStorage.getItem('clar_outcomes');
+    const rawPersona = localStorage.getItem('clar_persona');
+    if (!rawGoal && !rawOutcomes && !rawPersona) return null;
+
+    let goalDraft: GoalCreateRequest | undefined;
+    if (rawGoal) {
+      const parsed = JSON.parse(rawGoal) as Partial<GoalCreateRequest>;
+      if (parsed && typeof parsed.target_amount === 'number' && parsed.target_amount > 0) {
+        goalDraft = {
+          title: parsed.title?.trim() || 'Savings goal',
+          target_amount: parsed.target_amount,
+          saved_amount: Math.max(0, Number(parsed.saved_amount ?? 0)),
+          monthly_contribution: Math.max(0, Number(parsed.monthly_contribution ?? 0)),
+          is_active: true,
+        };
+      }
+    }
+
+    const persona =
+      rawPersona === 'aspirant' || rawPersona === 'senior' || rawPersona === 'family'
+        ? rawPersona
+        : undefined;
+
+    return {
+      hasGoal: Boolean(rawGoal),
+      hasOutcomes: Boolean(rawOutcomes),
+      hasPersona: Boolean(rawPersona),
+      goalDraft,
+      persona,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function clearLegacyLocalData(): void {
+  if (typeof window === 'undefined') return;
+  for (const key of LEGACY_KEYS) {
+    localStorage.removeItem(key);
+  }
+}
+
 interface SessionContextValue {
   isSignedIn: boolean;
-  refreshAuth: () => void;
+  isAuthLoading: boolean;
+  user: MeResponse | null;
+  refreshAuth: () => Promise<void>;
   signOut: () => void;
   setSessionToken: (token: string) => void;
   handleSessionExpired: (draftToKeep?: CheckDraft) => void;
@@ -160,29 +261,77 @@ const SessionContext = createContext<SessionContextValue | undefined>(undefined)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [isSignedIn, setIsSignedIn] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [user, setUser] = useState<MeResponse | null>(null);
   const [cursorEnabled, setCursorEnabledState] = useState(true);
 
-  const refreshAuth = useCallback(() => {
-    setIsSignedIn(Boolean(getToken()));
+  const refreshAuth = useCallback(async () => {
+    const token = getToken();
+    if (!token) {
+      setIsSignedIn(false);
+      setUser(null);
+      setIsAuthLoading(false);
+      return;
+    }
+
+    setIsSignedIn(true);
+    try {
+      const me = await getMe();
+      setUser(me);
+      setIsSignedIn(true);
+    } catch (err) {
+      if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
+        clearToken();
+        setUser(null);
+        setIsSignedIn(false);
+      }
+    } finally {
+      setIsAuthLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    refreshAuth();
+    void refreshAuth();
+
     if (typeof window !== 'undefined') {
       const pref = localStorage.getItem(CURSOR_STORAGE_KEY);
-      if (pref === 'off') {
+      const effectsPref = localStorage.getItem(CURSOR_EFFECTS_KEY);
+      if (pref === 'off' || effectsPref === 'false') {
         setCursorEnabledState(false);
       }
+
+      const handleCursorEvent = (event: Event) => {
+        const custom = event as CustomEvent<{ enabled?: boolean }>;
+        if (typeof custom.detail?.enabled === 'boolean') {
+          setCursorEnabledState(custom.detail.enabled);
+        }
+      };
+      const handleStorage = (event: StorageEvent) => {
+        if (event.key === 'clar_token') {
+          void refreshAuth();
+        }
+      };
+      window.addEventListener('clar:cursor-effects', handleCursorEvent);
+      window.addEventListener('storage', handleStorage);
+      return () => {
+        window.removeEventListener('clar:cursor-effects', handleCursorEvent);
+        window.removeEventListener('storage', handleStorage);
+      };
     }
   }, [refreshAuth]);
 
-  const setSessionToken = useCallback((token: string) => {
-    setToken(token);
-    setIsSignedIn(true);
-  }, []);
+  const setSessionToken = useCallback(
+    (token: string) => {
+      setToken(token);
+      setIsSignedIn(true);
+      void refreshAuth();
+    },
+    [refreshAuth]
+  );
 
   const signOut = useCallback(() => {
-    clearToken();
+    void logoutUser();
+    setUser(null);
     setIsSignedIn(false);
   }, []);
 
@@ -191,17 +340,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       saveCheckDraft(draftToKeep);
     }
     clearToken();
+    setUser(null);
     setIsSignedIn(false);
-    toast.warning("You've been signed out. Sign in to keep your checks. Your draft is saved.", {
-      id: 'clar-session-expired',
-      duration: 6000,
-    });
+    toast.warning(
+      "You've been signed out. Sign in to keep your checks. Your draft is saved.",
+      {
+        id: 'clar-session-expired',
+        duration: 6000,
+      }
+    );
   }, []);
 
   const setCursorEnabled = useCallback((enabled: boolean) => {
     setCursorEnabledState(enabled);
     if (typeof window !== 'undefined') {
       localStorage.setItem(CURSOR_STORAGE_KEY, enabled ? 'on' : 'off');
+      localStorage.setItem(CURSOR_EFFECTS_KEY, String(enabled));
+      window.dispatchEvent(
+        new CustomEvent('clar:cursor-effects', { detail: { enabled } })
+      );
     }
   }, []);
 
@@ -209,6 +366,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     <SessionContext.Provider
       value={{
         isSignedIn,
+        isAuthLoading,
+        user,
         refreshAuth,
         signOut,
         setSessionToken,
@@ -231,240 +390,308 @@ export function useSession() {
 }
 
 // =========================================================
-// API Helpers for TanStack Query & Extended Endpoints
+// Unified Typed Data Helpers (mapped 1:1 to live backend)
 // =========================================================
 
-export async function fetchAlternatives(amount: number): Promise<AlternativesResponse> {
-  const res = await fetch(
-    `${API_BASE_URL}/benchmarks/alternatives?amount=${encodeURIComponent(String(amount))}`
-  );
-  if (!res.ok) {
-    throw new APIError(res.status, 'Could not load alternative benchmarks.');
-  }
-  return res.json();
-}
+export function mapProfileToNumbers(raw: ProfileResponse): UserNumbersProfile {
+  const monthlyIncome = Number(raw.monthly_income ?? 0);
+  const hourly = Number(raw.hourly_earnings ?? 0);
+  const spendsPerDay = Number(raw.spends_per_day ?? 0);
+  const smallSpendTotal = Number(raw.small_spend_total ?? 0);
+  const persona: Persona =
+    raw.persona === 'senior' || raw.persona === 'family'
+      ? raw.persona
+      : 'aspirant';
 
-export async function fetchBenchmarksStatus(): Promise<BenchmarkStatusResponse> {
-  const res = await fetch(`${API_BASE_URL}/benchmarks/status`);
-  if (!res.ok) {
-    throw new APIError(res.status, 'Could not load benchmark source status.');
-  }
-  return res.json();
-}
-
-export async function fetchOverviewSummary(): Promise<ExtendedDashboardSummary> {
-  const token = getToken();
-  if (!token) throw new APIError(401, 'Not authenticated');
-  const res = await fetch(`${API_BASE_URL}/dashboard/summary`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (res.status === 401 || res.status === 403) {
-    clearToken();
-    throw new APIError(res.status, 'Session expired.');
-  }
-  if (!res.ok) {
-    throw new APIError(res.status, 'Could not load overview summary.');
-  }
-  return res.json();
-}
-
-export async function fetchDecisionsWithAuth(): Promise<
-  Array<DecisionLogEntry & { outcome?: SpendOutcome | null }>
-> {
-  const token = getToken();
-  if (!token) throw new APIError(401, 'Not authenticated');
-  const res = await fetch(`${API_BASE_URL}/decisions`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  if (res.status === 401 || res.status === 403) {
-    clearToken();
-    throw new APIError(res.status, 'Session expired.');
-  }
-  if (!res.ok) {
-    throw new APIError(res.status, 'Could not load decision history.');
-  }
-  return res.json();
+  return {
+    monthly_income: monthlyIncome,
+    hourly_earnings: hourly,
+    hourly_income: hourly,
+    monthly_hours: Number(raw.monthly_hours ?? 160),
+    discretionary_budget: Number(raw.discretionary_budget ?? 0),
+    essential_expenses: Number(raw.essential_expenses ?? 0),
+    spends_per_day: spendsPerDay,
+    daily_spend_count: spendsPerDay,
+    small_spend_total: smallSpendTotal,
+    monthly_micro_spend_total: smallSpendTotal,
+    persona,
+    goal_active: true,
+    is_example: monthlyIncome <= 0 && hourly <= 0,
+  };
 }
 
 export async function fetchUserProfile(): Promise<UserNumbersProfile | null> {
   const token = getToken();
   if (!token) return null;
-  try {
-    const res = await fetch(`${API_BASE_URL}/profile`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.status === 401 || res.status === 403) {
-      clearToken();
-      throw new APIError(res.status, 'Session expired.');
-    }
-    if (res.status === 404 || res.status === 405) {
-      return null;
-    }
-    if (!res.ok) return null;
-    return res.json();
-  } catch (err) {
-    if (err instanceof APIError) throw err;
-    return null;
-  }
+  const raw = await getProfile();
+  return mapProfileToNumbers(raw);
 }
 
 export async function saveUserProfile(
-  profile: UserNumbersProfile
-): Promise<{ savedToServer: boolean; profile: UserNumbersProfile }> {
-  const token = getToken();
-  if (!token) throw new APIError(401, 'Not authenticated');
-  try {
-    const res = await fetch(`${API_BASE_URL}/profile`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(profile),
-    });
-    if (res.status === 401 || res.status === 403) {
-      clearToken();
-      throw new APIError(res.status, 'Session expired.');
-    }
-    if (res.status === 404 || res.status === 405) {
-      return { savedToServer: false, profile };
-    }
-    if (!res.ok) {
-      throw new APIError(res.status, 'Could not save your numbers.');
-    }
-    const data = (await res.json()) as UserNumbersProfile;
-    return { savedToServer: true, profile: data };
-  } catch (err) {
-    if (err instanceof APIError) throw err;
-    return { savedToServer: false, profile };
+  patch: Partial<{
+    monthly_income: number;
+    hourly_earnings: number;
+    hourly_income: number;
+    monthly_hours: number;
+    discretionary_budget: number;
+    essential_expenses: number;
+    spends_per_day: number;
+    daily_spend_count: number;
+    small_spend_total: number;
+    monthly_micro_spend_total: number;
+    persona: Persona;
+  }>
+): Promise<UserNumbersProfile> {
+  const payload: ProfileUpdateRequest = {};
+  if (typeof patch.monthly_income === 'number') {
+    payload.monthly_income = Math.max(0, patch.monthly_income);
   }
+  const hourly = patch.hourly_earnings ?? patch.hourly_income;
+  if (typeof hourly === 'number') {
+    payload.hourly_earnings = Math.max(0, hourly);
+  }
+  if (typeof patch.monthly_hours === 'number') {
+    payload.monthly_hours = Math.max(1, Math.min(744, patch.monthly_hours));
+  }
+  if (typeof patch.discretionary_budget === 'number') {
+    payload.discretionary_budget = Math.max(0, patch.discretionary_budget);
+  }
+  if (typeof patch.essential_expenses === 'number') {
+    payload.essential_expenses = Math.max(0, patch.essential_expenses);
+  }
+  const spendsPerDay = patch.spends_per_day ?? patch.daily_spend_count;
+  if (typeof spendsPerDay === 'number') {
+    payload.spends_per_day = Math.max(0, Math.round(spendsPerDay));
+  }
+  const smallSpend = patch.small_spend_total ?? patch.monthly_micro_spend_total;
+  if (typeof smallSpend === 'number') {
+    payload.small_spend_total = Math.max(0, smallSpend);
+  }
+  if (patch.persona) {
+    payload.persona = patch.persona;
+  }
+  const updated = await updateProfile(payload);
+  return mapProfileToNumbers(updated);
 }
 
-export async function fetchActiveGoal(): Promise<GoalRecord | null> {
+export async function fetchGoals(): Promise<GoalResponse[]> {
+  const token = getToken();
+  if (!token) return [];
+  return getGoals();
+}
+
+export async function fetchActiveGoal(): Promise<GoalResponse | null> {
   const token = getToken();
   if (!token) return null;
-  try {
-    const res = await fetch(`${API_BASE_URL}/goals`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-    if (res.status === 401 || res.status === 403) {
-      clearToken();
-      throw new APIError(res.status, 'Session expired.');
-    }
-    if (res.status === 404 || res.status === 405) return null;
-    if (!res.ok) return null;
-    const data = await res.json();
-    if (Array.isArray(data)) {
-      return (data[0] as GoalRecord) ?? null;
-    }
-    return data as GoalRecord;
-  } catch (err) {
-    if (err instanceof APIError) throw err;
-    return null;
-  }
+  const goals = await getGoals();
+  if (!goals.length) return null;
+  return goals.find((g) => g.is_active) ?? goals[0];
 }
 
 export async function saveGoalToApi(
   goal: GoalRecord
-): Promise<{ savedToServer: boolean; goal: GoalRecord }> {
-  const token = getToken();
-  if (!token) throw new APIError(401, 'Not authenticated');
-  try {
-    const res = await fetch(`${API_BASE_URL}/goals`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify(goal),
-    });
-    if (res.status === 401 || res.status === 403) {
-      clearToken();
-      throw new APIError(res.status, 'Session expired.');
-    }
-    if (res.status === 404 || res.status === 405) {
-      return { savedToServer: false, goal };
-    }
-    if (!res.ok) {
-      throw new APIError(res.status, 'Could not save goal.');
-    }
-    const saved = (await res.json()) as GoalRecord;
-    return { savedToServer: true, goal: saved };
-  } catch (err) {
-    if (err instanceof APIError) throw err;
-    return { savedToServer: false, goal };
-  }
+): Promise<{ savedToServer: boolean; goal: GoalResponse }> {
+  const saved = goal.id
+    ? await updateGoal(goal.id, {
+        title: goal.title.trim(),
+        target_amount: Math.max(1, Number(goal.target_amount)),
+        saved_amount: Math.max(0, Number(goal.saved_amount ?? 0)),
+        monthly_contribution: Math.max(0, Number(goal.monthly_contribution ?? 0)),
+        is_active: goal.is_active ?? true,
+      } satisfies GoalUpdateRequest)
+    : await createGoal({
+        title: goal.title.trim(),
+        target_amount: Math.max(1, Number(goal.target_amount)),
+        saved_amount: Math.max(0, Number(goal.saved_amount ?? 0)),
+        monthly_contribution: Math.max(0, Number(goal.monthly_contribution ?? 0)),
+        is_active: goal.is_active ?? true,
+      } satisfies GoalCreateRequest);
+
+  return { savedToServer: true, goal: saved };
+}
+
+export async function removeGoal(goalId: string): Promise<void> {
+  await apiDeleteGoal(goalId);
+}
+
+export async function fetchGoalImpact(
+  goalId: string
+): Promise<GoalImpactResponse> {
+  return getGoalImpact(goalId);
 }
 
 export async function submitOutcomeFeedback(
-  decisionId: string | undefined,
-  outcome: SpendOutcome
-): Promise<{ savedToServer: boolean }> {
-  const token = getToken();
-  if (!token || !decisionId) {
-    return { savedToServer: false };
+  decisionId: string | null | undefined,
+  outcome: SpendOutcome | ApiOutcome
+): Promise<{ savedToServer: boolean; outcome: ApiOutcome }> {
+  const apiOutcome = toApiOutcome(outcome);
+  if (!getToken() || !decisionId) {
+    return { savedToServer: false, outcome: apiOutcome };
   }
-  try {
-    const res = await fetch(`${API_BASE_URL}/decisions/${encodeURIComponent(decisionId)}/outcome`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ outcome }),
-    });
-    if (res.status === 401 || res.status === 403) {
-      clearToken();
-      throw new APIError(res.status, 'Session expired.');
-    }
-    if (res.status === 404 || res.status === 405) {
-      return { savedToServer: false };
-    }
-    if (!res.ok) {
-      throw new APIError(res.status, 'Could not save your choice.');
-    }
-    return { savedToServer: true };
-  } catch (err) {
-    if (err instanceof APIError) throw err;
-    return { savedToServer: false };
-  }
+  await recordDecisionOutcome(decisionId, apiOutcome);
+  return { savedToServer: true, outcome: apiOutcome };
 }
 
-export async function simulatePracticeSpend(
-  request: SimulateRequest
-): Promise<{
-  response: (SimulateResponse & { id?: string; remaining_balance?: number }) | null;
-  guestUnavailable: boolean;
-}> {
-  const token = getToken();
-  const endpoint = token ? `${API_BASE_URL}/sandbox/simulate` : `${API_BASE_URL}/sandbox/guest/simulate`;
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-  };
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
-  }
+export async function fetchOverviewSummary(): Promise<DashboardSummary> {
+  return getDashboardSummary();
+}
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify(request),
+export async function fetchDecisionsList(
+  params: DecisionQueryParams = {}
+): Promise<DecisionsListResponse> {
+  return getDecisions(params);
+}
+
+export async function fetchRecentDecisions(
+  limit = 6
+): Promise<DecisionLogEntry[]> {
+  const res = await getDecisions({ limit, offset: 0 });
+  return res.items;
+}
+
+export async function removeDecision(decisionId: string): Promise<void> {
+  await apiDeleteDecision(decisionId);
+}
+
+export async function downloadDecisionsCsv(): Promise<void> {
+  const blob = await apiExportDecisionsCsv();
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `clar-decisions-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+}
+
+export async function fetchMonthlyInsights(
+  month: string
+): Promise<MonthlyInsights> {
+  return getMonthlyInsights(month);
+}
+
+export async function fetchAlternatives(
+  amount = 10000
+): Promise<BenchmarkAlternativesResponse> {
+  return getBenchmarkAlternatives(amount);
+}
+
+export async function fetchBenchmarkGold(
+  amount = 10000
+): Promise<BenchmarkGoldResponse> {
+  return getBenchmarkGold(amount);
+}
+
+export async function fetchBenchmarkFd(
+  amount = 10000,
+  years = 1
+): Promise<BenchmarkFdResponse> {
+  return getBenchmarkFd(amount, years);
+}
+
+export async function fetchBenchmarkSources(): Promise<BenchmarkSourcesResponse> {
+  return getBenchmarkSources();
+}
+
+export async function runSignedInCheck(payload: {
+  amount: number;
+  category: Category;
+  is_essential?: boolean;
+  numbersPatch?: Partial<{
+    monthly_income: number;
+    hourly_earnings: number;
+    monthly_hours: number;
+    discretionary_budget: number;
+    essential_expenses: number;
+    spends_per_day: number;
+    small_spend_total: number;
+  }>;
+}): Promise<SimulateResponse> {
+  if (payload.numbersPatch && Object.keys(payload.numbersPatch).length > 0) {
+    await saveUserProfile(payload.numbersPatch);
+  }
+  return apiSimulate({
+    amount: payload.amount,
+    category: payload.category,
+    is_essential: Boolean(payload.is_essential),
   });
-
-  if (token && (res.status === 401 || res.status === 403)) {
-    clearToken();
-    throw new APIError(res.status, 'Session expired.');
-  }
-
-  if (!token && (res.status === 404 || res.status === 401 || res.status === 403)) {
-    return { response: null, guestUnavailable: true };
-  }
-
-  if (!res.ok) {
-    throw new APIError(res.status, 'Practice check could not be completed. Try again.');
-  }
-
-  return { response: await res.json(), guestUnavailable: false };
 }
 
-export type { Decision, SimulateRequest, SimulateResponse };
+export async function runGuestCheck(payload: {
+  amount: number;
+  category: Category;
+  is_essential?: boolean;
+  monthly_income?: number | null;
+  hourly_earnings?: number | null;
+  monthly_hours?: number;
+  discretionary_budget?: number | null;
+  essential_expenses?: number | null;
+  spends_per_day?: number | null;
+  small_spend_total?: number | null;
+  goal_title?: string | null;
+  goal_target?: number | null;
+  goal_saved?: number | null;
+  goal_monthly?: number | null;
+}): Promise<SimulateResponse> {
+  return apiSimulateGuest({
+    amount: payload.amount,
+    category: payload.category,
+    is_essential: Boolean(payload.is_essential),
+    monthly_income: payload.monthly_income ?? null,
+    hourly_earnings: payload.hourly_earnings ?? null,
+    monthly_hours: payload.monthly_hours ?? 160,
+    discretionary_budget: payload.discretionary_budget ?? null,
+    essential_expenses: payload.essential_expenses ?? null,
+    spends_per_day: payload.spends_per_day ?? null,
+    small_spend_total: payload.small_spend_total ?? null,
+    goal_title: payload.goal_title ?? null,
+    goal_target: payload.goal_target ?? null,
+    goal_saved: payload.goal_saved ?? null,
+    goal_monthly: payload.goal_monthly ?? null,
+    similar_last_30d: 0,
+    similar_count_30d: 0,
+  });
+}
+
+export async function runSandboxCompute(
+  payload: Partial<SandboxComputeRequest>
+): Promise<SandboxComputeResponse> {
+  return apiComputeSandbox(payload);
+}
+
+export async function savePracticeScenario(
+  payload: SandboxSaveRequest
+): Promise<SandboxItemResponse> {
+  return apiSaveSandboxScenario(payload);
+}
+
+export async function fetchPracticeScenarios(): Promise<SandboxItemResponse[]> {
+  return getSandboxScenarios();
+}
+
+export async function removePracticeScenario(scenarioId: string): Promise<void> {
+  await apiDeleteSandboxScenario(scenarioId);
+}
+
+export async function downloadProfileExport(): Promise<Record<string, unknown>> {
+  const data = await apiExportProfileData();
+  const blob = new Blob([JSON.stringify(data, null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = `clar-export-${new Date().toISOString().slice(0, 10)}.json`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  URL.revokeObjectURL(url);
+  return data;
+}
+
+export async function deleteAccountAndSignOut(): Promise<void> {
+  await apiDeleteAccountData();
+  clearLegacyLocalData();
+  clearCheckDraft();
+}

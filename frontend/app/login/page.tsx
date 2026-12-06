@@ -7,13 +7,12 @@ import Script from 'next/script';
 import { useTheme } from 'next-themes';
 import {
   Loader2,
-  Shield,
   ArrowLeft,
   Sparkles,
   FlaskConical,
-  KeyRound,
   ChevronDown,
   Lock,
+  UserRound,
 } from 'lucide-react';
 import { TopBar } from '@/components/clar/top-bar';
 import { BottomBar } from '@/components/clar/bottom-bar';
@@ -22,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuthActions } from '@/hooks/use-auth';
 import { loadCheckDraft, useSession } from '@/contexts/SessionContext';
+import { setToken } from '@/lib/api/client';
 
 declare global {
   interface Window {
@@ -44,7 +44,9 @@ declare global {
 }
 
 const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '';
-const IS_PRODUCTION = process.env.NEXT_PUBLIC_APP_ENV === 'production';
+const IS_PRODUCTION =
+  process.env.NODE_ENV === 'production' ||
+  process.env.NEXT_PUBLIC_APP_ENV === 'production';
 
 function LoginPageContent() {
   const router = useRouter();
@@ -52,10 +54,21 @@ function LoginPageContent() {
   const { resolvedTheme } = useTheme();
   const { refreshAuth } = useSession();
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
-  const { isLoading, error: authError, login, loginWithGoogle } = useAuthActions();
+  const {
+    isLoading,
+    error: authError,
+    clearError,
+    loginWithEmail,
+    register,
+    loginWithGoogle,
+    loginAsGuest,
+  } = useAuthActions();
 
-  const [email, setEmail] = useState('demo@clar.local');
-  const [token, setToken] = useState('');
+  const [mode, setMode] = useState<'signin' | 'register'>('signin');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [quickEmail, setQuickEmail] = useState('demo@clar.local');
   const [localError, setLocalError] = useState<string | null>(null);
   const [quickLoading, setQuickLoading] = useState(false);
   const [gsiReady, setGsiReady] = useState(false);
@@ -95,7 +108,6 @@ function LoginPageContent() {
         setLocalError(null);
         const ok = await loginWithGoogle(response.credential);
         if (ok) {
-          refreshAuth();
           router.push(getPostLoginRoute());
         }
       },
@@ -113,48 +125,70 @@ function LoginPageContent() {
       shape: 'rectangular',
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gsiReady, loginWithGoogle, resolvedTheme, router, refreshAuth]);
+  }, [gsiReady, loginWithGoogle, resolvedTheme, router]);
 
-  const handleQuickSignIn = async (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
+  const handleCredentialsSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setLocalError(null);
+    clearError();
+
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setLocalError('Enter a valid email address.');
+      return;
+    }
+    if (password.length < 6) {
+      setLocalError('Password must be at least 6 characters.');
+      return;
+    }
+
+    const ok =
+      mode === 'signin'
+        ? await loginWithEmail(trimmedEmail, password)
+        : await register(trimmedEmail, password, name.trim() || undefined);
+
+    if (ok) {
+      router.push(getPostLoginRoute());
+    }
+  };
+
+  const handleGuestContinue = async () => {
+    setLocalError(null);
+    clearError();
+    const ok = await loginAsGuest();
+    if (ok) {
+      router.push(getPostLoginRoute());
+    }
+  };
+
+  const handleQuickLocalSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLocalError(null);
+    clearError();
     setQuickLoading(true);
     try {
       const res = await fetch('/local-auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim() || 'demo@clar.local' }),
+        body: JSON.stringify({ email: quickEmail.trim() || 'demo@clar.local' }),
       });
       const data = (await res.json()) as {
+        token?: string;
         access_token?: string;
         detail?: string;
       };
-      if (!res.ok || !data.access_token) {
-        setLocalError(data.detail || 'Quick sign-in is unavailable here. Use Google sign-in.');
+      const jwt = data.token || data.access_token;
+      if (!res.ok || !jwt) {
+        setLocalError(data.detail || 'Local quick sign-in is unavailable.');
         return;
       }
-      const ok = await login(data.access_token);
-      if (ok) {
-        refreshAuth();
-        router.push(getPostLoginRoute());
-      }
+      setToken(jwt);
+      await refreshAuth();
+      router.push(getPostLoginRoute());
     } catch {
-      setLocalError('Could not reach the local sign-in route. Try again.');
+      setLocalError('Could not reach local sign-in route.');
     } finally {
       setQuickLoading(false);
-    }
-  };
-
-  const handleDevTokenLogin = async () => {
-    if (!token.trim()) {
-      setLocalError('Paste a test token before continuing.');
-      return;
-    }
-    setLocalError(null);
-    const ok = await login(token.trim());
-    if (ok) {
-      refreshAuth();
-      router.push(getPostLoginRoute());
     }
   };
 
@@ -186,15 +220,120 @@ function LoginPageContent() {
           <div className="rounded-[16px] border border-border bg-card p-6 space-y-5">
             <div className="space-y-1">
               <h1 className="font-display text-2xl font-semibold text-foreground">
-                Sign in to CLAR
+                {mode === 'signin' ? 'Sign in to CLAR' : 'Create your CLAR account'}
               </h1>
               <p className="text-sm text-muted-foreground">
-                Keep your spending checks, goals, and monthly insights in one place.
+                Keep your spending checks, savings goals, and monthly insights private.
               </p>
             </div>
 
-            {GOOGLE_CLIENT_ID ? (
-              <div className="space-y-2">
+            <div className="grid grid-cols-2 rounded-[10px] border border-border bg-muted/40 p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('signin');
+                  setLocalError(null);
+                  clearError();
+                }}
+                className={`min-h-[38px] rounded-[8px] text-sm font-medium transition-colors ${
+                  mode === 'signin'
+                    ? 'bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register');
+                  setLocalError(null);
+                  clearError();
+                }}
+                className={`min-h-[38px] rounded-[8px] text-sm font-medium transition-colors ${
+                  mode === 'register'
+                    ? 'bg-card text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                Create account
+              </button>
+            </div>
+
+            <form onSubmit={handleCredentialsSubmit} className="space-y-3.5">
+              {mode === 'register' && (
+                <div className="space-y-1.5">
+                  <Label htmlFor="auth-name" className="text-xs font-medium text-foreground">
+                    Your name (optional)
+                  </Label>
+                  <Input
+                    id="auth-name"
+                    type="text"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    disabled={busy}
+                    placeholder="Aarav"
+                    autoComplete="name"
+                    className="h-11 rounded-[10px]"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="auth-email" className="text-xs font-medium text-foreground">
+                  Email address
+                </Label>
+                <Input
+                  id="auth-email"
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  disabled={busy}
+                  placeholder="you@example.com"
+                  autoComplete="email"
+                  className="h-11 rounded-[10px]"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="auth-password" className="text-xs font-medium text-foreground">
+                  Password
+                </Label>
+                <Input
+                  id="auth-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  disabled={busy}
+                  placeholder="At least 6 characters"
+                  autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  className="h-11 rounded-[10px]"
+                />
+              </div>
+
+              <Button
+                type="submit"
+                disabled={busy}
+                className="w-full min-h-[44px] rounded-[10px] bg-primary text-primary-foreground"
+              >
+                {isLoading && !quickLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                    {mode === 'signin' ? 'Signing in...' : 'Creating account...'}
+                  </>
+                ) : mode === 'signin' ? (
+                  'Sign in with email'
+                ) : (
+                  'Create account'
+                )}
+              </Button>
+            </form>
+
+            {GOOGLE_CLIENT_ID && (
+              <div className="space-y-2 pt-1">
                 <div
                   ref={googleBtnRef}
                   className="w-full min-h-[44px] flex items-center justify-center"
@@ -212,58 +351,24 @@ function LoginPageContent() {
                   </p>
                 )}
               </div>
-            ) : (
-              <p className="rounded-[10px] border border-border bg-muted/40 px-3 py-2.5 text-xs text-muted-foreground">
-                Google sign-in is not configured in this environment.
-              </p>
             )}
 
-            {GOOGLE_CLIENT_ID && !IS_PRODUCTION && (
-              <div className="relative flex items-center py-1">
-                <div className="flex-grow border-t border-border" />
-                <span className="mx-3 shrink text-xs text-muted-foreground">
-                  or quick local sign-in
-                </span>
-                <div className="flex-grow border-t border-border" />
-              </div>
-            )}
+            <div className="relative flex items-center py-0.5">
+              <div className="flex-grow border-t border-border" />
+              <span className="mx-3 shrink text-xs text-muted-foreground">or</span>
+              <div className="flex-grow border-t border-border" />
+            </div>
 
-            {!IS_PRODUCTION && (
-              <form onSubmit={handleQuickSignIn} className="space-y-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="quick-email" className="text-xs font-medium text-foreground">
-                    Workspace email
-                  </Label>
-                  <Input
-                    id="quick-email"
-                    type="email"
-                    placeholder="demo@clar.local"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={busy}
-                    autoComplete="email"
-                    className="h-11 rounded-[10px]"
-                  />
-                </div>
-                <Button
-                  type="submit"
-                  className="w-full min-h-[44px] rounded-[10px] bg-[var(--accent)] text-[var(--accent-foreground)] hover:opacity-90"
-                  disabled={busy}
-                >
-                  {quickLoading ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                      Signing in...
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
-                      Continue in 1 click
-                    </>
-                  )}
-                </Button>
-              </form>
-            )}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={handleGuestContinue}
+              className="w-full min-h-[44px] rounded-[10px] bg-card"
+            >
+              <UserRound className="mr-2 h-4 w-4 text-[var(--clarity)]" aria-hidden="true" />
+              Continue as guest
+            </Button>
 
             {displayError && (
               <div
@@ -278,45 +383,35 @@ function LoginPageContent() {
               <details className="group rounded-[10px] border border-border bg-muted/20 px-3 py-2">
                 <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium text-muted-foreground hover:text-foreground min-h-[36px]">
                   <span className="flex items-center gap-1.5">
-                    <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-                    Developer: paste a test token
+                    <Sparkles className="h-3.5 w-3.5 text-[var(--clarity)]" aria-hidden="true" />
+                    Developer: quick local sign-in
                   </span>
                   <ChevronDown
                     className="h-3.5 w-3.5 transition-transform group-open:rotate-180"
                     aria-hidden="true"
                   />
                 </summary>
-                <div className="mt-3 space-y-2.5 pt-2 border-t border-border">
-                  <Label htmlFor="dev-jwt" className="sr-only">
-                    Paste a test CLAR JWT token
+                <form onSubmit={handleQuickLocalSignIn} className="mt-3 space-y-2.5 pt-2 border-t border-border">
+                  <Label htmlFor="quick-email" className="text-xs text-muted-foreground">
+                    Local test email
                   </Label>
                   <Input
-                    id="dev-jwt"
-                    placeholder="Paste test token here"
-                    value={token}
-                    onChange={(e) => setToken(e.target.value)}
+                    id="quick-email"
+                    type="email"
+                    value={quickEmail}
+                    onChange={(e) => setQuickEmail(e.target.value)}
+                    disabled={busy}
                     className="h-10 rounded-[10px] text-xs"
                   />
                   <Button
-                    type="button"
+                    type="submit"
                     variant="secondary"
-                    className="w-full min-h-[40px] rounded-[10px]"
-                    onClick={handleDevTokenLogin}
                     disabled={busy}
+                    className="w-full min-h-[40px] rounded-[10px]"
                   >
-                    {isLoading && !quickLoading ? (
-                      <>
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                        Signing in...
-                      </>
-                    ) : (
-                      <>
-                        <Shield className="mr-2 h-4 w-4" aria-hidden="true" />
-                        Sign in with test token
-                      </>
-                    )}
+                    {quickLoading ? 'Signing in...' : 'Continue in 1 click'}
                   </Button>
-                </div>
+                </form>
               </details>
             )}
 

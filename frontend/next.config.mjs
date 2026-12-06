@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
-const isProductionApp = process.env.NEXT_PUBLIC_APP_ENV === 'production';
+const isProductionApp =
+  process.env.NODE_ENV === 'production' ||
+  process.env.NEXT_PUBLIC_APP_ENV === 'production';
 
 const nextConfig = {
   images: {
@@ -34,7 +36,8 @@ const nextConfig = {
           },
           {
             key: 'Content-Security-Policy',
-            value: "frame-ancestors 'none';",
+            value:
+              "frame-ancestors 'none'; base-uri 'self'; object-src 'none';",
           },
         ],
       },
@@ -46,6 +49,30 @@ const nextConfig = {
       {
         source: '/api/:path*',
         destination: `${backendUrl}/api/:path*`,
+      },
+      {
+        source: '/docs',
+        destination: `${backendUrl}/docs`,
+      },
+      {
+        source: '/docs/:path*',
+        destination: `${backendUrl}/docs/:path*`,
+      },
+      {
+        source: '/redoc',
+        destination: `${backendUrl}/redoc`,
+      },
+      {
+        source: '/openapi.json',
+        destination: `${backendUrl}/openapi.json`,
+      },
+      {
+        source: '/health',
+        destination: `${backendUrl}/health`,
+      },
+      {
+        source: '/healthz',
+        destination: `${backendUrl}/healthz`,
       },
     ];
 

@@ -7,12 +7,16 @@
   /* CLAR Design Tokens — "The Pause" (Light Mode) */
   --paper: #F6F7F5;
   --surface: #FFFFFF;
+  --raised: #ECEFEA;
   --ink: #0E1B2C;
   --ink-muted: #4A5668;
   --line: #DDE2E0;
   --clarity: #0F766E;
   --clarity-bright: #0D9488;
   --practice-bg: #EEF2F7;
+  --banner-bg: #E6EFEF;
+  --hero-stage: #FFFFFF;
+  --tonal-band: #ECEFEA;
 
   /* Semantic Mapped Tokens */
   --background: var(--paper);
@@ -80,12 +84,16 @@
   /* CLAR Design Tokens — "The Pause" (Designed Dark Mode) */
   --paper: #0A121C;
   --surface: #111C2A;
+  --raised: #182638;
   --ink: #E8EDF2;
   --ink-muted: #94A3B8;
   --line: #22303F;
   --clarity: #2DD4BF;
   --clarity-bright: #2DD4BF;
   --practice-bg: #0D1724;
+  --banner-bg: #132534;
+  --hero-stage: #111C2A;
+  --tonal-band: #142131;
 
   --background: var(--paper);
   --foreground: var(--ink);
@@ -107,16 +115,16 @@
   --input: #5B6B7E;
   --ring: var(--clarity);
 
-  /* Verdict Semantic Tokens — Dark Mode */
+  /* Verdict Semantic Tokens — Dark Mode (12% surface-mixed alpha tints) */
   --verdict-allow: #4ADE80;
-  --verdict-allow-bg: #183334;
-  --verdict-allow-border: #225444;
+  --verdict-allow-bg: rgba(74, 222, 128, 0.12);
+  --verdict-allow-border: rgba(74, 222, 128, 0.32);
   --verdict-warn: #FBBF24;
-  --verdict-warn-bg: #2D3029;
-  --verdict-warn-border: #6B531B;
+  --verdict-warn-bg: rgba(251, 191, 36, 0.12);
+  --verdict-warn-border: rgba(251, 191, 36, 0.34);
   --verdict-reflect: #F87171;
-  --verdict-reflect-bg: #2D2633;
-  --verdict-reflect-border: #6E2B35;
+  --verdict-reflect-bg: rgba(248, 113, 113, 0.12);
+  --verdict-reflect-border: rgba(248, 113, 113, 0.34);
 
   /* Chart Tokens */
   --chart-1: #4ADE80;
@@ -183,6 +191,8 @@
 
   html {
     font-size: 16px;
+    scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
   }
 
   body {
@@ -218,6 +228,7 @@
   input[type="text"],
   input[type="number"],
   input[type="email"],
+  input[type="password"],
   input[type="search"],
   textarea {
     cursor: text;
@@ -276,6 +287,60 @@
     transparent 100%
   );
   animation: clarShimmer 1.4s ease-in-out infinite;
+}
+
+.clar-scroll-contain {
+  overscroll-behavior: contain;
+}
+
+/* Thin scrollbar styling aligned with tokens */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* Result verdict surface wipe-in */
+@keyframes clarVerdictWipe {
+  from {
+    transform: translateY(-6px) scale(0.985);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+.clar-verdict-reveal {
+  animation: clarVerdictWipe 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Reduced transparency support */
+@media (prefers-reduced-transparency: reduce) {
+  .clar-translucent-bar {
+    background-color: var(--surface) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: more) {
+  :root {
+    --line: #64748B;
+    --ink-muted: #1E293B;
+  }
+  .dark {
+    --line: #94A3B8;
+    --ink-muted: #E2E8F0;
+  }
+}
+
+/* Windows forced-colors safety */
+@media (forced-colors: active) {
+  .clar-skeleton::after {
+    display: none;
+  }
 }
 
 /* Reduced motion: instant transitions, no shimmer, no cursor ring */

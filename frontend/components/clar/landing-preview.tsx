@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -48,7 +47,7 @@ export function LandingPreview() {
 
           <div className="space-y-2.5">
             <Label htmlFor="preview-hourly" className="text-sm font-medium text-foreground">
-              Hourly earnings (Rs)
+              Hourly earnings (₹)
             </Label>
             <div className="relative">
               <span
@@ -83,7 +82,7 @@ export function LandingPreview() {
             />
           ) : (
             <p className="text-sm text-muted-foreground">
-              Enter an amount and hourly earnings above Rs 0 to see the work-day ribbon.
+              Enter an amount and hourly earnings above ₹0 to see the work-day ribbon.
             </p>
           )}
 
@@ -100,10 +99,7 @@ export function LandingPreview() {
             size="lg"
             className="flex-1 min-h-[44px] rounded-[10px] bg-primary text-primary-foreground"
           >
-            <Link href={checkHref}>
-              <span>Get the full verdict</span>
-              <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
-            </Link>
+            <Link href={checkHref}>Get the full verdict</Link>
           </Button>
           <Button
             asChild

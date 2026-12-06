@@ -8,13 +8,16 @@ export interface SourceNoteProps {
   source: string;
   sourceUrl?: string;
   fetchedAt?: string | null;
+  freshness?: string | null;
   cacheState?: 'fresh' | 'cached' | 'stale' | 'unavailable' | string;
   note?: string | null;
   className?: string;
 }
 
-const CACHE_LABELS: Record<string, string> = {
+const FRESHNESS_LABELS: Record<string, string> = {
+  live: 'Live',
   fresh: 'Live',
+  illustrative: 'Illustrative reference',
   cached: 'Cached',
   stale: 'Stale cache',
   unavailable: 'Unavailable',
@@ -24,14 +27,16 @@ export function SourceNote({
   source,
   sourceUrl,
   fetchedAt,
+  freshness,
   cacheState,
   note,
   className,
 }: SourceNoteProps) {
-  const stateLabel = cacheState ? CACHE_LABELS[cacheState] ?? cacheState : null;
+  const rawState = freshness ?? cacheState;
+  const stateLabel = rawState ? FRESHNESS_LABELS[rawState] ?? rawState : null;
   const dateLabel = fetchedAt
     ? `${formatDateShort(fetchedAt)} (${formatRelative(fetchedAt)})`
-    : 'Date unavailable';
+    : null;
 
   return (
     <div className={cn('text-xs text-muted-foreground space-y-1', className)}>
@@ -57,7 +62,7 @@ export function SourceNote({
             {stateLabel}
           </span>
         )}
-        <span>{dateLabel}</span>
+        {dateLabel && <span>{dateLabel}</span>}
       </div>
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>

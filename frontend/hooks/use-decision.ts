@@ -3,14 +3,15 @@
 import { useState, useCallback } from 'react';
 import {
   simulate,
-  sandboxSimulate,
+  simulateGuest,
   APIError,
   getToken,
+  type SimulateRequest,
+  type SimulateResponse,
 } from '@/lib/api/client';
-import type { SimulateRequest, SimulateResponse, Persona } from '@/lib/api/client';
 
 interface UseDecisionOptions {
-  useSandbox?: boolean;
+  useGuest?: boolean;
 }
 
 interface UseDecisionResult {
@@ -24,8 +25,7 @@ interface UseDecisionResult {
 export function useDecision(
   options: UseDecisionOptions = {}
 ): UseDecisionResult {
-  // 🔒 Sandbox should be explicit, not default
-  const { useSandbox = false } = options;
+  const { useGuest = false } = options;
 
   const [decision, setDecision] = useState<SimulateResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -38,14 +38,11 @@ export function useDecision(
       setDecision(null);
 
       try {
-        // 🔐 Auth guard (fail fast)
         const token = getToken();
-        if (!token) {
-          throw new APIError(401, 'Please login to continue.');
-        }
-
-        const simulateFn = useSandbox ? sandboxSimulate : simulate;
-        const response = await simulateFn(request);
+        const response =
+          token && !useGuest
+            ? await simulate(request)
+            : await simulateGuest(request);
 
         setDecision(response);
       } catch (err) {
@@ -58,7 +55,7 @@ export function useDecision(
         setIsLoading(false);
       }
     },
-    [useSandbox]
+    [useGuest]
   );
 
   const reset = useCallback(() => {
@@ -73,32 +70,4 @@ export function useDecision(
     submitIntent,
     reset,
   };
-}
-
-// =======================
-// Intent Builder (SAFE DEFAULTS)
-// =======================
-
-export function useIntentBuilder(persona: Persona) {
-  const buildRequest = useCallback(
-    (
-      amount: number,
-      category: SimulateRequest['category'],
-      context?: Partial<Omit<SimulateRequest, 'amount' | 'category' | 'persona'>>
-    ): SimulateRequest => {
-      return {
-        amount,
-        category,
-        persona,
-        daily_spend_count: context?.daily_spend_count ?? 3,
-        monthly_micro_spend_total: context?.monthly_micro_spend_total ?? 2000,
-        monthly_income: context?.monthly_income ?? 30000,
-        hourly_income: context?.hourly_income ?? 200,
-        goal_active: context?.goal_active ?? true,
-      };
-    },
-    [persona]
-  );
-
-  return { buildRequest };
 }

@@ -17,10 +17,10 @@ const OUTCOME_OPTIONS: Array<{
   label: string;
   icon: typeof Check;
 }> = [
-  { value: 'Skip', label: 'Skipped it', icon: X },
-  { value: 'Delayed', label: 'Waiting', icon: Clock },
-  { value: 'Purchased', label: 'Bought it', icon: Check },
-  { value: 'Undecided', label: 'Still deciding', icon: HelpCircle },
+  { value: 'Purchased', label: "I'll buy it", icon: Check },
+  { value: 'Delayed', label: 'Wait a few days', icon: Clock },
+  { value: 'Skip', label: 'Skip it', icon: X },
+  { value: 'Undecided', label: 'Not sure yet', icon: HelpCircle },
 ];
 
 export function OutcomePicker({
@@ -32,11 +32,11 @@ export function OutcomePicker({
 }: OutcomePickerProps) {
   return (
     <div className={cn('space-y-2.5', className)}>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-foreground">What will you do?</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm font-medium text-foreground">What did you decide?</p>
         {value && (
           <span className="text-xs text-muted-foreground">
-            Saved to your history (tap any option to change)
+            Saved to your history (tap any option to update)
           </span>
         )}
       </div>
@@ -59,7 +59,7 @@ export function OutcomePicker({
                 'flex items-center justify-center gap-1.5 min-h-[44px] px-3 py-2 rounded-[10px] text-sm font-medium transition-colors',
                 selected
                   ? 'border-2 border-[var(--clarity)] bg-[var(--clarity)]/8 text-foreground'
-                  : 'border border-border bg-card text-foreground hover:border-input'
+                  : 'border border-input bg-card text-foreground hover:border-foreground/50'
               )}
             >
               <Icon
