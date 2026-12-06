@@ -1,0 +1,8 @@
+{
+  "annual_rate_percent": null,
+  "compounding": "quarterly",
+  "source": "unverified",
+  "source_url": "",
+  "verified_at": null,
+  "note": "reference rate not verified; set annual_rate_percent (e.g. \"6.50\") after verifying against an official bank FD schedule."
+}
