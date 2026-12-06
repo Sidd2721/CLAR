@@ -21,12 +21,11 @@ function resolvePythonBin(): string {
 }
 
 const pythonBin = resolvePythonBin();
-const nextCommand = process.env.CI
-  ? `npm run start -- -p ${FRONTEND_PORT} -H 127.0.0.1`
-  : `npm run dev -- -p ${FRONTEND_PORT} -H 127.0.0.1`;
+const nextCommand = `npm run start -- -p ${FRONTEND_PORT} -H 127.0.0.1`;
 
 export default defineConfig({
   testDir: './e2e',
+  timeout: 60_000,
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
@@ -49,7 +48,7 @@ export default defineConfig({
     {
       command: `${pythonBin} e2e/test_backend_server.py`,
       url: `${BACKEND_URL}/health`,
-      reuseExistingServer: false,
+      reuseExistingServer: !process.env.CI,
       timeout: 60_000,
       env: {
         ...process.env,

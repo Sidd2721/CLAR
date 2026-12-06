@@ -39,11 +39,7 @@ from backend.db.base import Base
 from backend.db.session import get_db
 
 if not use_postgres:
-    sqlite_path = Path(__file__).resolve().parent / ".e2e_test.db"
-    if sqlite_path.exists():
-        sqlite_path.unlink()
-
-    sqlite_url = f"sqlite:///{sqlite_path.as_posix()}"
+    sqlite_url = "sqlite:///:memory:"
     test_engine = create_engine(
         sqlite_url,
         connect_args={"check_same_thread": False},
@@ -64,7 +60,7 @@ if not use_postgres:
             db.close()
 
     app.dependency_overrides[get_db] = override_get_db
-    print(f"[E2E Backend] Using disposable SQLite test DB: {sqlite_path}", flush=True)
+    print("[E2E Backend] Using disposable in-memory SQLite test DB", flush=True)
 else:
     print("[E2E Backend] Using CI PostgreSQL test DB via DATABASE_URL", flush=True)
 
