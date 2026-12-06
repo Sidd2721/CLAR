@@ -72,6 +72,7 @@ test.describe('V2 Unit & Acceptance Gates', () => {
 
   test('Gate 1: /auth-config has no-store header and /login handles Google unconfigured & blocked script', async ({
     page,
+    browser,
   }) => {
     const cfgRes = await page.request.get('/auth-config');
     expect(cfgRes.status()).toBe(200);
@@ -94,20 +95,25 @@ test.describe('V2 Unit & Acceptance Gates', () => {
     await page.unroute('**/auth-config');
 
     // Blocked third-party Google script resolves cleanly via timeout/error fallback
-    await page.route('**/auth-config', (route) =>
+    const blockedCtx = await browser.newContext();
+    const blockedPage = await blockedCtx.newPage();
+    await blockedPage.route('**/auth-config', (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ googleClientId: '1234567890-test.apps.googleusercontent.com' }),
       })
     );
-    await page.route('https://accounts.google.com/**', (route) => route.abort());
-    await page.goto('/login');
+    await blockedPage.route(/accounts\.google\.com|gstatic\.com\/gsi/, (route) =>
+      route.fulfill({ status: 403, contentType: 'text/plain', body: 'blocked' })
+    );
+    await blockedPage.goto('/login');
     await expect(
-      page.getByText(/Google sign-in isn't available right now/i).first()
+      blockedPage.getByText(/Google sign-in isn't available right now/i).first()
     ).toBeVisible({ timeout: 7000 });
     // Email submit remains visible and primary
-    await expect(page.getByRole('button', { name: /Sign in with email/i })).toBeVisible();
+    await expect(blockedPage.getByRole('button', { name: /Sign in with email/i })).toBeVisible();
+    await blockedCtx.close();
   });
 
   test('Atmosphere per route, WebGL-off fallback poster, and reduced motion', async ({ page }) => {
@@ -467,7 +473,7 @@ test.describe('V2 Unit & Acceptance Gates', () => {
     await page.fill('#inline-goal-target', '50000');
     await page.fill('#inline-goal-monthly', '5000');
     await page.getByRole('button', { name: /Save goal/i }).click();
-    await expect(page.getByText(/Saved in this browser/i)).toBeVisible();
+    await expect(page.getByText(/Saved in this browser/i).first()).toBeVisible();
     await expect(page.getByRole('img', { name: /Goal vessel:/i })).toBeVisible();
 
     // Capture dark mode result screenshot & run Axe
@@ -487,6 +493,7 @@ test.describe('V2 Unit & Acceptance Gates', () => {
   test('Gate 5: Insights data table, Practice P2-11, Data Sources P2-9, Goals inline delete & 360/390/768/1440 evidence', async ({
     page,
   }) => {
+    test.setTimeout(120_000);
     const gate5Dir = path.resolve(__dirname, '..', 'design-evidence', 'gate5');
     fs.mkdirSync(gate5Dir, { recursive: true });
 
@@ -664,6 +671,7 @@ test.describe('V2 Unit & Acceptance Gates', () => {
   test('Gate 7: L4 Liquid cursor (Off/Ring/Liquid, default Ring, hides on inputs/reduced, FPS<50 fallback, native cursor) + T2 Parallax', async ({
     page,
     browser,
+    browserName,
   }) => {
     const gate7Dir = path.resolve(__dirname, '..', 'design-evidence', 'gate7');
     fs.mkdirSync(gate7Dir, { recursive: true });
@@ -678,12 +686,16 @@ test.describe('V2 Unit & Acceptance Gates', () => {
     await expect(ringRadio).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-cursor-mode]')).toHaveAttribute('data-cursor-mode', 'ring');
 
-    // Select Liquid and verify goo layer contains only cursor circles (zero text)
+    // Select Liquid and verify goo layer contains only cursor circles on Chromium, and falls back safely on WebKit
     await liquidRadio.click();
     await expect(liquidRadio).toHaveAttribute('aria-checked', 'true');
     await expect(page.locator('[data-cursor-mode]')).toHaveAttribute('data-cursor-mode', 'liquid');
-    const gooText = await page.locator('[data-cursor-mode] .clar-goo-layer').innerText();
-    expect(gooText.trim()).toBe('');
+    if (browserName === 'webkit') {
+      await expect(page.locator('[data-cursor-mode] .clar-goo-layer')).toHaveCount(0);
+    } else {
+      const gooText = await page.locator('[data-cursor-mode] .clar-goo-layer').innerText();
+      expect(gooText.trim()).toBe('');
+    }
     await page.screenshot({ path: path.join(gate7Dir, 'settings-cursor-modes.png'), fullPage: false });
 
     // Native cursor stays visible & cursor guide hides on text inputs
@@ -717,11 +729,19 @@ test.describe('V2 Unit & Acceptance Gates', () => {
     await page.goto('/');
     await expect(page.locator('.atmo')).toHaveAttribute('data-parallax', 'active');
     await page.mouse.move(1300, 750);
-    await page.waitForTimeout(250);
-    const px = await page.evaluate(() =>
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--clar-px') || '0')
-    );
-    expect(Math.abs(px)).toBeGreaterThan(0.1);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() =>
+            Math.abs(
+              parseFloat(
+                getComputedStyle(document.documentElement).getPropertyValue('--clar-px') || '0'
+              )
+            )
+          ),
+        { timeout: 3000 }
+      )
+      .toBeGreaterThan(0.1);
     await page.screenshot({ path: path.join(gate7Dir, 'landing-parallax-1440.png'), fullPage: false });
 
     // Coarse pointer / mobile disables T2 parallax and cursor

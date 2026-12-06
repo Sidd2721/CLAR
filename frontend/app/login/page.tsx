@@ -253,7 +253,7 @@ function LoginPageContent() {
         id="main"
         className="relative z-10 flex-1 mx-auto w-full max-w-[1120px] px-4 sm:px-6 md:px-8 py-10 pb-28 md:pb-14 flex items-center"
       >
-        {googleClientId && (
+        {configResolved && googleClientId && (
           <Script
             src="https://accounts.google.com/gsi/client"
             strategy="afterInteractive"
