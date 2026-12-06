@@ -191,9 +191,9 @@ export default function OnboardingPage() {
                 {step === 1 && (
                   <motion.div
                     key="step-1"
-                    initial={{ opacity: 0, x: dir * 24 }}
+                    initial={{ opacity: 1, x: dir * 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -dir * 24 }}
+                    exit={{ opacity: 1, x: -dir * 24 }}
                     transition={{ duration: 0.24, ease }}
                     className="raised rounded-[24px] p-6 space-y-5"
                   >
@@ -268,9 +268,9 @@ export default function OnboardingPage() {
                 {step === 2 && (
                   <motion.div
                     key="step-2"
-                    initial={{ opacity: 0, x: dir * 24 }}
+                    initial={{ opacity: 1, x: dir * 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -dir * 24 }}
+                    exit={{ opacity: 1, x: -dir * 24 }}
                     transition={{ duration: 0.24, ease }}
                     className="raised rounded-[24px] p-6 space-y-5"
                   >
@@ -332,9 +332,9 @@ export default function OnboardingPage() {
                 {step === 3 && (
                   <motion.div
                     key="step-3"
-                    initial={{ opacity: 0, x: dir * 24 }}
+                    initial={{ opacity: 1, x: dir * 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -dir * 24 }}
+                    exit={{ opacity: 1, x: -dir * 24 }}
                     transition={{ duration: 0.24, ease }}
                     className="raised rounded-[24px] p-6 space-y-5"
                   >

@@ -175,7 +175,7 @@ export function AmountInput({
           onBlur={handleBlur}
           placeholder={placeholder}
           aria-invalid={Boolean(shownError)}
-          aria-describedby={shownError ? `${id}-error` : shorthandHint ? `${id}-hint` : undefined}
+          aria-describedby={shownError ? `${id}-error` : `${id}-hint`}
           className={cn(
             'w-full rounded-xl border bg-surface text-ink font-display tabular-nums placeholder:text-ink-3/60 transition-colors focus-visible:outline-none disabled:opacity-50',
             size === 'lg'
@@ -193,11 +193,15 @@ export function AmountInput({
         )}
       </div>
 
-      {shorthandHint && !shownError && (
+      {shorthandHint && !shownError ? (
         <p id={`${id}-hint`} className="text-xs font-medium text-brand-text tabular-nums">
           {shorthandHint}
         </p>
-      )}
+      ) : !shownError ? (
+        <p id={`${id}-hint`} className="text-xs text-ink-3">
+          Try 500, 6k or 1.5l
+        </p>
+      ) : null}
 
       {quickChips && quickChips.length > 0 && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amount choices">

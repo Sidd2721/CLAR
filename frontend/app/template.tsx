@@ -25,9 +25,9 @@ export default function Template({ children }: { children: React.ReactNode }) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, x: dir * 24, y: dir ? 0 : 8 }}
+      initial={{ opacity: 1, x: dir * 16, y: dir ? 0 : 6 }}
       animate={{ opacity: 1, x: 0, y: 0 }}
-      transition={{ duration: 0.32, ease }}
+      transition={{ duration: 0.24, ease }}
       className="flex-1 flex flex-col"
     >
       {children}

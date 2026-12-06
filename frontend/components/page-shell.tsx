@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { motion } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
 import { TopBar } from '@/components/clar/top-bar';
@@ -48,11 +49,12 @@ export function PageShell({
   className,
   withChrome = true,
 }: PageShellProps) {
+  const pathname = usePathname();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
-  }, [title]);
+  }, [pathname]);
 
   return (
     <div className={withChrome ? 'min-h-screen flex flex-col' : undefined}>

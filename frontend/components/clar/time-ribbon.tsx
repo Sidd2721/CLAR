@@ -250,7 +250,7 @@ export function TimeRibbon({
         })}
       </div>
 
-      <div className="flex items-center justify-between text-xs text-ink-3 tabular-nums">
+      <div className="flex items-center justify-between text-xs text-ink-2 tabular-nums">
         <span>{stepHours === 1 ? '1h per block' : `${stepHours}h per block`}</span>
         <span>
           {totalBlocks * stepHours >= hoursPerDay

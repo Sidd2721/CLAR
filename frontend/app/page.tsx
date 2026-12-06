@@ -1,8 +1,9 @@
 import Link from 'next/link';
-import { Shield, Wallet, EyeOff, Clock, Sparkles, Scale, Target, Layers } from 'lucide-react';
+import { ChevronDown, Shield, Wallet, EyeOff, Clock, Sparkles, Scale, Target, Layers } from 'lucide-react';
 import { TopBar } from '@/components/clar/top-bar';
 import { BottomBar } from '@/components/clar/bottom-bar';
 import { VerdictBadge } from '@/components/clar/verdict-badge';
+import { LiquidButton } from '@/components/clar/liquid-button';
 import { HeroRightColumn, LandingProductShowcase } from '@/components/clar/landing-showcase';
 import { Button } from '@/components/ui/button';
 
@@ -54,10 +55,15 @@ export default function LandingPage() {
                 CLAR turns a price into hours of your work and shows how it shifts your goals. No bank access, no payments, no tracking.
               </p>
 
+              <p className="inline-flex items-center gap-2 rounded-2xl border border-line bg-surface/85 px-4 py-2 font-display text-base sm:text-lg font-bold text-ink tabular-nums">
+                <Clock className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
+                ₹2,500 = 10 work hours at ₹250/hour
+              </p>
+
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Button asChild size="lg" className="btn-primary px-6">
+                <LiquidButton asChild size="lg" className="px-6">
                   <Link href="/check">Check a spend</Link>
-                </Button>
+                </LiquidButton>
                 <Button
                   asChild
                   variant="outline"
@@ -68,13 +74,23 @@ export default function LandingPage() {
                 </Button>
               </div>
 
-              <ul className="flex flex-wrap gap-2 pt-2 text-sm text-ink-2">
-                {['No bank access', 'No payments', 'No tracking'].map((pill) => (
-                  <li key={pill} className="glass rounded-full px-3.5 py-1.5 font-medium">
-                    {pill}
-                  </li>
-                ))}
-              </ul>
+              <div className="space-y-2 pt-2">
+                <ul className="flex flex-wrap gap-2 text-sm text-ink-2">
+                  {['No bank access', 'No payments', 'No tracking'].map((pill) => (
+                    <li key={pill} className="glass rounded-full px-3.5 py-1.5 font-medium">
+                      {pill}
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-xs text-ink-2">
+                  <Link
+                    href="/data-sources"
+                    className="font-medium text-brand-text underline underline-offset-4 hover:opacity-90"
+                  >
+                    How your data is handled
+                  </Link>
+                </p>
+              </div>
             </div>
 
             <div className="lg:col-span-6">
@@ -161,24 +177,33 @@ export default function LandingPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                {FIVE_RULES.map((rule) => {
-                  const Icon = rule.icon;
-                  return (
-                    <div key={rule.name} className="raised rounded-[20px] p-5 space-y-2">
-                      <span
-                        className="inline-grid h-8 w-8 place-items-center rounded-xl text-white"
-                        style={{ background: 'var(--grad)' }}
-                        aria-hidden="true"
-                      >
-                        <Icon size={16} strokeWidth={1.75} />
-                      </span>
-                      <p className="text-sm font-semibold font-display text-ink">{rule.name}</p>
-                      <p className="text-sm text-ink-2 leading-relaxed">{rule.detail}</p>
-                    </div>
-                  );
-                })}
-              </div>
+              <details className="group raised rounded-[20px] p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-ink min-h-[40px]">
+                  <span>See all 5 deterministic rules</span>
+                  <ChevronDown
+                    className="h-4 w-4 text-ink-2 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-4 mt-3 border-t border-line">
+                  {FIVE_RULES.map((rule) => {
+                    const Icon = rule.icon;
+                    return (
+                      <div key={rule.name} className="rounded-2xl border border-line bg-canvas-2/60 p-4 space-y-2">
+                        <span
+                          className="inline-grid h-8 w-8 place-items-center rounded-xl text-white"
+                          style={{ background: 'var(--grad)' }}
+                          aria-hidden="true"
+                        >
+                          <Icon size={16} strokeWidth={1.75} />
+                        </span>
+                        <p className="text-sm font-semibold font-display text-ink">{rule.name}</p>
+                        <p className="text-sm text-ink-2 leading-relaxed">{rule.detail}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </details>
             </div>
 
             <div className="lg:col-span-5 space-y-5">

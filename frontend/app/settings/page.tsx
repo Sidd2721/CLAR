@@ -588,7 +588,7 @@ export default function SettingsPage() {
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-h-[44px] rounded-[12px] text-destructive border-[var(--verdict-reflect-border)] hover:bg-[var(--verdict-reflect-bg)]"
+                      className="min-h-[44px] rounded-[12px] text-[var(--reflect)] border-[var(--verdict-reflect-border)] hover:bg-[var(--verdict-reflect-bg)]"
                     >
                       <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
                       Delete account & all data
@@ -597,7 +597,7 @@ export default function SettingsPage() {
                   <AlertDialogContent>
                     <AlertDialogHeader>
                       <AlertDialogTitle className="flex items-center gap-2">
-                        <ShieldAlert className="h-5 w-5 text-destructive" aria-hidden="true" />
+                        <ShieldAlert className="h-5 w-5 text-[var(--reflect)]" aria-hidden="true" />
                         Delete all CLAR data?
                       </AlertDialogTitle>
                       <AlertDialogDescription>

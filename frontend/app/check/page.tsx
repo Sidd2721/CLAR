@@ -15,7 +15,7 @@ import {
   type IntentFormNumbers,
   type IntentFormSubmitPayload,
 } from '@/components/clar/intent-form';
-import { DecisionCard } from '@/components/clar/decision-card';
+import { DecisionCard, loadGuestGoalDraft } from '@/components/clar/decision-card';
 import { PersonaToggle } from '@/components/clar/persona-toggle';
 import { Banner } from '@/components/clar/banner';
 import { ErrorState } from '@/components/clar/error-state';
@@ -234,16 +234,23 @@ function CheckPageContent() {
                   }
                 : undefined,
             })
-          : await runGuestCheck({
-              amount,
-              category,
-              is_essential: essentialFlag,
-              monthly_income: numbers.monthly_income,
-              hourly_earnings: numbers.hourly_earnings,
-              discretionary_budget: numbers.discretionary_budget,
-              spends_per_day: numbers.spends_per_day,
-              small_spend_total: numbers.small_spend_total,
-            });
+          : await (() => {
+              const guestGoal = loadGuestGoalDraft();
+              return runGuestCheck({
+                amount,
+                category,
+                is_essential: essentialFlag,
+                monthly_income: numbers.monthly_income,
+                hourly_earnings: numbers.hourly_earnings,
+                discretionary_budget: numbers.discretionary_budget,
+                spends_per_day: numbers.spends_per_day,
+                small_spend_total: numbers.small_spend_total,
+                goal_title: guestGoal?.title ?? null,
+                goal_target: guestGoal?.target_amount ?? null,
+                goal_saved: guestGoal?.saved_amount ?? null,
+                goal_monthly: guestGoal?.monthly_contribution ?? null,
+              });
+            })();
 
         clearCheckDraft();
         setResult(response);

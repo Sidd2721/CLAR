@@ -20,10 +20,10 @@ export function PersonaToggle({ value, onChange }: PersonaToggleProps) {
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <span id="persona-group-label" className="text-sm font-medium text-foreground">
-          Perspective
+          Wording style
         </span>
         <span className="text-xs text-muted-foreground">
-          Wording only, same rule thresholds
+          Rules and verdicts stay identical
         </span>
       </div>
 

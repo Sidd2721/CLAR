@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2, HelpCircle, Pencil } from 'lucide-react';
+import { ChevronDown, Loader2, HelpCircle, Pencil } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,7 +12,8 @@ import { Switch } from '@/components/ui/switch';
 import { AmountInput } from './amount-input';
 import { CategoryTiles } from './category-tiles';
 import { Banner } from './banner';
-import { CANONICAL_CATEGORIES, formatINR } from '@/lib/format';
+import { LiquidButton } from './liquid-button';
+import { CANONICAL_CATEGORIES, ESSENTIAL_CATEGORIES, formatINR } from '@/lib/format';
 import type { Category, Persona } from '@/lib/api/client';
 import {
   loadCheckDraft,
@@ -137,8 +138,10 @@ export function IntentForm({
   const [numbersExpanded, setNumbersExpanded] = useState(
     hideYourNumbersCollapse || isUsingExamples
   );
+  const [optionalExpanded, setOptionalExpanded] = useState(true);
   const [showWhyAsk, setShowWhyAsk] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const essentialManualRef = useRef(false);
 
   const draft: CheckDraft | null =
     typeof window !== 'undefined' ? loadCheckDraft() : null;
@@ -286,6 +289,12 @@ export function IntentForm({
       )}
 
       <div className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-6">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
+            Required to check
+          </span>
+        </div>
+
         <Controller
           name="amount"
           control={control}
@@ -311,7 +320,16 @@ export function IntentForm({
           render={({ field }) => (
             <CategoryTiles
               value={field.value}
-              onChange={field.onChange}
+              onChange={(nextCat) => {
+                field.onChange(nextCat);
+                const nextIsEssential = ESSENTIAL_CATEGORIES.includes(nextCat);
+                if (nextIsEssential) {
+                  setValue('isEssential', true);
+                  essentialManualRef.current = false;
+                } else if (!essentialManualRef.current) {
+                  setValue('isEssential', false);
+                }
+              }}
               categories={availableCategories}
             />
           )}
@@ -321,29 +339,32 @@ export function IntentForm({
           name="isEssential"
           control={control}
           render={({ field }) => (
-            <div className="flex items-center justify-between gap-4 rounded-[10px] border border-border bg-background/60 px-4 py-3">
+            <div className="flex items-center justify-between gap-4 rounded-[12px] border border-[var(--control-border)]/70 bg-sunken/70 px-4 py-3">
               <div className="space-y-0.5">
                 <Label
                   htmlFor="essential-expense"
                   className="text-sm font-medium text-foreground cursor-pointer"
                 >
-                  Essential expense
+                  Essential spend
                 </Label>
                 <p className="text-xs text-muted-foreground">
-                  Rent, medicine, groceries, bills, or education. Result stays calm and supportive.
+                  Essential spends get a supportive result and are never marked &apos;Pause and reconsider&apos;
                 </p>
               </div>
               <Switch
                 id="essential-expense"
                 checked={field.value}
-                onCheckedChange={field.onChange}
+                onCheckedChange={(checked) => {
+                  essentialManualRef.current = true;
+                  field.onChange(checked);
+                }}
               />
             </div>
           )}
         />
       </div>
 
-      {/* Your numbers (collapsible once saved) */}
+      {/* Your numbers (Required baseline vs Optional collapsible) */}
       <div className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4">
         {!numbersExpanded ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -366,9 +387,14 @@ export function IntentForm({
         ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-base font-semibold font-display text-foreground">
-                Your numbers
-              </h2>
+              <div>
+                <h2 className="text-base font-semibold font-display text-foreground">
+                  Your numbers
+                </h2>
+                <p className="text-xs text-ink-3">
+                  Income & budget power work-hours and budget share.
+                </p>
+              </div>
               <button
                 type="button"
                 onClick={() => setShowWhyAsk((p) => !p)}
@@ -387,7 +413,7 @@ export function IntentForm({
               </p>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Controller
                 name="monthly_income"
                 control={control}
@@ -430,34 +456,57 @@ export function IntentForm({
                   />
                 )}
               />
-              <Controller
-                name="spends_per_day"
-                control={control}
-                render={({ field }) => (
-                  <NumberField
-                    id="dailySpendCount"
-                    label="Spends already made today"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    error={errors.spends_per_day?.message}
+            </div>
+
+            <div className="rounded-xl border border-line bg-sunken/50 p-3.5 space-y-3">
+              <button
+                type="button"
+                aria-expanded={optionalExpanded}
+                onClick={() => setOptionalExpanded((prev) => !prev)}
+                className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold text-ink-2"
+              >
+                <span>Optional habit details (daily pace & small spends)</span>
+                <ChevronDown
+                  className={cn(
+                    'h-4 w-4 transition-transform duration-200',
+                    optionalExpanded && 'rotate-180'
+                  )}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {optionalExpanded && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <Controller
+                    name="spends_per_day"
+                    control={control}
+                    render={({ field }) => (
+                      <NumberField
+                        id="dailySpendCount"
+                        label="Spends already made today"
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        error={errors.spends_per_day?.message}
+                      />
+                    )}
                   />
-                )}
-              />
-              <Controller
-                name="small_spend_total"
-                control={control}
-                render={({ field }) => (
-                  <NumberField
-                    id="monthlyMicroSpendTotal"
-                    label="Small spends this month (₹)"
-                    value={field.value}
-                    onChange={field.onChange}
-                    onBlur={field.onBlur}
-                    error={errors.small_spend_total?.message}
+                  <Controller
+                    name="small_spend_total"
+                    control={control}
+                    render={({ field }) => (
+                      <NumberField
+                        id="monthlyMicroSpendTotal"
+                        label="Small spends this month (₹)"
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                        error={errors.small_spend_total?.message}
+                      />
+                    )}
                   />
-                )}
-              />
+                </div>
+              )}
             </div>
 
             {!hideYourNumbersCollapse && (
@@ -470,7 +519,11 @@ export function IntentForm({
                   onClick={handleSaveNumbers}
                   className="min-h-[40px] rounded-[10px]"
                 >
-                  {savingProfile ? 'Saving...' : 'Save numbers'}
+                  {savingProfile
+                    ? 'Saving...'
+                    : onSaveProfile
+                      ? 'Save numbers to my account'
+                      : 'Save numbers in this browser'}
                 </Button>
               </div>
             )}
@@ -485,21 +538,21 @@ export function IntentForm({
             'sticky bottom-16 md:static z-30 pt-2 pb-1 bg-background/90 md:bg-transparent backdrop-blur-sm md:backdrop-blur-none'
         )}
       >
-        <Button
+        <LiquidButton
           type="submit"
           size="lg"
           disabled={isLoading || !amountVal || amountVal <= 0}
-          className="w-full min-h-[48px] rounded-[10px] bg-primary text-primary-foreground text-base font-medium"
+          className="w-full min-h-[48px] text-base"
         >
           {isLoading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               Checking...
             </>
           ) : (
             submitLabel
           )}
-        </Button>
+        </LiquidButton>
       </div>
     </form>
   );

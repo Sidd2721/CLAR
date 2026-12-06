@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo, useRef } from 'react';
 import {
   Utensils,
   ShoppingBag,
@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { Category } from '@/lib/api/client';
-import { CANONICAL_CATEGORIES, CATEGORY_META, ESSENTIAL_CATEGORIES } from '@/lib/format';
+import { CANONICAL_CATEGORIES, CATEGORY_META } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export interface CategoryTilesProps {
@@ -43,6 +43,13 @@ const CATEGORY_ICONS: Record<Category, LucideIcon> = {
   education: GraduationCap,
 };
 
+const CATEGORY_GROUPS: Array<{ title: string; items: Category[] }> = [
+  { title: 'Everyday', items: ['food', 'transport', 'other'] },
+  { title: 'Lifestyle', items: ['shopping', 'entertainment'] },
+  { title: 'Travel', items: ['travel'] },
+  { title: 'Essentials', items: ['rent', 'groceries', 'utilities', 'health', 'education'] },
+];
+
 export function CategoryTiles({
   value,
   onChange,
@@ -51,93 +58,122 @@ export function CategoryTiles({
   disabled = false,
   className,
 }: CategoryTilesProps) {
+  const groupRef = useRef<HTMLDivElement | null>(null);
   const list = categories.length > 0 ? categories : CANONICAL_CATEGORIES;
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+  const grouped = useMemo(() => {
+    const availableSet = new Set<Category>(list);
+    const assigned = new Set<Category>();
+    const sections = CATEGORY_GROUPS.map((grp) => {
+      const items = grp.items.filter((c) => availableSet.has(c));
+      items.forEach((c) => assigned.add(c));
+      return { title: grp.title, items };
+    }).filter((grp) => grp.items.length > 0);
+
+    const extras = list.filter((c) => !assigned.has(c));
+    if (extras.length > 0) {
+      if (sections[0]) {
+        sections[0] = { ...sections[0], items: [...sections[0].items, ...extras] };
+      } else {
+        sections.push({ title: 'Everyday', items: extras });
+      }
+    }
+    return sections;
+  }, [list]);
+
+  const orderedCategories = useMemo(
+    () => grouped.flatMap((g) => g.items),
+    [grouped]
+  );
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, cat: Category) => {
+    const index = orderedCategories.indexOf(cat);
+    if (index === -1) return;
     let nextIdx: number | null = null;
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
-      nextIdx = (index + 1) % list.length;
+      nextIdx = (index + 1) % orderedCategories.length;
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
-      nextIdx = (index - 1 + list.length) % list.length;
+      nextIdx = (index - 1 + orderedCategories.length) % orderedCategories.length;
     }
     if (nextIdx !== null) {
-      const nextCat = list[nextIdx];
+      const nextCat = orderedCategories[nextIdx];
       onChange(nextCat);
-      const container = e.currentTarget.parentElement;
-      const buttons = container?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+      const buttons = groupRef.current?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
       buttons?.[nextIdx]?.focus();
     }
   };
 
   return (
-    <div className={cn('space-y-2.5', className)}>
+    <div className={cn('space-y-3', className)}>
       {label && (
         <span id="clar-category-label" className="block text-sm font-medium text-foreground">
           {label}
         </span>
       )}
       <div
+        ref={groupRef}
         role="radiogroup"
         aria-labelledby={label ? 'clar-category-label' : undefined}
         aria-label={!label ? 'Spending category' : undefined}
-        className="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+        className="space-y-3.5"
       >
-        {list.map((cat, index) => {
-          const selected = value === cat;
-          const Icon = CATEGORY_ICONS[cat] ?? Package;
-          const meta = CATEGORY_META[cat] ?? {
-            label: cat,
-            shortLabel: cat,
-            description: '',
-          };
-          const isEssential = ESSENTIAL_CATEGORIES.includes(cat);
+        {grouped.map((group) => (
+          <div key={group.title} className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
+              {group.title}
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+              {group.items.map((cat) => {
+                const selected = value === cat;
+                const Icon = CATEGORY_ICONS[cat] ?? Package;
+                const meta = CATEGORY_META[cat] ?? {
+                  label: cat,
+                  shortLabel: cat,
+                  description: '',
+                };
 
-          return (
-            <button
-              key={cat}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
-              disabled={disabled}
-              onClick={() => onChange(cat)}
-              onKeyDown={(e) => handleKeyDown(e, index)}
-              className={cn(
-                'relative flex items-center gap-2.5 min-h-[48px] px-3 py-2.5 rounded-xl text-left text-sm font-medium transition-all duration-150',
-                selected
-                  ? 'border-2 border-brand bg-brand/10 text-ink shadow-sm'
-                  : 'glass border-line text-ink hover:border-brand/50'
-              )}
-            >
-              <span
-                className={cn(
-                  'inline-grid h-7 w-7 place-items-center rounded-lg shrink-0 transition-colors',
-                  selected ? 'text-white' : 'bg-canvas-2 text-ink-2'
-                )}
-                style={selected ? { background: 'var(--grad)' } : undefined}
-                aria-hidden="true"
-              >
-                <Icon className="h-3.5 w-3.5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{meta.shortLabel}</span>
-                {isEssential && (
-                  <span className="inline-block rounded-full bg-canvas-2 px-1.5 py-0.5 text-[10px] font-medium text-ink-3 leading-none">
-                    Essential
-                  </span>
-                )}
-              </span>
-              {selected && (
-                <Check
-                  className="h-4 w-4 shrink-0 text-brand-text"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-          );
-        })}
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    tabIndex={selected ? 0 : -1}
+                    disabled={disabled}
+                    onClick={() => onChange(cat)}
+                    onKeyDown={(e) => handleKeyDown(e, cat)}
+                    className={cn(
+                      'relative flex items-center gap-2.5 min-h-[46px] px-3 py-2 rounded-xl text-left text-sm font-medium transition-all duration-150',
+                      selected
+                        ? 'border-2 border-brand bg-brand/10 text-ink shadow-sm'
+                        : 'glass border-[var(--control-border)]/70 text-ink hover:border-brand/60'
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'inline-grid h-7 w-7 place-items-center rounded-lg shrink-0 transition-colors',
+                        selected ? 'text-white' : 'bg-canvas-2 text-ink-2'
+                      )}
+                      style={selected ? { background: 'var(--grad)' } : undefined}
+                      aria-hidden="true"
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{meta.shortLabel}</span>
+                    {selected && (
+                      <Check
+                        className="h-4 w-4 shrink-0 text-brand-text"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );

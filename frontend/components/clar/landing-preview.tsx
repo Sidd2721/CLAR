@@ -7,10 +7,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { AmountInput } from './amount-input';
 import { TimeRibbon } from './time-ribbon';
+import { Vessel } from './vessel';
+import { LiquidButton } from './liquid-button';
 import { useTilt } from '@/hooks/use-tilt';
 import { formatINR } from '@/lib/format';
 
 const DEFAULT_MONTHLY_GOAL_SAVING = 5000;
+const SAMPLE_FLEX_BUDGET = 15000;
 
 export function LandingPreview({
   onHoursChange,
@@ -27,6 +30,17 @@ export function LandingPreview({
     safeRate > 0 && safeAmount > 0 ? Number((safeAmount / safeRate).toFixed(1)) : 0;
   const goalDelayMonths =
     safeAmount > 0 ? Number((safeAmount / DEFAULT_MONTHLY_GOAL_SAVING).toFixed(1)) : 0;
+  const remainingBudget = Math.max(0, SAMPLE_FLEX_BUDGET - safeAmount);
+  const remainingPct = Math.max(
+    6,
+    Math.min(100, Math.round((remainingBudget / SAMPLE_FLEX_BUDGET) * 100))
+  );
+  const vesselHue =
+    safeAmount > SAMPLE_FLEX_BUDGET * 0.66
+      ? 'reflect'
+      : safeAmount > SAMPLE_FLEX_BUDGET * 0.25
+        ? 'warn'
+        : 'brand';
 
   const checkHref = safeAmount > 0 ? `/check?amount=${safeAmount}` : '/check';
 
@@ -58,18 +72,32 @@ export function LandingPreview({
         </span>
       </div>
 
-      <div className="rounded-2xl bg-surface/75 border border-line px-4 py-3 flex items-baseline justify-between gap-3">
-        <span className="text-xs font-medium text-ink-2">Checked amount</span>
-        <span
-          className="font-display text-[34px] sm:text-[40px] font-extrabold leading-none tabular-nums bg-clip-text text-transparent"
-          style={{
-            backgroundImage: 'var(--grad)',
-            color: 'var(--brand)',
-            WebkitTextFillColor: 'transparent',
-          }}
-        >
-          {safeAmount > 0 ? formatINR(safeAmount) : '₹0'}
-        </span>
+      <div className="rounded-2xl bg-surface/75 border border-line px-4 py-3 flex items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <span className="block text-xs font-medium text-ink-2">Checked amount</span>
+          <span
+            className="block font-display text-[32px] sm:text-[38px] font-extrabold leading-none tabular-nums bg-clip-text text-transparent"
+            style={{
+              backgroundImage: 'var(--grad)',
+              color: 'var(--brand)',
+              WebkitTextFillColor: 'transparent',
+            }}
+          >
+            {safeAmount > 0 ? formatINR(safeAmount) : '₹0'}
+          </span>
+          <span className="block text-[11px] text-ink-3 tabular-nums">
+            Sample budget left: {formatINR(remainingBudget)} of {formatINR(SAMPLE_FLEX_BUDGET)}
+          </span>
+        </div>
+        <Vessel
+          level={100}
+          ghostLevel={safeAmount > 0 ? remainingPct : 100}
+          hue={vesselHue}
+          label="Sample budget"
+          valueText={`${remainingPct}%`}
+          size="sm"
+          showLabel={false}
+        />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -127,17 +155,22 @@ export function LandingPreview({
           </p>
         )}
 
-        <p className="text-sm text-ink pt-2 border-t border-line tabular-nums">
-          {safeAmount > 0
-            ? `At ${formatINR(DEFAULT_MONTHLY_GOAL_SAVING)} saved a month, this pushes a savings goal back ${goalDelayMonths} ${goalDelayMonths === 1 ? 'month' : 'months'}.`
-            : 'Enter a purchase amount to see how it affects a monthly savings goal.'}
-        </p>
+        <div className="pt-2 border-t border-line space-y-1 tabular-nums">
+          <p className="text-sm text-ink">
+            {safeAmount > 0
+              ? `Pushes a savings goal back ${goalDelayMonths} ${goalDelayMonths === 1 ? 'month' : 'months'}.`
+              : 'Enter a purchase amount to see how it affects a monthly savings goal.'}
+          </p>
+          <p className="text-xs text-ink-2">
+            Example saving rate: {formatINR(DEFAULT_MONTHLY_GOAL_SAVING)}/month
+          </p>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row gap-2.5">
-        <Button asChild size="lg" className="flex-1 btn-primary">
+        <LiquidButton asChild size="lg" className="flex-1">
           <Link href={checkHref}>Get the full verdict</Link>
-        </Button>
+        </LiquidButton>
         <Button
           asChild
           variant="outline"

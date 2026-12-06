@@ -379,4 +379,108 @@ test.describe('V2 Unit & Acceptance Gates', () => {
       .evaluate((el) => getComputedStyle(el).animationName);
     expect(waveAnim).toBe('none');
   });
+
+  test('Gate 4: /, /login, /check & Result P2-1..P2-10, <= 6 interactions / <20s timing & Axe', async ({
+    page,
+  }) => {
+    const gate4Dir = path.resolve(__dirname, '..', 'design-evidence', 'gate4');
+    fs.mkdirSync(gate4Dir, { recursive: true });
+
+    // 1. Landing / checks
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/');
+    await expect(page.getByText('₹2,500 = 10 work hours at ₹250/hour')).toBeVisible();
+    await expect(page.getByText(/Example saving rate: ₹5,000\/month/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: /How your data is handled/i })).toBeVisible();
+    await expect(page.getByRole('img', { name: /Sample budget:/i })).toBeVisible();
+    // Showcase Why we said this starts collapsed (P2-1)
+    await expect(page.getByRole('button', { name: /Why we said this/i }).first()).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    await page.screenshot({ path: path.join(gate4Dir, 'landing-1440-light.png'), fullPage: false });
+
+    const axeLanding = await new AxeBuilder({ page }).analyze();
+    expect(axeLanding.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toHaveLength(0);
+
+    // 2. /login split layout, CSS vessel only (zero WebGL canvas), mobile 160px band
+    await page.goto('/login');
+    await expect(page.locator('canvas')).toHaveCount(0);
+    await expect(page.getByRole('img', { name: /Sample budget: 74%/i })).toBeVisible();
+    await page.screenshot({ path: path.join(gate4Dir, 'login-1440-light.png'), fullPage: false });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.getByRole('img', { name: /Clarity buffer: 74%/i })).toBeVisible();
+    await page.screenshot({ path: path.join(gate4Dir, 'login-390-light.png'), fullPage: false });
+    const axeLogin = await new AxeBuilder({ page }).analyze();
+    expect(axeLogin.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toHaveLength(0);
+
+    // 3. /check & Result: grouped categories, auto-essential, shorthand hint, <= 6 interactions / < 20s
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const startMs = Date.now();
+    await page.goto('/check');
+    await expect(page.getByText('Try 500, 6k or 1.5l')).toBeVisible();
+    await expect(page.getByText('Wording style')).toBeVisible();
+    for (const grp of ['Everyday', 'Lifestyle', 'Travel', 'Essentials']) {
+      await expect(page.getByText(grp, { exact: true }).first()).toBeVisible();
+    }
+    await expect(
+      page.getByText(/Essential spends get a supportive result and are never marked 'Pause and reconsider'/i)
+    ).toBeVisible();
+
+    // Auto-essential turns ON when picking Rent, then OFF when picking Shopping
+    await page.getByRole('radio', { name: 'Rent' }).click();
+    await expect(page.locator('#essential-expense')).toHaveAttribute('aria-checked', 'true');
+    await page.getByRole('radio', { name: 'Shopping' }).click();
+    await expect(page.locator('#essential-expense')).toHaveAttribute('aria-checked', 'false');
+
+    await page.screenshot({ path: path.join(gate4Dir, 'check-form-1440-light.png'), fullPage: false });
+
+    // First-verdict flow (1: amount, 2: category, 3: submit) <= 6 interactions & < 20s
+    await page.fill('#amount', '6k');
+    await expect(page.getByText('= ₹6,000')).toBeVisible();
+    await page.getByRole('button', { name: /Check this spend/i }).click();
+
+    const resultHeading = page.locator('article[aria-label="Spending check result"] h2');
+    await expect(resultHeading).toBeVisible();
+    const elapsedMs = Date.now() - startMs;
+    expect(elapsedMs).toBeLessThan(20_000);
+
+    // P2-10: focus moved to result heading & polite aria-live announcement populated
+    await expect(resultHeading).toBeFocused();
+    await expect(
+      page.locator('[role="status"][aria-live="polite"]').filter({ hasText: /Result ready:/i })
+    ).toHaveCount(1);
+
+    // P2-1: Why we said this collapsed by default
+    await expect(page.getByRole('button', { name: /Why we said this/i })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+
+    // P2-7: Personal alternatives shown before illustrative benchmarks
+    await expect(page.getByText('In your own numbers')).toBeVisible();
+    await expect(page.getByText(/Illustrative reference benchmarks/i)).toBeVisible();
+
+    // P2-8: Inline goal creation works for guest
+    await page.getByRole('button', { name: /Set a goal/i }).click();
+    await page.fill('#inline-goal-title', 'Trip fund');
+    await page.fill('#inline-goal-target', '50000');
+    await page.fill('#inline-goal-monthly', '5000');
+    await page.getByRole('button', { name: /Save goal/i }).click();
+    await expect(page.getByText(/Saved in this browser/i)).toBeVisible();
+    await expect(page.getByRole('img', { name: /Goal vessel:/i })).toBeVisible();
+
+    // Capture dark mode result screenshot & run Axe
+    await page.evaluate(() => {
+      window.scrollTo(0, 0);
+      document.documentElement.classList.add('dark');
+    });
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(gate4Dir, 'check-result-1440-dark.png'), fullPage: false });
+    const axeResult = await new AxeBuilder({ page }).analyze();
+    expect(axeResult.violations.filter((v) => v.impact === 'critical' || v.impact === 'serious')).toHaveLength(0);
+    await page.evaluate(() => {
+      document.documentElement.classList.remove('dark');
+    });
+  });
 });

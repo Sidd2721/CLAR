@@ -19,7 +19,8 @@ import {
 } from 'lucide-react';
 import { TopBar } from '@/components/clar/top-bar';
 import { BottomBar } from '@/components/clar/bottom-bar';
-import { HeroScene } from '@/components/clar/hero-scene';
+import { Vessel } from '@/components/clar/vessel';
+import { LiquidButton } from '@/components/clar/liquid-button';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -262,7 +263,77 @@ function LoginPageContent() {
         )}
 
         <div className="w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          {/* Left: Auth Card */}
+          {/* Left: Liquid Panel (Desktop split + Mobile 160px band; CSS Vessel only, zero WebGL) */}
+          <aside className="lg:col-span-6 w-full">
+            {/* Mobile 160px liquid band */}
+            <div className="lg:hidden dark relative isolate overflow-hidden rounded-[24px] bg-canvas text-ink h-[160px] px-5 border border-line shadow-md flex items-center justify-between gap-4">
+              <div className="atmo-layer atmo-night" data-on="true" aria-hidden="true" />
+              <div className="relative z-10 space-y-1 min-w-0">
+                <p className="font-display text-lg font-bold text-ink leading-tight">
+                  Calm clarity before every spend
+                </p>
+                <p className="text-xs text-ink-2">
+                  No bank logins, cards, or payment links ever requested.
+                </p>
+              </div>
+              <div className="relative z-10 shrink-0">
+                <Vessel
+                  level={74}
+                  ghostLevel={56}
+                  hue="teal"
+                  label="Clarity buffer"
+                  valueText="74%"
+                  size="sm"
+                  showLabel={false}
+                />
+              </div>
+            </div>
+
+            {/* Desktop left liquid panel */}
+            <div className="hidden lg:block dark relative isolate overflow-hidden rounded-[28px] bg-canvas text-ink p-8 border border-line shadow-lg space-y-6">
+              <div className="atmo-layer atmo-night" data-on="true" aria-hidden="true" />
+              <div className="relative z-10 space-y-6">
+                <div className="flex items-center justify-center gap-6 py-2">
+                  <Vessel
+                    level={74}
+                    ghostLevel={56}
+                    hue="teal"
+                    label="Sample budget"
+                    valueText="74%"
+                    size="lg"
+                  />
+                  <Vessel
+                    level={82}
+                    hue="brand"
+                    label="Goal pace"
+                    valueText="82%"
+                    size="md"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <h2 className="font-display text-2xl font-bold text-ink">
+                    Calm clarity before every spend
+                  </h2>
+                  <ul className="space-y-2.5 text-sm text-ink-2">
+                    <li className="flex items-center gap-2.5">
+                      <Lock className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
+                      No bank logins, cards, or payment links ever requested.
+                    </li>
+                    <li className="flex items-center gap-2.5">
+                      <ShieldCheck className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
+                      Deterministic five-rule verdicts with plain-language reasons.
+                    </li>
+                    <li className="flex items-center gap-2.5">
+                      <UserRound className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
+                      Export JSON/CSV or delete your account data anytime in Settings.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </aside>
+
+          {/* Right: Calm Auth Form Panel */}
           <div className="lg:col-span-6 w-full max-w-md mx-auto">
             <div className="raised gborder rounded-[28px] p-6 sm:p-7 space-y-5">
               <div className="space-y-1.5">
@@ -384,10 +455,10 @@ function LoginPageContent() {
                   )}
                 </div>
 
-                <Button type="submit" disabled={busy} className="w-full btn-primary">
+                <LiquidButton type="submit" disabled={busy} className="w-full">
                   {isLoading && !quickLoading ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                       {mode === 'signin' ? 'Signing in...' : 'Creating account...'}
                     </>
                   ) : mode === 'signin' ? (
@@ -395,7 +466,7 @@ function LoginPageContent() {
                   ) : (
                     'Create account'
                   )}
-                </Button>
+                </LiquidButton>
               </form>
 
               <div className="relative flex items-center py-0.5">
@@ -517,35 +588,6 @@ function LoginPageContent() {
               </div>
             </div>
           </div>
-
-          {/* Right: Desktop Night Aurora Panel */}
-          <aside className="hidden lg:block lg:col-span-6">
-            <div className="dark relative isolate overflow-hidden rounded-[28px] bg-canvas text-ink p-8 border border-line shadow-lg space-y-6">
-              <div className="atmo-layer atmo-night" data-on="true" aria-hidden="true" />
-              <div className="relative z-10 space-y-6">
-                <HeroScene hours={16} />
-                <div className="space-y-3">
-                  <h2 className="font-display text-2xl font-bold text-ink">
-                    Calm clarity before every spend
-                  </h2>
-                  <ul className="space-y-2.5 text-sm text-ink-2">
-                    <li className="flex items-center gap-2.5">
-                      <Lock className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
-                      No bank logins, cards, or payment links ever requested.
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <ShieldCheck className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
-                      Deterministic five-rule verdicts with plain-language reasons.
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <UserRound className="h-4 w-4 text-brand-text shrink-0" aria-hidden="true" />
-                      Export JSON/CSV or delete your account data anytime in Settings.
-                    </li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </aside>
         </div>
       </main>
 
