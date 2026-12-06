@@ -1,433 +1,415 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { RotateCcw } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { VerdictBadge } from './verdict-badge';
+import { TimeRibbon } from './time-ribbon';
+import { ProgressBar } from './progress-bar';
+import { SourceNote } from './source-note';
+import { ReasonList } from './reason-list';
+import { OutcomePicker } from './outcome-picker';
+import { Skeleton } from './skeleton';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  CheckCircle2,
-  AlertTriangle,
-  PauseCircle,
-  HelpCircle,
-  Clock,
-  Target,
-  Coins,
-  Landmark,
-  RotateCcw,
-  WifiOff,
-} from 'lucide-react';
+  CATEGORY_META,
+  formatINR,
+  formatNumberIN,
+  formatPercent,
+  formatWorkdays,
+} from '@/lib/format';
 import type { Category, Decision, Persona } from '@/lib/api/client';
-import { getPersonaConfig } from '@/contexts/PersonaContext';
+import type {
+  AlternativesResponse,
+  GoalRecord,
+  SpendOutcome,
+} from '@/contexts/SessionContext';
 import { cn } from '@/lib/utils';
-
-export type SpendOutcome = 'Purchased' | 'Delayed' | 'Skip' | 'Undecided';
-
-export interface StoredOutcomeRecord {
-  id: string;
-  amount: number;
-  category: Category;
-  decision: Decision;
-  outcome: SpendOutcome;
-  recordedAt: string;
-}
-
-export interface StoredGoal {
-  title: string;
-  targetAmount: number;
-  monthlyContribution: number;
-}
-
-export const OUTCOMES_STORAGE_KEY = 'clar_outcomes';
-export const GOAL_STORAGE_KEY = 'clar_goal';
 
 interface DecisionCardProps {
   decision: Decision;
   reasons: string[];
   persona: Persona;
-  amount?: number;
-  category?: Category;
-  monthlyIncome?: number;
-  goalActive?: boolean;
-  pauseSeconds?: number | null;
+  amount: number;
+  category: Category;
+  monthlyIncome: number;
+  hourlyIncome?: number;
+  goalActive: boolean;
+  isEssential?: boolean;
+  goal?: GoalRecord | null;
   timeCost?: { hours: number; label: string } | null;
   timeCostMessage?: string | null;
-  benchmarks?: {
-    fd?: string;
-    gold?: string;
-    festival?: string;
-    time?: string;
-  } | null;
-  benchmarksLoading?: boolean;
-  benchmarksError?: string | null;
-  onShowReasons: () => void;
+  alternatives?: AlternativesResponse | null;
+  alternativesLoading?: boolean;
+  alternativesError?: string | null;
+  selectedOutcome?: SpendOutcome | null;
+  onSelectOutcome?: (outcome: SpendOutcome) => Promise<void> | void;
   onReset: () => void;
+  hideOutcomePicker?: boolean;
 }
 
-const VERDICT_STYLES: Record<
-  Decision,
-  {
-    cardClass: string;
-    badgeClass: string;
-    iconWrap: string;
-  }
-> = {
+const HEADER_TINT: Record<Decision, { bg: string; bar: string; border: string }> = {
   ALLOW: {
-    cardClass:
-      'border-[var(--verdict-allow-border)] bg-[var(--verdict-allow-bg)]',
-    badgeClass:
-      'bg-[var(--verdict-allow)] text-white border-transparent',
-    iconWrap: 'bg-[var(--verdict-allow)]/15 text-[var(--verdict-allow)]',
+    bg: 'bg-[var(--verdict-allow-bg)]',
+    bar: 'bg-[var(--verdict-allow)]',
+    border: 'border-[var(--verdict-allow-border)]',
   },
   WARN: {
-    cardClass:
-      'border-[var(--verdict-warn-border)] bg-[var(--verdict-warn-bg)]',
-    badgeClass:
-      'bg-[var(--verdict-warn)] text-white border-transparent',
-    iconWrap: 'bg-[var(--verdict-warn)]/15 text-[var(--verdict-warn)]',
+    bg: 'bg-[var(--verdict-warn-bg)]',
+    bar: 'bg-[var(--verdict-warn)]',
+    border: 'border-[var(--verdict-warn-border)]',
   },
   REFLECT: {
-    cardClass:
-      'border-[var(--verdict-reflect-border)] bg-[var(--verdict-reflect-bg)]',
-    badgeClass:
-      'bg-[var(--verdict-reflect)] text-white border-transparent',
-    iconWrap: 'bg-[var(--verdict-reflect)]/15 text-[var(--verdict-reflect)]',
+    bg: 'bg-[var(--verdict-reflect-bg)]',
+    bar: 'bg-[var(--verdict-reflect)]',
+    border: 'border-[var(--verdict-reflect-border)]',
   },
 };
-
-const CATEGORY_LABELS: Record<string, string> = {
-  food: 'Food & Dining',
-  shopping: 'Shopping',
-  travel: 'Travel',
-  entertainment: 'Entertainment',
-  utilities: 'Utilities & Bills',
-  other: 'Other',
-  transport: 'Transport',
-  health: 'Health',
-};
-
-function formatINR(value: number) {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
-function DecisionIcon({ decision }: { decision: Decision }) {
-  const cls = 'h-7 w-7';
-  switch (decision) {
-    case 'ALLOW':
-      return <CheckCircle2 className={cls} aria-hidden="true" />;
-    case 'WARN':
-      return <AlertTriangle className={cls} aria-hidden="true" />;
-    case 'REFLECT':
-      return <PauseCircle className={cls} aria-hidden="true" />;
-  }
-}
 
 export function DecisionCard({
   decision,
   reasons,
-  persona,
-  amount = 0,
-  category = 'other',
-  monthlyIncome = 0,
-  goalActive = false,
-  pauseSeconds = null,
+  amount,
+  category,
+  monthlyIncome,
+  hourlyIncome = 0,
+  goalActive,
+  isEssential = false,
+  goal = null,
   timeCost = null,
   timeCostMessage = null,
-  benchmarks = null,
-  benchmarksLoading = false,
-  benchmarksError = null,
-  onShowReasons,
+  alternatives = null,
+  alternativesLoading = false,
+  alternativesError = null,
+  selectedOutcome = null,
+  onSelectOutcome,
   onReset,
+  hideOutcomePicker = false,
 }: DecisionCardProps) {
-  const personaConfig = getPersonaConfig(persona);
-  const styles = VERDICT_STYLES[decision];
-
-  const [recordedOutcome, setRecordedOutcome] = useState<SpendOutcome | null>(null);
-  const [savedGoal, setSavedGoal] = useState<StoredGoal | null>(null);
+  const prefersReducedMotion = useReducedMotion();
+  const [displayAmount, setDisplayAmount] = useState<number>(prefersReducedMotion ? amount : 0);
+  const [outcome, setOutcome] = useState<SpendOutcome | null>(selectedOutcome);
+  const [savingOutcome, setSavingOutcome] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    try {
-      const raw = localStorage.getItem(GOAL_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as StoredGoal;
-        if (parsed && parsed.title && parsed.monthlyContribution > 0) {
-          setSavedGoal(parsed);
-        }
-      }
-    } catch {
-      // ignore malformed local goal
-    }
-  }, []);
+    setOutcome(selectedOutcome);
+  }, [selectedOutcome]);
 
-  const handleRecordOutcome = (outcome: SpendOutcome) => {
-    setRecordedOutcome(outcome);
-    if (typeof window === 'undefined') return;
+  // Step 1 of ~700ms reveal: amount counts up over ~260ms
+  useEffect(() => {
+    if (prefersReducedMotion || amount <= 0) {
+      setDisplayAmount(amount);
+      return;
+    }
+    let raf = 0;
+    const duration = 260;
+    const start = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayAmount(Math.round(amount * eased));
+      if (progress < 1) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        setDisplayAmount(amount);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [amount, prefersReducedMotion]);
+
+  const hours = timeCost?.hours ?? (hourlyIncome > 0 ? Number((amount / hourlyIncome).toFixed(2)) : 0);
+  const incomePct = monthlyIncome > 0 && amount > 0 ? (amount / monthlyIncome) * 100 : null;
+
+  const monthlyContribution =
+    goal && goal.monthly_contribution > 0
+      ? goal.monthly_contribution
+      : monthlyIncome > 0
+        ? monthlyIncome * 0.2
+        : 0;
+  const delayMonths =
+    goalActive && monthlyContribution > 0 && amount > 0
+      ? Number((amount / monthlyContribution).toFixed(1))
+      : null;
+
+  const goalName = goal?.title || 'your savings goal';
+  const workLabel = hours > 0 ? formatWorkdays(hours) : null;
+
+  const plainSentence = (() => {
+    if (isEssential) {
+      if (workLabel && delayMonths) {
+        return `This essential expense is about ${workLabel} and shifts ${goalName} by ${delayMonths} months. Plan around it calmly.`;
+      }
+      if (workLabel) {
+        return `This essential expense represents about ${workLabel}. Take care of what you need.`;
+      }
+      return 'Marked as essential. Cover your core needs first and adjust other categories if needed.';
+    }
+
+    if (workLabel && delayMonths) {
+      return `This is about ${workLabel} and pushes ${goalName} back ${delayMonths} months.`;
+    }
+    if (workLabel) {
+      return `This equals about ${workLabel} at your current hourly rate.`;
+    }
+    return 'Evaluated deterministically from the numbers you shared.';
+  })();
+
+  const tint = HEADER_TINT[decision];
+  const categoryLabel = CATEGORY_META[category]?.label ?? category;
+
+  const handleChooseOutcome = async (next: SpendOutcome) => {
+    setOutcome(next);
+    setSavingOutcome(true);
     try {
-      const raw = localStorage.getItem(OUTCOMES_STORAGE_KEY);
-      const existing: StoredOutcomeRecord[] = raw ? JSON.parse(raw) : [];
-      const next: StoredOutcomeRecord[] = [
-        {
-          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-          amount,
-          category,
-          decision,
-          outcome,
-          recordedAt: new Date().toISOString(),
-        },
-        ...existing,
-      ].slice(0, 100);
-      localStorage.setItem(OUTCOMES_STORAGE_KEY, JSON.stringify(next));
+      await onSelectOutcome?.(next);
+      toast.success('Saved to your history');
     } catch {
-      // ignore storage errors
+      toast.error('Could not save your choice. Try again.');
+    } finally {
+      setSavingOutcome(false);
     }
   };
 
-  // Awareness calculations
-  const incomeSharePct =
-    monthlyIncome > 0 && amount > 0
-      ? ((amount / monthlyIncome) * 100).toFixed(1)
-      : null;
-
-  // Alignment calculation
-  const goalDelayMonths =
-    goalActive && amount > 0
-      ? savedGoal && savedGoal.monthlyContribution > 0
-        ? (amount / savedGoal.monthlyContribution).toFixed(1)
-        : monthlyIncome > 0
-          ? (amount / (monthlyIncome * 0.2)).toFixed(1)
-          : null
-      : null;
-
-  // Alternatives calculations (deterministic illustrations with assumptions stated)
-  const indicativeGoldPerGram = 7500;
-  const goldGrams = amount > 0 ? (amount / indicativeGoldPerGram).toFixed(3) : null;
-  const fdAnnualRate = 0.065;
-  const fdOneYearGain = amount > 0 ? Math.round(amount * fdAnnualRate) : 0;
-  const fdOneYearTotal = amount + fdOneYearGain;
-
-  const outcomeOptions: SpendOutcome[] = [
-    'Purchased',
-    'Delayed',
-    'Skip',
-    'Undecided',
-  ];
+  const goldEntry = alternatives?.gold;
+  const fdEntry = alternatives?.fd;
 
   return (
-    <Card className={cn('border-2 shadow-xl overflow-hidden clar-fade-up', styles.cardClass)}>
-      {/* Top: Amount, Category & Verdict */}
-      <CardHeader className="pb-4 border-b border-border/60">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <div className="flex items-center gap-2">
-            {amount > 0 && (
-              <span className="text-2xl font-bold font-mono tracking-tight text-foreground">
-                {formatINR(amount)}
-              </span>
-            )}
-            <Badge variant="outline" className="bg-card/80">
-              {CATEGORY_LABELS[category] ?? category}
-            </Badge>
-          </div>
-          <Badge className={cn('text-xs font-semibold px-2.5 py-1', styles.badgeClass)}>
-            {decision}
-          </Badge>
-        </div>
+    <article
+      aria-label="Spending check result"
+      className="space-y-5"
+    >
+      {/* Result Header with Verdict Wash (420ms wipe-in from left) */}
+      <div className={cn('relative overflow-hidden rounded-[16px] border bg-card', tint.border)}>
+        <motion.div
+          aria-hidden="true"
+          initial={prefersReducedMotion ? { opacity: 1 } : { scaleX: 0, opacity: 0.4 }}
+          animate={{ scaleX: 1, opacity: 1 }}
+          transition={
+            prefersReducedMotion
+              ? { duration: 0.1 }
+              : { duration: 0.42, ease: [0.22, 1, 0.36, 1] }
+          }
+          className={cn('absolute inset-0 origin-left pointer-events-none', tint.bg)}
+        />
+        <div
+          aria-hidden="true"
+          className={cn('absolute left-0 top-0 bottom-0 w-1', tint.bar)}
+        />
 
-        <div className="flex items-start gap-3">
-          <div
-            className={cn(
-              'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
-              styles.iconWrap
-            )}
-          >
-            <DecisionIcon decision={decision} />
+        <div className="relative p-5 sm:p-6 pl-6 sm:pl-7 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <VerdictBadge verdict={decision} size="md" />
+            <span className="text-sm text-muted-foreground">{categoryLabel}</span>
           </div>
-          <div>
-            <CardTitle className="text-xl font-semibold text-foreground">
-              {personaConfig.decisionLabels[decision]}
-            </CardTitle>
-            <CardDescription className="text-sm mt-1 text-muted-foreground">
-              {personaConfig.decisionDescriptions[decision]}
-            </CardDescription>
-          </div>
-        </div>
-      </CardHeader>
 
-      <CardContent className="flex flex-col gap-5 pt-5 bg-card/70">
-        {/* 1. Awareness */}
-        <section aria-label="Awareness" className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <Clock className="h-3.5 w-3.5 text-accent" />
-            Awareness
-          </h3>
-          <div className="rounded-lg border border-border bg-card p-3.5 space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-              <span className="font-medium text-foreground">
-                {timeCost
-                  ? timeCost.label
-                  : timeCostMessage || 'Work-hour cost unavailable'}
-              </span>
-              {incomeSharePct && (
-                <span className="text-xs font-mono px-2 py-0.5 rounded bg-muted text-foreground">
-                  {incomeSharePct}% of monthly income
-                </span>
-              )}
-            </div>
-            {timeCost && (
-              <div className="space-y-1">
-                <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-                  <div
-                    className="h-full bg-accent transition-all"
-                    style={{
-                      width: `${Math.min(100, (timeCost.hours / 8) * 100)}%`,
-                    }}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Compared against an 8-hour workday
-                </p>
-              </div>
-            )}
-            {pauseSeconds !== null && (
+          <div className="space-y-1.5">
+            <p className="font-display text-[36px] sm:text-[42px] font-bold leading-tight text-foreground tabular-nums">
+              {formatINR(displayAmount)}
+            </p>
+            <p className="text-base text-foreground leading-relaxed">{plainSentence}</p>
+            {isEssential && (
               <p className="text-xs text-muted-foreground">
-                You paused for {pauseSeconds}s before evaluating this spend.
+                Essential expense noted: numbers shown for clarity, never to discourage necessities.
               </p>
             )}
           </div>
-        </section>
+        </div>
+      </div>
 
-        {/* 2. Alignment */}
-        <section aria-label="Alignment" className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <Target className="h-3.5 w-3.5 text-accent" />
-            Alignment
-          </h3>
-          <div className="rounded-lg border border-border bg-card p-3.5 text-sm">
-            {goalActive && goalDelayMonths ? (
-              <p className="text-foreground">
-                {savedGoal
-                  ? `Funded from your "${savedGoal.title}" goal: this moves your goal back about ${goalDelayMonths} months.`
-                  : `With an active savings goal: this equals about ${goalDelayMonths} months of a 20% monthly savings allocation.`}
-              </p>
-            ) : (
-              <p className="text-muted-foreground">
-                No active savings goal linked. Set a goal on the Dashboard to see exact timeline impact.
-              </p>
-            )}
-          </div>
-        </section>
-
-        {/* 3. Alternatives */}
-        <section aria-label="Alternatives" className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-            <Coins className="h-3.5 w-3.5 text-accent" />
-            Alternatives
-          </h3>
-          <div className="rounded-lg border border-border bg-card p-3.5 space-y-2.5 text-sm">
-            {benchmarksLoading ? (
-              <p className="text-xs text-muted-foreground">
-                Loading benchmark comparisons…
-              </p>
-            ) : benchmarksError ? (
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <WifiOff className="h-4 w-4 shrink-0" />
-                <span>
-                  Live benchmark provider unavailable — showing deterministic local illustrations.
-                </span>
-              </div>
-            ) : null}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="rounded-md bg-muted/60 p-2.5 space-y-1">
-                <div className="flex items-center gap-1.5 font-medium text-foreground">
-                  <Coins className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-                  Gold Equivalent
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {goldGrams
-                    ? `~${goldGrams} g of 24K gold (at ₹${indicativeGoldPerGram.toLocaleString('en-IN')}/g indicative)`
-                    : benchmarks?.gold || 'Gold illustration unavailable'}
-                </p>
-              </div>
-
-              <div className="rounded-md bg-muted/60 p-2.5 space-y-1">
-                <div className="flex items-center gap-1.5 font-medium text-foreground">
-                  <Landmark className="h-4 w-4 text-accent" />
-                  Fixed Deposit (1 yr)
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {amount > 0
-                    ? `${formatINR(fdOneYearTotal)} (+${formatINR(fdOneYearGain)} at 6.5% p.a., pre-tax)`
-                    : benchmarks?.fd || 'FD illustration unavailable'}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* 4. Record Outcome */}
-        <section aria-label="Record outcome" className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              Record Your Choice
-            </h3>
-            {recordedOutcome && (
-              <Badge variant="secondary" className="text-xs">
-                Recorded: {recordedOutcome}
-              </Badge>
-            )}
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {outcomeOptions.map((option) => (
-              <Button
-                key={option}
-                type="button"
-                size="sm"
-                variant={recordedOutcome === option ? 'default' : 'outline'}
-                onClick={() => handleRecordOutcome(option)}
-                className="w-full"
-              >
-                {option}
-              </Button>
-            ))}
-          </div>
-        </section>
-
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-2 pt-2 border-t border-border/60">
-          {reasons.length > 0 && (
-            <Button
-              variant="outline"
-              onClick={onShowReasons}
-              className="flex-1 bg-card"
-            >
-              <HelpCircle className="mr-2 h-4 w-4" />
-              Why this decision? ({reasons.length})
-            </Button>
+      {/* 1. What it costs you */}
+      <motion.section
+        aria-label="What it costs you"
+        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: prefersReducedMotion ? 0.1 : 0.22, delay: prefersReducedMotion ? 0 : 0.12 }}
+        className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold font-display text-foreground">
+            What it costs you
+          </h2>
+          {incomePct !== null && (
+            <span className="text-sm font-medium text-muted-foreground tabular-nums">
+              {formatPercent(incomePct, 1)} of monthly income
+            </span>
           )}
-          <Button
-            variant="ghost"
-            onClick={onReset}
-            className="flex-1 text-muted-foreground"
-          >
-            <RotateCcw className="mr-2 h-4 w-4" />
-            Check Another Spend
-          </Button>
         </div>
+
+        {hours > 0 && hourlyIncome > 0 ? (
+          <TimeRibbon
+            hours={hours}
+            hourlyRate={hourlyIncome}
+            amount={amount}
+            animate={!prefersReducedMotion}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {timeCostMessage || 'Enter an hourly rate above Rs 0 to see the work-day ribbon.'}
+          </p>
+        )}
+      </motion.section>
+
+      {/* 2. What it does to your goal */}
+      <motion.section
+        aria-label="What it does to your goal"
+        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: prefersReducedMotion ? 0.1 : 0.22, delay: prefersReducedMotion ? 0 : 0.32 }}
+        className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-3.5"
+      >
+        <h2 className="text-lg font-semibold font-display text-foreground">
+          What it does to your goal
+        </h2>
+
+        {goalActive && delayMonths !== null ? (
+          <>
+            <ProgressBar
+              label={goal?.title || 'Monthly savings target'}
+              value={goal?.saved_amount ?? 0}
+              max={goal?.target_amount ?? Math.max(amount * 4, 60000)}
+              ghostValue={amount}
+              valueLabel={
+                goal?.target_amount
+                  ? `${formatINR(goal.saved_amount ?? 0)} of ${formatINR(goal.target_amount)}`
+                  : `${formatINR(monthlyContribution)} / month`
+              }
+              ghostLabel={`This spend equals ${delayMonths} months of saving toward ${goalName}.`}
+              tone={decision === 'REFLECT' ? 'reflect' : decision === 'WARN' ? 'warn' : 'clarity'}
+            />
+          </>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Goal tracking is turned off for this check. Turn on an active goal to measure timeline impact.
+          </p>
+        )}
+      </motion.section>
+
+      {/* 3. What else this money could be */}
+      <motion.section
+        aria-label="What else this money could be"
+        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: prefersReducedMotion ? 0.1 : 0.22, delay: prefersReducedMotion ? 0 : 0.42 }}
+        className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4"
+      >
+        <h2 className="text-lg font-semibold font-display text-foreground">
+          What else this money could be
+        </h2>
+
+        {alternativesLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Skeleton variant="panel" className="h-24" />
+            <Skeleton variant="panel" className="h-24" />
+          </div>
+        ) : alternativesError ? (
+          <p className="text-sm text-muted-foreground">
+            Reference benchmarks are temporarily offline. Your decision is unaffected.
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Gold card */}
+            <div className="rounded-[12px] border border-border bg-background/60 p-4 space-y-2">
+              <p className="text-sm font-medium text-foreground">24K gold equivalent</p>
+              {goldEntry && goldEntry.value !== null ? (
+                <p className="text-xl font-semibold font-display text-foreground tabular-nums">
+                  {Number(goldEntry.value).toFixed(3)} g
+                  {goldEntry.price_per_gram_inr ? (
+                    <span className="text-xs font-sans font-normal text-muted-foreground ml-1.5">
+                      (at {formatINR(Number(goldEntry.price_per_gram_inr))}/g)
+                    </span>
+                  ) : null}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Spot gold price unavailable right now.
+                </p>
+              )}
+              <SourceNote
+                source={goldEntry?.source || 'gold-api.com'}
+                sourceUrl={goldEntry?.source_url}
+                fetchedAt={goldEntry?.fetched_at}
+                cacheState={goldEntry?.cache_state || 'unavailable'}
+                note={goldEntry?.attribution}
+              />
+            </div>
+
+            {/* FD card */}
+            <div className="rounded-[12px] border border-border bg-background/60 p-4 space-y-2">
+              <p className="text-sm font-medium text-foreground">1-year fixed deposit</p>
+              {fdEntry && fdEntry.value !== null ? (
+                <p className="text-xl font-semibold font-display text-foreground tabular-nums">
+                  {formatINR(Number(fdEntry.value))}
+                  {fdEntry.annual_rate_percent ? (
+                    <span className="text-xs font-sans font-normal text-muted-foreground ml-1.5">
+                      (at {formatNumberIN(Number(fdEntry.annual_rate_percent), { maximumFractionDigits: 2 })}% p.a.)
+                    </span>
+                  ) : null}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Indicative bank FD illustration pending verified rate.
+                </p>
+              )}
+              <SourceNote
+                source={
+                  fdEntry?.source && fdEntry.source !== 'unverified'
+                    ? fdEntry.source
+                    : 'Indicative reference'
+                }
+                sourceUrl={fdEntry?.source_url || undefined}
+                fetchedAt={fdEntry?.fetched_at}
+                cacheState={fdEntry?.cache_state || 'unavailable'}
+                note={fdEntry?.note}
+              />
+            </div>
+          </div>
+        )}
+      </motion.section>
+
+      {/* 4. Why we said this (open by default for WARN & REFLECT, expands last) */}
+      <motion.div
+        initial={prefersReducedMotion ? { opacity: 1 } : { opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: prefersReducedMotion ? 0.1 : 0.22, delay: prefersReducedMotion ? 0 : 0.56 }}
+      >
+        <ReasonList
+          reasons={reasons}
+          defaultOpen={decision === 'WARN' || decision === 'REFLECT'}
+        />
+      </motion.div>
+
+      {/* 5. What will you do? */}
+      {!hideOutcomePicker && (
+        <section
+          aria-label="What will you do"
+          className="rounded-[16px] border border-border bg-card p-5 sm:p-6"
+        >
+          <OutcomePicker
+            value={outcome}
+            onSelect={handleChooseOutcome}
+            saving={savingOutcome}
+          />
+        </section>
+      )}
+
+      {/* Footer action & quiet reminder */}
+      <div className="space-y-3 pt-1">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onReset}
+          className="w-full min-h-[44px] rounded-[10px] bg-card"
+        >
+          <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
+          Check another spend
+        </Button>
 
         <p className="text-center text-xs text-muted-foreground">
-          {personaConfig.encouragement}
+          This is a suggestion. The decision is yours.
         </p>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }

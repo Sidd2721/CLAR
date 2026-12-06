@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useQuery } from '@tanstack/react-query';
 import {
   BarChart,
   Bar,
@@ -11,213 +12,186 @@ import {
   ResponsiveContainer,
   Cell,
 } from 'recharts';
-import { LogIn, Calendar } from 'lucide-react';
+import { LogIn } from 'lucide-react';
 
-import { Navbar } from '@/components/clar/navbar';
-import { Loader } from '@/components/clar/loader';
-import { ErrorDisplay } from '@/components/clar/error-display';
+import { TopBar } from '@/components/clar/top-bar';
+import { BottomBar } from '@/components/clar/bottom-bar';
+import { MonthStepper } from '@/components/clar/month-stepper';
+import { StatLine } from '@/components/clar/stat-line';
+import { ChartFrame } from '@/components/clar/chart-frame';
+import { EmptyState } from '@/components/clar/empty-state';
+import { ErrorState } from '@/components/clar/error-state';
+import { Skeleton } from '@/components/clar/skeleton';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  APIError,
-  getMonthlyInsights,
-  getToken,
-  type MonthlyInsights,
-} from '@/lib/api/client';
 
-const BAR_COLORS: Record<string, string> = {
-  Allow: '#16A34A',
-  Warn: '#D97706',
-  Reflect: '#DC2626',
-};
+import { useSession } from '@/contexts/SessionContext';
+import { APIError, getMonthlyInsights, getToken } from '@/lib/api/client';
+import { formatMonthName, formatMonthYear, formatPercent, VERDICT_META } from '@/lib/format';
 
 export default function InsightsPage() {
+  const { handleSessionExpired } = useSession();
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
   const [month, setMonth] = useState(now.getMonth() + 1);
-  const [data, setData] = useState<MonthlyInsights | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [loggedOut, setLoggedOut] = useState(false);
-
-  const load = async () => {
-    if (!getToken()) {
-      setLoggedOut(true);
-      return;
-    }
-    setLoggedOut(false);
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await getMonthlyInsights(year, month);
-      setData(res);
-    } catch (err) {
-      if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
-        setLoggedOut(true);
-      } else {
-        setError(err instanceof Error ? err.message : 'Failed to load insights');
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    if (getToken()) {
-      load();
-    } else {
-      setLoggedOut(true);
-    }
+    setMounted(true);
   }, []);
+
+  const hasToken = mounted && Boolean(getToken());
+
+  const insightsQuery = useQuery({
+    queryKey: ['monthly-insights', year, month],
+    queryFn: () => getMonthlyInsights(year, month),
+    enabled: hasToken,
+    staleTime: 30_000,
+  });
+
+  useEffect(() => {
+    const err = insightsQuery.error;
+    if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
+      handleSessionExpired();
+    }
+  }, [insightsQuery.error, handleSessionExpired]);
+
+  const data = insightsQuery.data;
+  const monthName = formatMonthName(year, month);
+  const monthYearLabel = formatMonthYear(year, month);
 
   const chartData = data
     ? [
-        { name: 'Allow', value: data.allow },
-        { name: 'Warn', value: data.warn },
-        { name: 'Reflect', value: data.reflect },
+        { name: VERDICT_META.ALLOW.label, value: data.allow, color: 'var(--verdict-allow)' },
+        { name: VERDICT_META.WARN.label, value: data.warn, color: 'var(--verdict-warn)' },
+        { name: VERDICT_META.REFLECT.label, value: data.reflect, color: 'var(--verdict-reflect)' },
       ]
     : [];
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <Navbar />
+      <TopBar />
 
-      <main className="flex-1 container mx-auto px-4 py-8">
-        <div className="max-w-3xl mx-auto space-y-6">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-              Monthly Insights
-            </h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Review your monthly decision distribution and mindful pause rate.
-            </p>
-          </div>
+      <main className="flex-1 pb-24 md:pb-12">
+        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+          <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-1.5">
+              <h1 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
+                Monthly insights
+              </h1>
+              <p className="text-base text-muted-foreground">
+                {!mounted || !hasToken
+                  ? 'See how often your checks prompted a pause each month.'
+                  : data && data.total > 0
+                    ? `In ${monthName}, ${formatPercent(Math.round(data.mindful_rate))} of your checks made you pause.`
+                    : `Review your verdict mix for ${monthYearLabel}.`}
+              </p>
+            </div>
 
-          {loggedOut ? (
-            <Card className="border border-border">
-              <CardHeader>
-                <CardTitle>Sign in to view Insights</CardTitle>
-                <CardDescription>
-                  Monthly insights are scoped to your authenticated account.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Link href="/login">
-                  <Button>
-                    <LogIn className="mr-2 h-4 w-4" />
-                    Sign In
-                  </Button>
+            {hasToken && (
+              <MonthStepper
+                year={year}
+                month={month}
+                onChange={(y, m) => {
+                  setYear(y);
+                  setMonth(m);
+                }}
+              />
+            )}
+          </header>
+
+          {!mounted ? (
+            <div className="space-y-4">
+              <Skeleton variant="panel" className="h-28" />
+              <Skeleton variant="panel" className="h-64" />
+            </div>
+          ) : !hasToken ? (
+            <div className="rounded-[16px] border border-border bg-card p-6 sm:p-8 space-y-4">
+              <h2 className="text-xl font-semibold font-display text-foreground">
+                Sign in to view insights
+              </h2>
+              <p className="text-sm text-muted-foreground max-w-lg">
+                Monthly summaries are calculated from your saved spending checks.
+              </p>
+              <Button asChild className="min-h-[44px] rounded-[10px]">
+                <Link href="/login?next=/insights">
+                  <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Sign in
                 </Link>
-              </CardContent>
-            </Card>
-          ) : (
-            <>
-              <Card className="border border-border">
-                <CardContent className="pt-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="insights-year">Year</Label>
-                      <Input
-                        id="insights-year"
-                        type="number"
-                        value={year}
-                        onChange={(e) => setYear(Number(e.target.value))}
-                        min="2020"
-                        max="2100"
-                      />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="insights-month">Month (1–12)</Label>
-                      <Input
-                        id="insights-month"
-                        type="number"
-                        value={month}
-                        onChange={(e) => setMonth(Number(e.target.value))}
-                        min="1"
-                        max="12"
-                      />
-                    </div>
-                    <Button onClick={load} disabled={loading} className="w-full">
-                      <Calendar className="mr-2 h-4 w-4" />
-                      View Month
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+              </Button>
+            </div>
+          ) : insightsQuery.isLoading ? (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Skeleton variant="panel" className="h-28" />
+                <Skeleton variant="panel" className="h-28" />
+              </div>
+              <Skeleton variant="panel" className="h-72" />
+            </div>
+          ) : insightsQuery.error ? (
+            <ErrorState
+              message={
+                insightsQuery.error instanceof Error
+                  ? insightsQuery.error.message
+                  : 'Could not load monthly insights. Try again.'
+              }
+              onRetry={() => insightsQuery.refetch()}
+            />
+          ) : data ? (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <StatLine label="Total checks" value={data.total} />
+                <StatLine
+                  label="Pause rate"
+                  value={formatPercent(Math.round(data.mindful_rate))}
+                  tone="clarity"
+                />
+              </div>
 
-              {loading && (
-                <div className="py-10">
-                  <Loader size="md" text="Loading monthly insights…" />
-                </div>
+              {data.total === 0 ? (
+                <EmptyState
+                  title={`No checks recorded in ${monthYearLabel}`}
+                  description="Run a spending check to see your verdict distribution for the month."
+                  actionLabel="Check a spend"
+                  actionHref="/check"
+                />
+              ) : (
+                <ChartFrame
+                  title={`Checks in ${monthYearLabel}`}
+                  height={260}
+                  footer="Pause rate is the share of checks that returned Think twice or Pause and reconsider."
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={chartData}>
+                      <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
+                      <Tooltip
+                        formatter={(val: number) => [val, 'Checks']}
+                        contentStyle={{
+                          borderRadius: '10px',
+                          borderColor: 'var(--border)',
+                          backgroundColor: 'var(--card)',
+                          color: 'var(--foreground)',
+                        }}
+                      />
+                      <Bar dataKey="value" radius={[6, 6, 0, 0]} isAnimationActive={false}>
+                        {chartData.map((entry) => (
+                          <Cell key={entry.name} fill={entry.color} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartFrame>
               )}
 
-              {error && <ErrorDisplay message={error} onRetry={load} />}
-
-              {data && !loading && (
-                <div className="grid grid-cols-1 gap-6">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <Card className="border border-border">
-                      <CardHeader className="pb-2">
-                        <CardDescription>Total Decisions Evaluated</CardDescription>
-                        <CardTitle className="text-3xl font-mono">{data.total}</CardTitle>
-                      </CardHeader>
-                    </Card>
-                    <Card className="border border-border">
-                      <CardHeader className="pb-2">
-                        <CardDescription>Mindful Pause Rate (WARN + REFLECT)</CardDescription>
-                        <CardTitle className="text-3xl font-mono text-accent">
-                          {data.mindful_rate}%
-                        </CardTitle>
-                      </CardHeader>
-                    </Card>
-                  </div>
-
-                  {data.total === 0 ? (
-                    <Card className="border border-border">
-                      <CardContent className="pt-6 text-sm text-muted-foreground">
-                        No decisions recorded for {year}-{String(month).padStart(2, '0')}.
-                      </CardContent>
-                    </Card>
-                  ) : (
-                    <Card className="border border-border">
-                      <CardHeader>
-                        <CardTitle className="text-base">
-                          Verdict Distribution ({year}-{String(month).padStart(2, '0')})
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent className="h-64">
-                        <ResponsiveContainer width="100%" height="100%">
-                          <BarChart data={chartData}>
-                            <XAxis dataKey="name" />
-                            <YAxis allowDecimals={false} />
-                            <Tooltip />
-                            <Bar dataKey="value" radius={[6, 6, 0, 0]} isAnimationActive={false}>
-                              {chartData.map((entry) => (
-                                <Cell
-                                  key={entry.name}
-                                  fill={BAR_COLORS[entry.name] || '#0D9488'}
-                                />
-                              ))}
-                            </Bar>
-                          </BarChart>
-                        </ResponsiveContainer>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-              )}
-            </>
-          )}
+              <p className="text-xs text-muted-foreground">
+                Pause rate = (Think twice + Pause and reconsider) / total checks in {monthYearLabel}.
+              </p>
+            </div>
+          ) : null}
         </div>
       </main>
+
+      <BottomBar />
     </div>
   );
 }

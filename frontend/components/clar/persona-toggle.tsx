@@ -17,20 +17,20 @@ export function PersonaToggle({ value, onChange }: PersonaToggleProps) {
   const handleSelect = onChange ?? ctx.setPersona;
 
   return (
-    <div className="flex flex-col gap-2 mb-6">
-      <div className="flex items-center justify-between">
-        <span className="text-sm font-medium text-foreground">
-          Decision Profile Persona
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span id="persona-group-label" className="text-sm font-medium text-foreground">
+          Perspective
         </span>
         <span className="text-xs text-muted-foreground">
-          Saved to profile
+          Wording only, same rule thresholds
         </span>
       </div>
 
       <div
         role="radiogroup"
-        aria-label="Decision profile persona"
-        className="grid grid-cols-3 gap-1.5 p-1 bg-muted rounded-lg border border-border"
+        aria-labelledby="persona-group-label"
+        className="grid grid-cols-3 gap-1.5 p-1 bg-muted rounded-[12px] border border-border"
       >
         {PERSONA_OPTIONS.map((option) => {
           const selected = activePersona === option;
@@ -42,9 +42,9 @@ export function PersonaToggle({ value, onChange }: PersonaToggleProps) {
               aria-checked={selected}
               onClick={() => handleSelect(option)}
               className={cn(
-                'px-3 py-2 text-xs sm:text-sm font-medium rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-ring',
+                'min-h-[40px] px-3 py-2 text-sm font-medium rounded-[8px] transition-colors',
                 selected
-                  ? 'bg-card text-foreground shadow-xs border border-border'
+                  ? 'bg-card text-foreground border border-border'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >

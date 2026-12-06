@@ -1,166 +1,228 @@
 import Link from 'next/link';
+import { Shield, Wallet, EyeOff } from 'lucide-react';
+import { TopBar } from '@/components/clar/top-bar';
+import { BottomBar } from '@/components/clar/bottom-bar';
+import { LandingPreview } from '@/components/clar/landing-preview';
+import { VerdictBadge } from '@/components/clar/verdict-badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Navbar } from '@/components/clar/navbar';
-import {
-  Shield,
-  Eye,
-  Wallet,
-  ArrowRight,
-  CheckCircle2,
-  ShieldCheck,
-} from 'lucide-react';
+
+const FIVE_RULES = [
+  {
+    name: 'Daily pace',
+    detail: 'Making five or more purchases in one day raises a caution signal.',
+  },
+  {
+    name: 'Small spends adding up',
+    detail: 'Reaching Rs 3,000 or more in small frequent buys this month adds weight.',
+  },
+  {
+    name: 'Work effort',
+    detail: 'Spending eight or more hours of your work on a single item triggers a pause check.',
+  },
+  {
+    name: 'Goal impact',
+    detail: 'When a savings goal is active, spending 20% or more of monthly income weighs heavily.',
+  },
+  {
+    name: 'Large-amount pause',
+    detail: 'Any single purchase of Rs 5,000 or more prompts an extra check before you pay.',
+  },
+];
 
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
-      <Navbar />
+      <TopBar />
 
-      <main className="flex-1">
+      <main className="flex-1 pb-20 md:pb-12">
         {/* Hero */}
-        <section className="clar-grid-bg border-b border-border/60">
-          <div className="container mx-auto px-4 py-16 md:py-24 text-center clar-fade-up">
-            <div className="max-w-3xl mx-auto">
-            <Badge
-              variant="secondary"
-              className="mb-4 px-3 py-1 text-xs font-medium border border-border"
-            >
-              Deterministic Pre-Spend Decision Clarity
-            </Badge>
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-6">
-              Think Clearly Before You Spend
-            </h1>
-            <p className="text-base sm:text-xl text-muted-foreground leading-relaxed mb-8">
-              Type an amount and category before you buy. CLAR gives you{' '}
-              <span className="font-semibold text-[var(--verdict-allow)]">ALLOW</span>,{' '}
-              <span className="font-semibold text-[var(--verdict-warn)]">WARN</span>, or{' '}
-              <span className="font-semibold text-[var(--verdict-reflect)]">REFLECT</span>{' '}
-              with plain-language reasons, work-hour cost, and goal alignment.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Link href="/app">
-                <Button size="lg" className="w-full sm:w-auto px-8 shadow-sm transition-transform hover:-translate-y-0.5">
-                  Check a Spend
-                  <ArrowRight className="ml-2 h-4 w-4" />
+        <section className="border-b border-border bg-background">
+          <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-12 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="lg:col-span-6 space-y-6">
+              <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[56px] font-bold leading-[1.08] tracking-tight text-foreground">
+                See what a purchase really costs you before you pay.
+              </h1>
+              <p className="text-lg text-muted-foreground leading-relaxed max-w-[54ch]">
+                CLAR gives you a calm pause before checkout: work hours spent, goal delay,
+                and plain reasons using the same five rules every time.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button
+                  asChild
+                  size="lg"
+                  className="min-h-[44px] px-6 rounded-[10px] bg-primary text-primary-foreground"
+                >
+                  <Link href="/check">Check a spend</Link>
                 </Button>
-              </Link>
-              <Link href="/sandbox">
-                <Button size="lg" variant="outline" className="w-full sm:w-auto px-8 transition-transform hover:-translate-y-0.5">
-                  Try Sandbox
+                <Button
+                  asChild
+                  variant="outline"
+                  size="lg"
+                  className="min-h-[44px] px-5 rounded-[10px] bg-card"
+                >
+                  <Link href="/login">Sign in</Link>
                 </Button>
-              </Link>
-              <Link href="/login">
-                <Button size="lg" variant="ghost" className="w-full sm:w-auto px-6">
-                  Quick Sign-In
-                </Button>
-              </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6">
+              <LandingPreview />
             </div>
           </div>
+        </section>
+
+        {/* Three guarantees as one calm row */}
+        <section aria-label="Privacy guarantees" className="border-b border-border bg-card">
+          <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:divide-x md:divide-border">
+              <div className="flex items-start gap-3 md:pr-6">
+                <Shield className="h-5 w-5 text-[var(--clarity)] shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <h2 className="text-base font-semibold text-foreground">No bank access</h2>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Never asks for bank logins, cards, or account links.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 md:px-6">
+                <Wallet className="h-5 w-5 text-[var(--clarity)] shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <h2 className="text-base font-semibold text-foreground">No payments</h2>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Never holds, moves, or blocks your money. You decide.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-start gap-3 md:pl-6">
+                <EyeOff className="h-5 w-5 text-[var(--clarity)] shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <h2 className="text-base font-semibold text-foreground">No tracking</h2>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    Only evaluates the numbers you type in during your check.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
-        {/* Privacy Guarantees */}
-        <section aria-label="Privacy guarantees" className="container mx-auto px-4 py-12">
-          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[
-              {
-                icon: Shield,
-                title: 'No Bank Access',
-                text: 'CLAR never connects to bank accounts or financial institutions.',
-              },
-              {
-                icon: Wallet,
-                title: 'No Payments',
-                text: 'CLAR never moves, holds, or blocks money. You stay in full control.',
-              },
-              {
-                icon: Eye,
-                title: 'No Tracking',
-                text: 'No background transaction tracking, no behavioral ads, no data selling.',
-              },
-            ].map(({ icon: Icon, title, text }) => (
-              <Card key={title} className="border border-border shadow-sm bg-card clar-card-hover">
-                <CardContent className="pt-6">
-                  <div className="w-11 h-11 rounded-lg bg-accent/15 flex items-center justify-center mb-4">
-                    <Icon className="h-5 w-5 text-accent" aria-hidden="true" />
-                  </div>
-                  <h2 className="font-semibold text-base mb-1.5">{title}</h2>
-                  <p className="text-sm text-muted-foreground">{text}</p>
-                </CardContent>
-              </Card>
-            ))}
+        {/* How a check works — real numbered sequence */}
+        <section className="max-w-[1120px] mx-auto px-4 sm:px-6 py-14 space-y-8">
+          <div className="max-w-2xl space-y-2">
+            <h2 className="font-display text-[28px] sm:text-[36px] font-semibold leading-tight text-foreground">
+              How a check works
+            </h2>
+            <p className="text-base text-muted-foreground">
+              Three steps, taking about twenty seconds before you pay.
+            </p>
           </div>
-        </section>
 
-        {/* How It Works */}
-        <section id="how-it-works" className="container mx-auto px-4 py-12">
-          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6">
+          <ol className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {[
               {
                 step: 1,
-                title: 'Enter Your Intent',
-                text: 'Provide the amount, category, and basic income context.',
+                title: 'Enter the amount and category',
+                body: 'Add what you plan to spend and whether it is an essential expense.',
               },
               {
                 step: 2,
-                title: 'Get Deterministic Reasoning',
-                text: 'Five transparent rules evaluate your intent—same input always gives the same answer.',
+                title: 'See your time cost and verdict',
+                body: 'Five deterministic rules weigh work hours, daily pace, and your active goal.',
               },
               {
                 step: 3,
-                title: 'Choose Your Outcome',
-                text: 'See work-hour cost, goal impact, and alternatives, then record your own choice.',
+                title: 'Record what you choose',
+                body: 'Decide whether to buy, wait, or skip. Your history reflects only your choice.',
               },
-            ].map(({ step, title, text }) => (
-              <div key={step} className="flex items-start gap-4 p-5 rounded-xl border border-border bg-card clar-card-hover">
-                <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-semibold shrink-0">
-                  {step}
-                </div>
-                <div>
-                  <h3 className="font-semibold text-base mb-1">{title}</h3>
-                  <p className="text-sm text-muted-foreground">{text}</p>
-                </div>
-              </div>
+            ].map((item) => (
+              <li
+                key={item.step}
+                className="rounded-[16px] border border-border bg-card p-6 space-y-3"
+              >
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-secondary text-sm font-semibold text-foreground tabular-nums">
+                  {item.step}
+                </span>
+                <h3 className="text-lg font-semibold font-display text-foreground">
+                  {item.title}
+                </h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{item.body}</p>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
 
-        {/* Core Principles */}
-        <section className="container mx-auto px-4 py-12">
-          <div className="max-w-4xl mx-auto grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {[
-              'Deterministic decisions — zero randomness',
-              'Explainable reasons in plain English',
-              'Privacy-first — no bank credentials ever',
-              'User-controlled outcomes & local goal alignment',
-            ].map((text) => (
-              <div
-                key={text}
-                className="flex items-center gap-3 p-4 rounded-xl border border-border bg-card"
-              >
-                <CheckCircle2 className="h-5 w-5 text-[var(--verdict-allow)] shrink-0" aria-hidden="true" />
-                <p className="text-sm font-medium">{text}</p>
+        {/* Five rules + Static sample result */}
+        <section className="border-t border-border bg-card">
+          <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 lg:grid-cols-12 gap-10">
+            <div className="lg:col-span-7 space-y-6">
+              <div className="space-y-2">
+                <h2 className="font-display text-[28px] font-semibold text-foreground">
+                  Five clear rules, no guesswork
+                </h2>
+                <p className="text-base font-medium text-[var(--clarity)]">
+                  Same answer every time for the same inputs.
+                </p>
               </div>
-            ))}
+
+              <ul className="divide-y divide-border rounded-[16px] border border-border bg-background/60">
+                {FIVE_RULES.map((rule) => (
+                  <li key={rule.name} className="px-5 py-4 space-y-1">
+                    <p className="text-sm font-semibold text-foreground">{rule.name}</p>
+                    <p className="text-sm text-muted-foreground">{rule.detail}</p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="lg:col-span-5 space-y-5">
+              <div className="space-y-2">
+                <h2 className="font-display text-[28px] font-semibold text-foreground">
+                  Three outcomes by sight
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Every verdict pairs a clear icon, tint, and plain words.
+                </p>
+              </div>
+
+              <div className="rounded-[16px] border border-border bg-background/60 p-5 space-y-4">
+                <div className="space-y-2 pb-4 border-b border-border">
+                  <VerdictBadge verdict="ALLOW" size="sm" />
+                  <p className="text-sm text-muted-foreground">
+                    Fits within your daily pace, work hours, and monthly savings goal.
+                  </p>
+                </div>
+
+                <div className="space-y-2 pb-4 border-b border-border">
+                  <VerdictBadge verdict="WARN" size="sm" />
+                  <p className="text-sm text-muted-foreground">
+                    One or two signals fired, such as repeated daily buys or high work hours.
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  <VerdictBadge verdict="REFLECT" size="sm" />
+                  <p className="text-sm text-muted-foreground">
+                    Multiple signals fired, like a Rs 6,000 shopping spend that slows your goal.
+                  </p>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-border bg-card mt-12">
-        <div className="container mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded bg-primary flex items-center justify-center">
-              <ShieldCheck className="h-4 w-4 text-accent" aria-hidden="true" />
-            </div>
-            <span className="font-semibold text-sm">CLAR</span>
-          </div>
-          <p className="text-xs text-muted-foreground text-center">
+      <footer className="border-t border-border bg-background pb-20 md:pb-6">
+        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">CLAR</span>
+          <p className="text-center">
             No bank access. No payments. No tracking. Accountable clarity before you spend.
           </p>
         </div>
       </footer>
+
+      <BottomBar />
     </div>
   );
 }
