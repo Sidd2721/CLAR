@@ -27,10 +27,8 @@ def evaluate_intent(intent: IntentSchema) -> DecisionResult:
     # Calculate base weight
     total_weight = sum(r.decision_weight for r in rule_results)
 
-    # NEW: Persona Multiplier (Requirement from Phase 7) 
-    # Seniors are treated with more caution (1.5x weight)
-    if intent.persona.lower() == "senior":
-        total_weight *= 1.5
+    # Persona multiplier removed on 2026-12-06: personas are presentation-only
+    # and must never alter deterministic decision thresholds or outcomes.
 
     # Determine final decision based on thresholds [cite: 28]
     if total_weight >= 5:

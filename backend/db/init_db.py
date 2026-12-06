@@ -1,6 +1,12 @@
 from backend.db.session import engine
 from backend.db.base import Base
-from backend.db.models import DecisionLog
+import backend.db.models  # noqa: F401 - register all models on Base.metadata
 
-Base.metadata.create_all(bind=engine)
-print("Database tables created")
+
+def init_db() -> None:
+    Base.metadata.create_all(bind=engine)
+
+
+if __name__ == "__main__":
+    init_db()
+    print("Database tables created")

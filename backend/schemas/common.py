@@ -20,3 +20,5 @@ class Category(str, Enum):
     ENTERTAINMENT = "entertainment"
     UTILITIES = "utilities"
     OTHER = "other"
+    TRANSPORT = "transport"
+    HEALTH = "health"

@@ -1,16 +1,12 @@
-from datetime import datetime
+from __future__ import annotations
 
-def context():
-    month = datetime.now().month
+from datetime import datetime, timezone
+from typing import Any
 
-    festivals = {
-        10: "Diwali",
-        3: "Holi",
-        12: "Year End",
-        8: "Raksha Bandhan"
-    }
+from backend.benchmarks.festivals import festival_context
 
-    return {
-        "festival": festivals.get(month),
-        "note": "Spending tends to be more emotional during this period"
-    }
+
+def context() -> dict[str, Any]:
+    """Return current-month festival context backed by live/cached Calendarific data."""
+    month = datetime.now(timezone.utc).month
+    return festival_context(month=month)

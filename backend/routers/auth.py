@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -79,11 +81,45 @@ def google_login(payload: LoginRequest, db: Session = Depends(get_db)):
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
     token = payload.token
 
-    # In non-production, allow pasting a valid CLAR dev JWT
+    # In non-production, allow pasting/issuing a valid CLAR dev JWT and ensure the user exists
     if settings.APP_ENV.lower() != "production":
         try:
-            decode_jwt(token)
-            return LoginResponse(access_token=token)
+            claims = decode_jwt(token)
+            sub = str(claims.get("sub") or "").strip()
+            raw_email = claims.get("email")
+            resolved_email = (
+                str(raw_email).strip()
+                if raw_email
+                else f"{sub or 'dev'}@clar.local"
+            )
+
+            parsed_uuid: UUID | None = None
+            try:
+                parsed_uuid = UUID(sub)
+            except Exception:
+                parsed_uuid = None
+
+            if parsed_uuid is not None:
+                existing = db.query(User).filter(User.id == parsed_uuid).first()
+                if existing is not None:
+                    return LoginResponse(access_token=token)
+                by_email = db.query(User).filter(User.email == resolved_email).first()
+                if by_email is not None:
+                    reissued = create_jwt({"sub": str(by_email.id), "email": by_email.email})
+                    return LoginResponse(access_token=reissued)
+                user = User(id=parsed_uuid, email=resolved_email)
+                db.add(user)
+                db.commit()
+                return LoginResponse(access_token=token)
+
+            by_email = db.query(User).filter(User.email == resolved_email).first()
+            if by_email is None:
+                by_email = User(email=resolved_email)
+                db.add(by_email)
+                db.commit()
+                db.refresh(by_email)
+            reissued = create_jwt({"sub": str(by_email.id), "email": by_email.email})
+            return LoginResponse(access_token=reissued)
         except Exception:
             pass
 

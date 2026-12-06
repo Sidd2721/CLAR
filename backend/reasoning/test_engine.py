@@ -10,7 +10,7 @@ def run_tests():
         monthly_income=40000, hourly_income=250, goal_active=True
     )
     
-    # TEST 2: The "Senior" Small Spend (Should be WARN due to multiplier)
+    # TEST 2: The "Senior" Small Spend (ALLOW: 0 base rule weight * 1.5 senior multiplier == 0; no risk rules triggered)
     senior_spend = SpendingIntent(
         amount=500, category="grocery", persona="senior",
         daily_spend_count=3, monthly_micro_spend_total=1000,

@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
-from sqlalchemy import func
 
 from backend.core.dependencies import get_current_user
+from backend.db.repository import get_dashboard_summary
 from backend.db.session import get_db
-from backend.db.models import DecisionLog
 
 router = APIRouter(
     prefix="/dashboard",
@@ -12,34 +12,29 @@ router = APIRouter(
 )
 
 
-@router.get("/summary")
+class OutcomeSummary(BaseModel):
+    purchased: int = 0
+    delayed: int = 0
+    skipped: int = 0
+    undecided: int = 0
+
+
+class DashboardSummaryResponse(BaseModel):
+    ALLOW: int
+    WARN: int
+    REFLECT: int
+    decisions_checked: int
+    amount_evaluated_paise: int
+    outcomes: OutcomeSummary
+
+
+@router.get("/summary", response_model=DashboardSummaryResponse)
 def dashboard_summary(
     user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
-    Returns aggregated decision counts for dashboard graphs.
-    Frontend NEVER sees raw DB rows.
+    Returns aggregated decision counts, total amount evaluated (in paise),
+    and outcome counts over ALL of the user's decisions via SQL aggregation.
     """
-
-    rows = (
-        db.query(
-            DecisionLog.decision,
-            func.count(DecisionLog.id)
-        )
-        .filter(DecisionLog.user_id == user["sub"])
-        .group_by(DecisionLog.decision)
-        .all()
-    )
-
-    # Stable, frontend-safe shape
-    result = {
-        "ALLOW": 0,
-        "WARN": 0,
-        "REFLECT": 0,
-    }
-
-    for decision, count in rows:
-        result[decision] = count
-
-    return result
+    return get_dashboard_summary(db, user["user_id"])
