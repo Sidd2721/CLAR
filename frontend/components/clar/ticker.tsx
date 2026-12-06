@@ -22,7 +22,7 @@ export function Ticker({
   const reduce = useReducedMotion();
   // Initialize identically on server and client to prevent React #418 hydration mismatches.
   const mv = useMotionValue(value);
-  const text = useTransform(mv, (v) => format(Math.round(v)));
+  const text = useTransform(mv, (v) => format(v));
   const prevValueRef = useRef(value);
 
   useEffect(() => {

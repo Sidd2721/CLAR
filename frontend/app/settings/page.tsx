@@ -320,12 +320,15 @@ export default function SettingsPage() {
                 className={cn(
                   'flex items-center justify-center gap-2 min-h-[44px] rounded-[12px] border text-sm font-medium transition-colors',
                   mounted && theme === id
-                    ? 'border-2 border-[var(--clarity)] bg-[var(--clarity)]/10 text-foreground'
-                    : 'border-input bg-card/70 text-foreground hover:border-foreground/50'
+                    ? 'border-2 border-[var(--brand)] bg-[var(--brand-50)] text-foreground'
+                    : 'border-[var(--control-border)] bg-card text-foreground hover:border-foreground/60'
                 )}
               >
                 <Icon className="h-4 w-4" aria-hidden="true" />
                 <span>{label}</span>
+                {mounted && theme === id && (
+                  <Check className="h-3.5 w-3.5 text-[var(--brand-text)]" aria-hidden="true" />
+                )}
               </button>
             ))}
           </div>
@@ -347,12 +350,17 @@ export default function SettingsPage() {
                     className={cn(
                       'rounded-[12px] border p-3 text-left transition-colors space-y-2',
                       active
-                        ? 'border-2 border-[var(--clarity)] bg-[var(--clarity)]/10'
-                        : 'border-input bg-card/70 hover:border-foreground/50'
+                        ? 'border-2 border-[var(--brand)] bg-[var(--brand-50)]'
+                        : 'border-[var(--control-border)] bg-card hover:border-foreground/60'
                     )}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-foreground">{p.label}</span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
+                        {p.label}
+                        {active && (
+                          <Check className="h-3.5 w-3.5 text-[var(--brand-text)] shrink-0" aria-hidden="true" />
+                        )}
+                      </span>
                       <span className="flex items-center gap-1" aria-hidden="true">
                         {p.swatches.map((hex) => (
                           <span
@@ -510,11 +518,16 @@ export default function SettingsPage() {
                       className={cn(
                         'rounded-[12px] border p-3 text-left transition-colors',
                         selectedPersona === choice.id
-                          ? 'border-2 border-[var(--clarity)] bg-[var(--clarity)]/10'
-                          : 'border-input bg-card/70 hover:border-foreground/50'
+                          ? 'border-2 border-[var(--brand)] bg-[var(--brand-50)]'
+                          : 'border-[var(--control-border)] bg-card hover:border-foreground/60'
                       )}
                     >
-                      <p className="text-sm font-medium text-foreground">{choice.label}</p>
+                      <p className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
+                        <span>{choice.label}</span>
+                        {selectedPersona === choice.id && (
+                          <Check className="h-3.5 w-3.5 text-[var(--brand-text)] shrink-0" aria-hidden="true" />
+                        )}
+                      </p>
                       <p className="text-xs text-muted-foreground mt-0.5">{choice.line}</p>
                     </button>
                   ))}

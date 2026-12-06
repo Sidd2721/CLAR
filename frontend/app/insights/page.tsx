@@ -27,6 +27,7 @@ import {
 } from '@/components/clar/chart-frame';
 import { EmptyState } from '@/components/clar/empty-state';
 import { ErrorState } from '@/components/clar/error-state';
+import { SamplePreviewShell } from '@/components/clar/sample-preview';
 import { Skeleton } from '@/components/clar/skeleton';
 import { Button } from '@/components/ui/button';
 
@@ -38,7 +39,7 @@ import {
   formatMonthName,
   formatMonthYear,
   formatNumberIN,
-  formatPercent,
+  formatPct,
   VERDICT_META,
 } from '@/lib/format';
 
@@ -92,7 +93,7 @@ function InsightsContent() {
   const allowCount = Number(data?.verdict_counts?.ALLOW ?? 0);
   const warnCount = Number(data?.verdict_counts?.WARN ?? 0);
   const reflectCount = Number(data?.verdict_counts?.REFLECT ?? 0);
-  const pauseRatePct = data ? Math.round(Number(data.pause_rate ?? 0) * 100) : 0;
+  const pauseRatePct = data ? Number(data.pause_rate ?? 0) * 100 : 0;
 
   const chartData = data
     ? [
@@ -148,20 +149,58 @@ function InsightsContent() {
       {!mounted ? (
         <Skeleton variant="panel" className="h-72" />
       ) : !hasToken ? (
-        <div className="glass rounded-[20px] p-6 sm:p-8 space-y-4">
-          <h2 className="text-xl font-semibold font-display text-foreground">
-            Sign in to view insights
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-lg">
-            Monthly pause rate, verdict counts, and category splits come from your saved checks.
-          </p>
-          <Button asChild className="btn-primary min-h-[44px] rounded-[12px] px-5">
-            <Link href="/login?next=/insights">
-              <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-              Sign in
-            </Link>
-          </Button>
-        </div>
+        <SamplePreviewShell nextPath="/insights" ctaLabel="Sign in to view your insights">
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <StatTile
+                icon={Activity}
+                label="Checks this month (Sample)"
+                value={12}
+                format={(n) => formatNumberIN(Math.round(n))}
+                note="Sample monthly checks"
+              />
+              <StatTile
+                icon={PauseCircle}
+                label="Pause rate (Sample)"
+                value={41.7}
+                format={(n) => formatPct(n)}
+                tone="clarity"
+                note="Sample caution or pause share"
+              />
+              <StatTile
+                icon={Wallet}
+                label="Checked amount (Sample)"
+                value={24500}
+                format={(n) => formatINR(Math.round(n))}
+                note="Sample monthly total"
+              />
+            </div>
+
+            <ChartFrame
+              title="Sample category concentration"
+              description="Illustrative breakdown across categories (example only)."
+              accessibleSummary="Sample category amounts: Shopping ₹9,500, Food ₹6,000, Travel ₹5,000, Other ₹4,000."
+              height={220}
+            >
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={[
+                    { name: 'Shopping', amount: 9500 },
+                    { name: 'Food', amount: 6000 },
+                    { name: 'Travel', amount: 5000 },
+                    { name: 'Other', amount: 4000 },
+                  ]}
+                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                >
+                  <ClarHatchDefs />
+                  <XAxis dataKey="name" tick={{ fill: 'var(--ink-2)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fill: 'var(--ink-2)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <Bar dataKey="amount" fill={clarTealGrad()} radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </ChartFrame>
+          </div>
+        </SamplePreviewShell>
       ) : insightsQuery.isLoading ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -194,7 +233,7 @@ function InsightsContent() {
                 icon={PauseCircle}
                 label="Pause rate"
                 value={pauseRatePct}
-                format={(n) => formatPercent(Math.round(n))}
+                format={(n) => formatPct(n)}
                 tone="clarity"
                 note="Share of checks with caution or pause"
               />

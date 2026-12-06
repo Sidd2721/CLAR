@@ -22,7 +22,7 @@ import {
   CATEGORY_META,
   formatINR,
   formatNumberIN,
-  formatPercent,
+  formatPct,
 } from '@/lib/format';
 import type {
   Category,
@@ -37,6 +37,8 @@ interface DecisionCardProps {
   result: SimulateResponse;
   category: Category;
   hourlyIncome?: number;
+  monthlyIncome?: number;
+  discretionaryBudget?: number;
   isEssential?: boolean;
   goal?: GoalResponse | null;
   selectedOutcome?: SpendOutcome | null;
@@ -60,6 +62,8 @@ export function DecisionCard({
   result,
   category,
   hourlyIncome = 0,
+  monthlyIncome = 0,
+  discretionaryBudget = 0,
   isEssential = false,
   goal = null,
   selectedOutcome = null,
@@ -97,19 +101,28 @@ export function DecisionCard({
   }, [verdict, syncAtmosphere]);
 
   const hours = Number(result.awareness?.hours ?? 0);
+  const rawIncomeShare = result.awareness?.income_share;
   const incomeSharePct =
-    typeof result.awareness?.income_share === 'number'
-      ? result.awareness.income_share * 100
-      : null;
+    typeof rawIncomeShare === 'number'
+      ? rawIncomeShare === 0 && amount > 0 && monthlyIncome > 0
+        ? (amount / monthlyIncome) * 100
+        : rawIncomeShare * 100
+      : monthlyIncome > 0 && amount > 0
+        ? (amount / monthlyIncome) * 100
+        : null;
   const effectiveHourlyRate =
     hourlyIncome > 0 ? hourlyIncome : hours > 0 ? Math.round(amount / hours) : 0;
 
   const delayMonths = result.alignment?.goal_delay_months ?? null;
   const goalName = result.alignment?.goal_title || goal?.title || 'your savings goal';
+  const rawBudgetShare = result.alignment?.budget_share;
+  // Derive high-precision share when local budget is known so engine 1-decimal rounding never hides small fractions (e.g. 500/15000 = 3.3%)
   const budgetSharePct =
-    typeof result.alignment?.budget_share === 'number'
-      ? result.alignment.budget_share * 100
-      : null;
+    discretionaryBudget > 0 && amount > 0
+      ? (amount / discretionaryBudget) * 100
+      : typeof rawBudgetShare === 'number'
+        ? rawBudgetShare * 100
+        : null;
 
   const categoryLabel = CATEGORY_META[category]?.label ?? category;
 
@@ -230,7 +243,7 @@ export function DecisionCard({
           <div className="flex items-center gap-3">
             {incomeSharePct !== null && (
               <span className="text-sm font-medium text-ink-2 tabular-nums">
-                {formatPercent(incomeSharePct, 1)} of monthly income
+                {formatPct(incomeSharePct)} of monthly income
               </span>
             )}
             <button
@@ -279,7 +292,7 @@ export function DecisionCard({
           </h3>
           {budgetSharePct !== null && (
             <span className="text-sm font-medium text-ink-2 tabular-nums">
-              {formatPercent(budgetSharePct, 0)} of flexible budget
+              {formatPct(budgetSharePct)} of flexible budget
             </span>
           )}
         </div>

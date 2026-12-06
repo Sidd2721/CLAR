@@ -62,7 +62,7 @@ export function Banner({
     <div
       role={variant === 'error' || variant === 'warning' ? 'alert' : 'status'}
       className={cn(
-        'rounded-[14px] border px-4 py-3 flex items-start justify-between gap-3 text-sm',
+        'rounded-[14px] border px-4 py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm',
         cfg.wrapper,
         className
       )}
@@ -72,25 +72,27 @@ export function Banner({
           className={cn('h-4 w-4 shrink-0 mt-0.5', cfg.iconClass)}
           aria-hidden="true"
         />
-        <div className="space-y-0.5 min-w-0">
+        <div className="space-y-0.5 min-w-0 flex-1">
           {title && <p className="font-medium text-foreground">{title}</p>}
           <div className="text-muted-foreground leading-relaxed">{children}</div>
         </div>
       </div>
 
-      <div className="flex items-center gap-2 shrink-0">
-        {action}
-        {onDismiss && (
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label="Dismiss notice"
-            className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-background/50"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
-      </div>
+      {(action || onDismiss) && (
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          {action}
+          {onDismiss && (
+            <button
+              type="button"
+              onClick={onDismiss}
+              aria-label="Dismiss notice"
+              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-background/50"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

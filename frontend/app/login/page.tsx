@@ -147,7 +147,7 @@ function LoginPageContent() {
       if (!window.google?.accounts?.id) {
         setGsiLoadError(true);
       }
-    }, 6000);
+    }, 4000);
     return () => window.clearTimeout(timer);
   }, [googleClientId, gsiReady, gsiLoadError]);
 
@@ -274,43 +274,6 @@ function LoginPageContent() {
                 </p>
               </div>
 
-              {/* Primary Google path when configured */}
-              {googleClientId ? (
-                <div className="space-y-2">
-                  <div
-                    ref={googleBtnRef}
-                    className="w-full min-h-[44px] flex items-center justify-center"
-                  >
-                    {!gsiReady && !gsiLoadError && (
-                      <div className="w-full h-11 rounded-xl border border-line bg-canvas-2 flex items-center justify-center text-xs text-ink-2 gap-2">
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                        Loading Google Sign-In...
-                      </div>
-                    )}
-                  </div>
-                  {gsiLoadError && (
-                    <p
-                      role="status"
-                      className="rounded-xl border border-line bg-canvas-2 px-3 py-2 text-xs text-ink-2"
-                    >
-                      {COPY.auth.googleBlocked}
-                    </p>
-                  )}
-                </div>
-              ) : (
-                configResolved && (
-                  <p className="rounded-xl border border-line bg-canvas-2 px-3 py-2 text-xs text-ink-2">
-                    {COPY.auth.googleUnavailable}
-                  </p>
-                )
-              )}
-
-              <div className="relative flex items-center py-0.5">
-                <div className="flex-grow border-t border-line" />
-                <span className="mx-3 shrink text-xs text-ink-3">or with email</span>
-                <div className="flex-grow border-t border-line" />
-              </div>
-
               <div className="grid grid-cols-2 rounded-xl border border-line bg-canvas-2 p-1">
                 <button
                   type="button"
@@ -434,6 +397,42 @@ function LoginPageContent() {
                   )}
                 </Button>
               </form>
+
+              <div className="relative flex items-center py-0.5">
+                <div className="flex-grow border-t border-line" />
+                <span className="mx-3 shrink text-xs text-ink-3">or</span>
+                <div className="flex-grow border-t border-line" />
+              </div>
+
+              {googleClientId ? (
+                <div className="space-y-2">
+                  <div
+                    ref={googleBtnRef}
+                    className="w-full min-h-[44px] flex items-center justify-center"
+                  >
+                    {!gsiReady && !gsiLoadError && (
+                      <div className="w-full h-11 rounded-xl border border-line bg-canvas-2 flex items-center justify-center text-xs text-ink-2 gap-2">
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        Checking Google Sign-In...
+                      </div>
+                    )}
+                  </div>
+                  {gsiLoadError && (
+                    <p
+                      role="status"
+                      className="rounded-xl border border-line bg-canvas-2 px-3 py-2 text-xs text-ink-2"
+                    >
+                      Google sign-in isn&apos;t available right now. Use email above.
+                    </p>
+                  )}
+                </div>
+              ) : (
+                configResolved && (
+                  <p className="rounded-xl border border-line bg-canvas-2 px-3 py-2 text-xs text-ink-2">
+                    Google sign-in isn&apos;t available right now. Use email above.
+                  </p>
+                )
+              )}
 
               <Button
                 type="button"

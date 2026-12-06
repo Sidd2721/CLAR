@@ -9,6 +9,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   LogOut,
   LogIn,
+  Lock,
   Sun,
   Moon,
   PlusCircle,
@@ -31,19 +32,43 @@ export interface TopBarProps {
   onLogout?: () => void;
 }
 
-export const DESKTOP_NAV_ITEMS = [
+export interface NavItem {
+  href: string;
+  label: string;
+  shortLabel?: string;
+  icon: typeof LayoutGrid;
+  requiresAuth?: boolean;
+}
+
+export const DESKTOP_NAV_ITEMS: NavItem[] = [
   { href: '/overview', label: 'Overview', icon: LayoutGrid },
   { href: '/goals', label: 'Goals', icon: Target },
   { href: '/insights', label: 'Insights', icon: BarChart3 },
   { href: '/sandbox', label: 'Practice', icon: FlaskConical },
 ];
 
-export const PRIMARY_NAV_ITEMS = [
+export const GUEST_DESKTOP_NAV_ITEMS: NavItem[] = [
+  { href: '/check', label: 'Check', icon: PlusCircle },
+  { href: '/sandbox', label: 'Practice', icon: FlaskConical },
+  { href: '/overview', label: 'Overview', icon: LayoutGrid, requiresAuth: true },
+  { href: '/goals', label: 'Goals', icon: Target, requiresAuth: true },
+  { href: '/insights', label: 'Insights', icon: BarChart3, requiresAuth: true },
+];
+
+export const PRIMARY_NAV_ITEMS: NavItem[] = [
   { href: '/overview', label: 'Overview', shortLabel: 'Overview', icon: LayoutGrid },
   { href: '/goals', label: 'Goals', shortLabel: 'Goals', icon: Target },
   { href: '/check', label: 'Check a spend', shortLabel: 'Check', icon: PlusCircle },
   { href: '/insights', label: 'Insights', shortLabel: 'Insights', icon: BarChart3 },
   { href: '/sandbox', label: 'Practice', shortLabel: 'Practice', icon: FlaskConical },
+];
+
+export const GUEST_BOTTOM_NAV_ITEMS: NavItem[] = [
+  { href: '/check', label: 'Check a spend', shortLabel: 'Check', icon: PlusCircle },
+  { href: '/sandbox', label: 'Practice', shortLabel: 'Practice', icon: FlaskConical },
+  { href: '/overview', label: 'Overview', shortLabel: 'Overview', icon: LayoutGrid, requiresAuth: true },
+  { href: '/goals', label: 'Goals', shortLabel: 'Goals', icon: Target, requiresAuth: true },
+  { href: '/insights', label: 'Insights', shortLabel: 'Insights', icon: BarChart3, requiresAuth: true },
 ];
 
 function getInitials(name?: string | null, email?: string | null): string {
@@ -194,35 +219,46 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
           </Link>
 
           <nav aria-label="Main navigation" className="hidden md:flex items-center gap-0.5 lg:gap-1">
-            {DESKTOP_NAV_ITEMS.map(({ href, label }) => {
-              const active =
-                pathname === href ||
-                (href === '/overview' && pathname === '/dashboard');
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'relative inline-flex items-center min-h-[40px] px-2.5 lg:px-3.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap',
-                    active
-                      ? 'text-ink font-semibold'
-                      : 'text-ink-2 hover:text-ink'
-                  )}
-                >
-                  <span>{label}</span>
-                  {active && (
-                    <motion.span
-                      layoutId={prefersReducedMotion ? undefined : 'clar-nav-underline'}
-                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                      className="absolute bottom-1 left-2.5 right-2.5 lg:left-3 lg:right-3 h-0.5 rounded-full"
-                      style={{ background: 'var(--grad)' }}
-                      aria-hidden="true"
-                    />
-                  )}
-                </Link>
-              );
-            })}
+            {(isLoggedIn ? DESKTOP_NAV_ITEMS : GUEST_DESKTOP_NAV_ITEMS).map(
+              ({ href, label, requiresAuth }) => {
+                const active =
+                  pathname === href ||
+                  (href === '/check' && pathname === '/app') ||
+                  (href === '/overview' && pathname === '/dashboard');
+                const locked = Boolean(!isLoggedIn && requiresAuth);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    aria-current={active ? 'page' : undefined}
+                    aria-label={locked ? `${label}, needs sign-in` : undefined}
+                    title={locked ? `${label} (preview — sign in for your data)` : undefined}
+                    className={cn(
+                      'relative inline-flex items-center gap-1 min-h-[40px] px-2.5 lg:px-3.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap',
+                      active
+                        ? 'text-ink font-semibold'
+                        : locked
+                          ? 'text-ink-3 hover:text-ink'
+                          : 'text-ink-2 hover:text-ink'
+                    )}
+                  >
+                    <span>{label}</span>
+                    {locked && (
+                      <Lock className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+                    )}
+                    {active && (
+                      <motion.span
+                        layoutId={prefersReducedMotion ? undefined : 'clar-nav-underline'}
+                        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                        className="absolute bottom-1 left-2.5 right-2.5 lg:left-3 lg:right-3 h-0.5 rounded-full"
+                        style={{ background: 'var(--grad)' }}
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                );
+              }
+            )}
           </nav>
         </div>
 

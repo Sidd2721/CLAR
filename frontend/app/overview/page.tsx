@@ -36,6 +36,7 @@ import {
 import { VerdictBadge } from '@/components/clar/verdict-badge';
 import { ProgressBar } from '@/components/clar/progress-bar';
 import { CoinTower } from '@/components/clar/coin-tower';
+import { SamplePreviewShell } from '@/components/clar/sample-preview';
 import { SourceNote } from '@/components/clar/source-note';
 import { EmptyState } from '@/components/clar/empty-state';
 import { ErrorState } from '@/components/clar/error-state';
@@ -59,7 +60,7 @@ import {
   CATEGORY_META,
   formatINR,
   formatNumberIN,
-  formatPercent,
+  formatPct,
   formatRelative,
   VERDICT_META,
 } from '@/lib/format';
@@ -145,9 +146,9 @@ export default function OverviewPage() {
   const totalChecks = summary?.total_decisions ?? summary?.total ?? 0;
   const pauseRatePct =
     summary && typeof summary.pause_rate === 'number'
-      ? Math.round(summary.pause_rate * 100)
+      ? summary.pause_rate * 100
       : totalChecks > 0
-        ? Math.round(((warnCount + reflectCount) / totalChecks) * 100)
+        ? ((warnCount + reflectCount) / totalChecks) * 100
         : 0;
 
   const totalCheckedAmount = summary?.evaluated_amount ?? 0;
@@ -250,25 +251,79 @@ export default function OverviewPage() {
           <Skeleton variant="panel" className="h-64" />
         </div>
       ) : !hasToken ? (
-        <div className="glass rounded-[20px] p-6 sm:p-8 space-y-4">
-          <h2 className="text-xl font-semibold font-display text-foreground">
-            Sign in to view your overview
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-lg">
-            Your summary, goal timeline, and checked spends stay tied to your account.
-          </p>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild className="btn-primary min-h-[44px] rounded-[12px] px-5">
-              <Link href="/login?next=/overview">
-                <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-                Sign in
-              </Link>
-            </Button>
-            <Button asChild variant="outline" className="glass min-h-[44px] rounded-[12px]">
-              <Link href="/sandbox">Try practice mode</Link>
-            </Button>
+        <SamplePreviewShell nextPath="/overview" secondaryHref="/sandbox" secondaryLabel="Try practice mode">
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <StatTile
+                icon={Activity}
+                label="Checks run (Sample)"
+                value={14}
+                format={(n) => formatNumberIN(Math.round(n))}
+                note="Sample recorded evaluations"
+              />
+              <StatTile
+                icon={PauseCircle}
+                label="Pause rate (Sample)"
+                value={43}
+                format={(n) => formatPct(n)}
+                note="Think twice or Pause and reconsider"
+                tone="clarity"
+              />
+              <StatTile
+                icon={Wallet}
+                label="Total checked (Sample)"
+                value={28400}
+                format={(n) => formatINR(Math.round(n))}
+                note="Sample cumulative amount"
+              />
+              <StatTile
+                icon={BookmarkCheck}
+                label="Skipped or waited (Sample)"
+                value={6}
+                format={(n) => formatNumberIN(Math.round(n))}
+                note="Sample paused decisions"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <div className="lg:col-span-7 glass rounded-[20px] p-5 space-y-4">
+                <h2 className="text-base font-semibold font-display text-ink">
+                  Sample checks by verdict
+                </h2>
+                <div className="grid grid-cols-3 gap-3 text-center">
+                  <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
+                    <VerdictBadge verdict="ALLOW" size="sm" />
+                    <p className="font-display text-xl font-bold text-ink tabular-nums">8</p>
+                  </div>
+                  <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
+                    <VerdictBadge verdict="WARN" size="sm" />
+                    <p className="font-display text-xl font-bold text-ink tabular-nums">4</p>
+                  </div>
+                  <div className="rounded-xl bg-surface border border-line p-3 space-y-1">
+                    <VerdictBadge verdict="REFLECT" size="sm" />
+                    <p className="font-display text-xl font-bold text-ink tabular-nums">2</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 glass rounded-[20px] p-5 flex items-center gap-4">
+                <CoinTower saved={42000} target={120000} />
+                <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-ink">Emergency fund (Sample)</p>
+                    <span className="text-xs text-ink-2">Sample goal</span>
+                  </div>
+                  <ProgressBar
+                    value={42000}
+                    max={120000}
+                    valueLabel="₹42,000 of ₹1,20,000"
+                    tone="clarity"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </SamplePreviewShell>
       ) : summaryQuery.isLoading ? (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -309,7 +364,7 @@ export default function OverviewPage() {
               icon={PauseCircle}
               label="Pause rate"
               value={pauseRatePct}
-              format={(n) => formatPercent(Math.round(n))}
+              format={(n) => formatPct(n)}
               note="Think twice or Pause and reconsider"
               tone="clarity"
             />

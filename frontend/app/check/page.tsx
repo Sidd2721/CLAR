@@ -373,19 +373,20 @@ function CheckPageContent() {
               variant="info"
               title="Checking as a guest"
               action={
-                <div className="flex items-center gap-2">
-                  <Button asChild size="sm" variant="outline" className="min-h-[36px] rounded-xl bg-surface">
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button asChild size="sm" className="btn-primary min-h-[38px] rounded-xl px-4">
                     <Link href="/login?next=/check">
                       <LogIn className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                      Sign in
+                      Sign in to save checks
                     </Link>
                   </Button>
-                  <Button asChild size="sm" variant="ghost" className="min-h-[36px] rounded-xl">
-                    <Link href="/sandbox">
-                      <FlaskConical className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-                      Practice
-                    </Link>
-                  </Button>
+                  <Link
+                    href="/sandbox"
+                    className="inline-flex items-center gap-1.5 min-h-[36px] px-1 text-sm font-medium text-brand-text hover:underline underline-offset-4"
+                  >
+                    <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
+                    Practice
+                  </Link>
                 </div>
               }
             >
@@ -426,6 +427,10 @@ function CheckPageContent() {
               result={result}
               category={lastCategory}
               hourlyIncome={lastHourly}
+              monthlyIncome={lastNumbers?.monthly_income ?? profileQuery.data?.monthly_income ?? 0}
+              discretionaryBudget={
+                lastNumbers?.discretionary_budget ?? profileQuery.data?.discretionary_budget ?? 0
+              }
               isEssential={isEssential}
               goal={goalQuery.data ?? null}
               selectedOutcome={selectedOutcome}

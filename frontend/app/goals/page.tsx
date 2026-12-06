@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { PageShell, Reveal } from '@/components/page-shell';
 import { ProgressBar } from '@/components/clar/progress-bar';
 import { CoinTower } from '@/components/clar/coin-tower';
+import { SamplePreviewShell } from '@/components/clar/sample-preview';
 import { EmptyState } from '@/components/clar/empty-state';
 import { ErrorState } from '@/components/clar/error-state';
 import { Skeleton } from '@/components/clar/skeleton';
@@ -221,20 +222,52 @@ export default function GoalsPage() {
           <Skeleton variant="panel" className="h-52" />
         </div>
       ) : !hasToken ? (
-        <div className="glass rounded-[20px] p-6 sm:p-8 space-y-4">
-          <h2 className="text-xl font-semibold font-display text-foreground">
-            Sign in to manage goals
-          </h2>
-          <p className="text-sm text-muted-foreground max-w-lg">
-            Save your target amount and monthly contribution so each spend check reflects real goal delay.
-          </p>
-          <Button asChild className="btn-primary min-h-[44px] rounded-[12px] px-5">
-            <Link href="/login?next=/goals">
-              <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-              Sign in
-            </Link>
-          </Button>
-        </div>
+        <SamplePreviewShell nextPath="/goals" ctaLabel="Sign in to track your goals">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="glass rounded-[20px] p-5 flex items-center gap-4">
+              <CoinTower saved={42000} target={120000} />
+              <div className="flex-1 min-w-0 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-display text-base font-semibold text-ink">
+                    Emergency fund (Sample)
+                  </p>
+                  <Badge variant="secondary">Sample active</Badge>
+                </div>
+                <ProgressBar
+                  value={42000}
+                  max={120000}
+                  ghostValue={6000}
+                  valueLabel="₹42,000 of ₹1,20,000"
+                  ghostLabel="Sample ₹6,000 spend shifts completion by +0.6 months."
+                  tone="clarity"
+                />
+                <p className="text-xs text-ink-2 tabular-nums">
+                  Sample pace: ₹10,000/month (~7.8 months left)
+                </p>
+              </div>
+            </div>
+            <div className="glass rounded-[20px] p-5 flex items-center gap-4">
+              <CoinTower saved={18000} target={60000} />
+              <div className="flex-1 min-w-0 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-display text-base font-semibold text-ink">
+                    Laptop upgrade (Sample)
+                  </p>
+                  <Badge variant="outline">Sample paused</Badge>
+                </div>
+                <ProgressBar
+                  value={18000}
+                  max={60000}
+                  valueLabel="₹18,000 of ₹60,000"
+                  tone="clarity"
+                />
+                <p className="text-xs text-ink-2 tabular-nums">
+                  Sample pace: ₹5,000/month (~8.4 months left)
+                </p>
+              </div>
+            </div>
+          </div>
+        </SamplePreviewShell>
       ) : goalsQuery.isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Skeleton variant="panel" className="h-52" />

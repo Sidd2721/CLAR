@@ -260,7 +260,25 @@ export function formatMonthName(year: number, month: number): string {
   });
 }
 
-export function formatPercent(value: number, decimals = 0): string {
-  if (!Number.isFinite(value)) return '0%';
-  return `${value.toFixed(decimals)}%`;
+/**
+ * Formats a percentage value (0-100 scale) cleanly:
+ * - <= 0 or non-finite -> "0%"
+ * - 0 < v < 0.1 -> "<0.1%"
+ * - 0.1 <= v < 10 -> one decimal place ("3.3%", "9.9%")
+ * - v >= 10 -> integer ("19%", "100%")
+ */
+export function formatPct(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return '0%';
+  if (value < 0.1) return '<0.1%';
+  if (value < 10) {
+    if (value >= 9.95) {
+      return `${(Math.floor(value * 10 + 1e-9) / 10).toFixed(1)}%`;
+    }
+    return `${value.toFixed(1)}%`;
+  }
+  return `${Math.round(value)}%`;
+}
+
+export function formatPercent(value: number, _decimals?: number): string {
+  return formatPct(value);
 }

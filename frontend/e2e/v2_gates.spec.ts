@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { parseIndianAmount } from '../lib/amount-parser';
+import { formatPct } from '../lib/format';
 import { VERDICT_LABELS, signInWithQuickLogin } from './a4_helpers';
 
 async function checkNoOverflow(page: Page, width: number, label: string) {
@@ -101,8 +102,10 @@ test.describe('V2 Unit & Acceptance Gates', () => {
     await page.route('https://accounts.google.com/**', (route) => route.abort());
     await page.goto('/login');
     await expect(
-      page.getByText(/Google sign-in didn't load|Sign in to CLAR/i).first()
-    ).toBeVisible({ timeout: 9000 });
+      page.getByText(/Google sign-in isn't available right now/i).first()
+    ).toBeVisible({ timeout: 7000 });
+    // Email submit remains visible and primary
+    await expect(page.getByRole('button', { name: /Sign in with email/i })).toBeVisible();
   });
 
   test('Atmosphere per route, WebGL-off fallback poster, and reduced motion', async ({ page }) => {
@@ -213,6 +216,66 @@ test.describe('V2 Unit & Acceptance Gates', () => {
       await page.goto(route);
       await checkNoOverflow(page, 390, route);
       await checkNoOverflow(page, 1440, route);
+    }
+  });
+
+  test('Gate 1 P0-1: formatPct handles all boundaries and /check shows 3.3% for 500/15000', async ({
+    page,
+  }) => {
+    expect(formatPct(0)).toBe('0%');
+    expect(formatPct(-5)).toBe('0%');
+    expect(formatPct(Number.NaN)).toBe('0%');
+    expect(formatPct(Number.POSITIVE_INFINITY)).toBe('0%');
+    expect(formatPct(0.049)).toBe('<0.1%');
+    expect(formatPct(0.05)).toBe('<0.1%');
+    expect(formatPct((1 / 15000) * 100)).toBe('<0.1%');
+    expect(formatPct(0.1)).toBe('0.1%');
+    expect(formatPct((500 / 15000) * 100)).toBe('3.3%');
+    expect(formatPct(9.95)).toBe('9.9%');
+    expect(formatPct(9.99)).toBe('9.9%');
+    expect(formatPct(10)).toBe('10%');
+    expect(formatPct(19)).toBe('19%');
+    expect(formatPct(100)).toBe('100%');
+    expect(formatPct(125)).toBe('125%');
+
+    await page.goto('/check');
+    await page.fill('#amount', '500');
+    await page.getByRole('button', { name: /Check this spend/i }).click();
+    await expect(page.getByText(/3\.3% of flexible budget/i)).toBeVisible();
+  });
+
+  test('Gate 1 P1-1..P1-3: mobile banner/nav at 360/390/412, guest nav order & signed-out previews', async ({
+    page,
+  }) => {
+    for (const width of [360, 390, 412]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/check');
+      const mobileNav = page.getByRole('navigation', { name: 'Mobile navigation' });
+      await expect(mobileNav).toBeVisible();
+      const checkLink = mobileNav.getByRole('link', { name: /Check a spend/i });
+      await expect(checkLink).toContainText('Check');
+      await checkNoOverflow(page, width, `/check guest (${width})`);
+    }
+
+    // Signed-out guest desktop nav has Check & Practice first, locked tabs marked "needs sign-in"
+    await page.setViewportSize({ width: 1280, height: 840 });
+    await page.goto('/check');
+    const desktopNav = page.getByRole('navigation', { name: 'Main navigation' });
+    const navTexts = await desktopNav.locator('a').allInnerTexts();
+    expect(navTexts.slice(0, 2).map((s) => s.trim())).toEqual(['Check', 'Practice']);
+    await expect(desktopNav.getByRole('link', { name: 'Overview, needs sign-in' })).toBeVisible();
+    await expect(desktopNav.getByRole('link', { name: 'Goals, needs sign-in' })).toBeVisible();
+    await expect(desktopNav.getByRole('link', { name: 'Insights, needs sign-in' })).toBeVisible();
+
+    // Signed-out previews on Overview, Goals, Insights
+    for (const [route, cta] of [
+      ['/overview', /Sign in to see your data/i],
+      ['/goals', /Sign in to track your goals/i],
+      ['/insights', /Sign in to view your insights/i],
+    ] as const) {
+      await page.goto(route);
+      await expect(page.getByText(/Sample data\. Yours appears after you sign in\./i)).toBeVisible();
+      await expect(page.getByRole('link', { name: cta })).toBeVisible();
     }
   });
 });
