@@ -128,8 +128,9 @@ def delete_my_account(
     user=Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    uid_str = str(user["user_id"])
-    delete_user_data(db, uid_str)
+    uid = _to_uuid(user["user_id"])
+    uid_str = str(uid)
+    delete_user_data(db, uid)
     _SANDBOX_BALANCES.pop(uid_str, None)
     _SANDBOX_LEDGER.pop(uid_str, None)
     return MeDeleteResponse(deleted=True, user_id=uid_str)

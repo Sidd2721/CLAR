@@ -194,6 +194,41 @@ def test_goals_crud_single_active_and_ownership(
     )
     assert other_patch.status_code == 404
 
+    # target_date can be set and explicitly cleared with null
+    set_date = client.patch(
+        f"/api/goals/{g1_id}",
+        json={"target_date": "2027-12-31"},
+        headers=user_a_headers,
+    )
+    assert set_date.status_code == 200
+    assert set_date.json()["target_date"] == "2027-12-31"
+
+    clear_date = client.patch(
+        f"/api/goals/{g1_id}",
+        json={"target_date": None},
+        headers=user_a_headers,
+    )
+    assert clear_date.status_code == 200
+    assert clear_date.json()["target_date"] is None
+
+    # Non-nullable fields reject null and blank titles
+    assert (
+        client.patch(
+            f"/api/goals/{g1_id}",
+            json={"title": None},
+            headers=user_a_headers,
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post(
+            "/api/goals",
+            json={"title": "   ", "target_amount_paise": 1000},
+            headers=user_a_headers,
+        ).status_code
+        == 422
+    )
+
 
 def test_profile_get_and_patch_persistence(client, user_a_headers):
     assert client.get("/api/profile").status_code in (401, 403)
@@ -239,6 +274,14 @@ def test_profile_get_and_patch_persistence(client, user_a_headers):
         client.patch(
             "/api/profile",
             json={"unknown_field": 123},
+            headers=user_a_headers,
+        ).status_code
+        == 422
+    )
+    assert (
+        client.patch(
+            "/api/profile",
+            json={"monthly_income_paise": None},
             headers=user_a_headers,
         ).status_code
         == 422
@@ -374,6 +417,25 @@ def test_me_export_and_delete_cascade(client, user_a_headers, user_b_headers):
     assert client.get("/api/me/export").status_code in (401, 403)
     assert client.delete("/api/me").status_code in (401, 403)
 
+    # Seed User A row + SandboxScenario row directly so full cascade is exercised
+    db = TestingSessionLocal()
+    try:
+        uid_a = uuid.UUID("11111111-1111-4111-8111-111111111111")
+        db.add(User(id=uid_a, email="usera@example.com"))
+        db.add(
+            SandboxScenario(
+                user_id=uid_a,
+                name="Phone Upgrade",
+                amount_paise=250000,
+                category="shopping",
+                decision="WARN",
+                reasons=["High frequency"],
+            )
+        )
+        db.commit()
+    finally:
+        db.close()
+
     # Seed User A data across profile, goal, decision, feedback, sandbox
     client.patch(
         "/api/profile",
@@ -401,22 +463,26 @@ def test_me_export_and_delete_cascade(client, user_a_headers, user_b_headers):
     assert export_res.status_code == 200
     dump = export_res.json()
     assert dump["user"]["id"] == "11111111-1111-4111-8111-111111111111"
+    assert dump["user"]["created_at"] is not None
     assert dump["profile"]["monthly_income_paise"] == 4_000_000
     assert len(dump["goals"]) == 1
     assert len(dump["decisions"]) == 1
     assert len(dump["feedback"]) == 1
+    assert len(dump["sandbox"]["scenarios"]) == 1
     assert len(dump["sandbox"]["ledger"]) == 1
 
     del_res = client.delete("/api/me", headers=user_a_headers)
     assert del_res.status_code == 200
     assert del_res.json()["deleted"] is True
 
-    # User A data is gone
+    # User A data is gone (including User row and SandboxScenario)
     after_export = client.get("/api/me/export", headers=user_a_headers).json()
+    assert after_export["user"]["created_at"] is None
     assert after_export["profile"] is None
     assert after_export["goals"] == []
     assert after_export["decisions"] == []
     assert after_export["feedback"] == []
+    assert after_export["sandbox"]["scenarios"] == []
     assert after_export["sandbox"]["ledger"] == []
 
     # User B data is untouched

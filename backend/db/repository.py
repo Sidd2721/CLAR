@@ -301,7 +301,7 @@ def list_decisions_filtered(
     if category is not None:
         query = query.filter(DecisionLog.category == category)
 
-    query = query.order_by(DecisionLog.created_at.desc())
+    query = query.order_by(DecisionLog.created_at.desc(), DecisionLog.id.desc())
     if offset:
         query = query.offset(offset)
     if limit is not None:
@@ -402,7 +402,9 @@ def update_goal(
         ).update({"is_active": False}, synchronize_session="fetch")
 
     for field, value in updates.items():
-        if value is not None and hasattr(goal, field):
+        if field == "target_date" and hasattr(goal, field):
+            setattr(goal, field, value)
+        elif value is not None and hasattr(goal, field):
             setattr(goal, field, value)
 
     if activating:
