@@ -47,7 +47,7 @@ export default function LandingPage() {
           <div className="atmo-layer atmo-night" data-on="true" aria-hidden="true" />
           <div className="grid-floor" aria-hidden="true" />
 
-          <div className="relative z-10 mx-auto max-w-[1120px] w-full px-4 sm:px-6 md:px-8 py-8 md:py-12 grid grid-cols-1 lg:grid-cols-[1.22fr_1fr] gap-8 lg:gap-10 items-center">
+          <div className="relative z-10 mx-auto max-w-[1120px] w-full px-5 md:px-8 py-14 md:py-20 grid grid-cols-1 lg:grid-cols-[1.22fr_1fr] gap-8 lg:gap-10 items-center">
             <div className="space-y-5">
               <h1 className="font-display text-[clamp(2.25rem,4.3vw,4rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
                 See what a purchase really costs you before you pay.
@@ -101,8 +101,8 @@ export default function LandingPage() {
         </section>
 
         {/* Product Showcase */}
-        <section className="border-b border-line bg-canvas-2 py-16">
-          <div className="mx-auto max-w-[1120px] px-4 sm:px-6 md:px-8 space-y-8">
+        <section className="border-b border-line bg-canvas-2 py-14 md:py-20">
+          <div className="mx-auto max-w-[1120px] px-5 md:px-8 space-y-8">
             <div className="max-w-2xl space-y-2">
               <h2 className="font-display text-[32px] md:text-[40px] font-bold leading-tight text-ink">
                 Every check shows the full trade-off
@@ -116,8 +116,8 @@ export default function LandingPage() {
         </section>
 
         {/* How a check works (numbered sequence) */}
-        <section className="border-b border-line bg-canvas py-16">
-          <div className="mx-auto max-w-[1120px] px-4 sm:px-6 md:px-8 space-y-8">
+        <section className="border-b border-line bg-canvas py-14 md:py-20">
+          <div className="mx-auto max-w-[1120px] px-5 md:px-8 space-y-8">
             <div className="max-w-2xl space-y-2">
               <h2 className="font-display text-[32px] md:text-[38px] font-bold leading-tight text-ink">
                 How a check works
@@ -166,8 +166,8 @@ export default function LandingPage() {
         </section>
 
         {/* Five Rules & Three Outcomes */}
-        <section className="border-b border-line bg-canvas-2 py-16">
-          <div className="mx-auto max-w-[1120px] px-4 sm:px-6 md:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <section className="border-b border-line bg-canvas-2 py-14 md:py-20">
+          <div className="mx-auto max-w-[1120px] px-5 md:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-7 space-y-6">
               <div className="space-y-2">
                 <h2 className="font-display text-[30px] md:text-[36px] font-bold text-ink">
@@ -244,9 +244,9 @@ export default function LandingPage() {
         </section>
 
         {/* Privacy Dark Band */}
-        <section className="dark relative isolate overflow-hidden bg-canvas text-ink border-b border-line py-16">
+        <section className="dark relative isolate overflow-hidden bg-canvas text-ink border-b border-line py-14 md:py-20">
           <div className="atmo-layer atmo-split" data-on="true" aria-hidden="true" />
-          <div className="relative z-10 mx-auto max-w-[1120px] px-4 sm:px-6 md:px-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="relative z-10 mx-auto max-w-[1120px] px-5 md:px-8 grid grid-cols-1 md:grid-cols-3 gap-6">
             {[
               {
                 icon: Shield,
@@ -277,8 +277,8 @@ export default function LandingPage() {
         </section>
 
         {/* Final CTA */}
-        <section className="relative isolate overflow-hidden bg-canvas py-16">
-          <div className="mx-auto max-w-[1120px] px-4 sm:px-6 md:px-8">
+        <section className="relative isolate overflow-hidden bg-canvas py-14 md:py-20">
+          <div className="mx-auto max-w-[1120px] px-5 md:px-8">
             <div className="glass gborder rounded-[28px] p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-xl">
                 <h2 className="font-display text-[28px] sm:text-[34px] font-bold leading-tight text-ink">
@@ -302,7 +302,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="relative z-10 border-t border-line bg-surface pb-24 md:pb-6">
-        <div className="max-w-[1120px] mx-auto px-4 sm:px-6 md:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-3">
+        <div className="max-w-[1120px] mx-auto px-5 md:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-3">
           <div className="flex items-center gap-3">
             <span className="font-display font-bold text-ink">CLAR</span>
             <span>v2.0.0</span>

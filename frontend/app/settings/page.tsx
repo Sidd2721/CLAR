@@ -269,7 +269,7 @@ export default function SettingsPage() {
     <PageShell
       title="Settings & privacy"
       subtitle="Manage your financial defaults, color theme, palette, cursor guide, and data ownership."
-      width="max-w-[780px]"
+      width="max-w-[760px]"
     >
       {hasLegacyData && (
         <Banner

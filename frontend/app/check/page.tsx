@@ -88,6 +88,7 @@ function CheckPageContent() {
   const [lastHourly, setLastHourly] = useState<number>(0);
   const [lastNumbers, setLastNumbers] = useState<IntentFormNumbers | null>(null);
   const [isEssential, setIsEssential] = useState(false);
+  const [lastPlannedDate, setLastPlannedDate] = useState<string | null>(null);
   const [selectedOutcome, setSelectedOutcome] = useState<SpendOutcome | null>(null);
   const [whatChangesLoading, setWhatChangesLoading] = useState(false);
   const [whatChangesRows, setWhatChangesRows] = useState<
@@ -175,6 +176,7 @@ function CheckPageContent() {
       amount,
       category,
       isEssential: essentialFlag,
+      plannedDate,
       numbers,
       numbersDirty,
     }: IntentFormSubmitPayload) => {
@@ -198,6 +200,7 @@ function CheckPageContent() {
       setLastHourly(numbers.hourly_earnings);
       setLastNumbers(numbers);
       setIsEssential(essentialFlag);
+      setLastPlannedDate(plannedDate ?? null);
       setSelectedOutcome(null);
 
       const slowTimer = window.setTimeout(() => setSlowWaiting(true), 4000);
@@ -206,6 +209,7 @@ function CheckPageContent() {
         amount,
         category,
         isEssential: essentialFlag,
+        plannedDate: plannedDate ?? null,
         monthlyIncome: numbers.monthly_income,
         hourlyIncome: numbers.hourly_earnings,
         dailySpendCount: numbers.spends_per_day,
@@ -224,6 +228,7 @@ function CheckPageContent() {
               amount,
               category,
               is_essential: essentialFlag,
+              planned_date: plannedDate ?? null,
               numbersPatch: numbersDirty
                 ? {
                     monthly_income: numbers.monthly_income,
@@ -240,6 +245,7 @@ function CheckPageContent() {
                 amount,
                 category,
                 is_essential: essentialFlag,
+                planned_date: plannedDate ?? null,
                 monthly_income: numbers.monthly_income,
                 hourly_earnings: numbers.hourly_earnings,
                 discretionary_budget: numbers.discretionary_budget,
@@ -439,6 +445,7 @@ function CheckPageContent() {
                 lastNumbers?.discretionary_budget ?? profileQuery.data?.discretionary_budget ?? 0
               }
               isEssential={isEssential}
+              plannedDate={lastPlannedDate}
               goal={goalQuery.data ?? null}
               selectedOutcome={selectedOutcome}
               onSelectOutcome={handleSelectOutcome}
@@ -492,7 +499,7 @@ export default function CheckPage() {
       fallback={
         <div className="min-h-screen flex flex-col">
           <TopBar />
-          <main id="main" className="relative z-10 max-w-[680px] w-full mx-auto px-4 sm:px-6 py-10 space-y-4">
+          <main id="main" className="relative z-10 max-w-[680px] w-full mx-auto px-5 md:px-8 pt-10 pb-28 md:pb-16 space-y-4">
             <Skeleton variant="panel" className="h-44" />
             <Skeleton variant="panel" className="h-32" />
           </main>

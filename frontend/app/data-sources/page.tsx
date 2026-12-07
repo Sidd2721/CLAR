@@ -88,7 +88,6 @@ export default function DataSourcesPage() {
     <PageShell
       title="Data sources & freshness"
       subtitle="Every external reference in CLAR displays its exact source and freshness state."
-      width="max-w-[960px]"
       action={
         <div className="flex flex-col items-start sm:items-end gap-1.5">
           <Button

@@ -650,7 +650,7 @@ export default function PracticePage() {
 
       {/* Free-form Try a spend */}
       <Reveal>
-        <section aria-label="Try a spend" className="max-w-[700px] space-y-5 pt-2">
+        <section aria-label="Try a spend" className="max-w-[680px] space-y-5 pt-2">
           <div className="space-y-1">
             <h2 className="text-xl font-semibold font-display text-foreground">
               Try a spend

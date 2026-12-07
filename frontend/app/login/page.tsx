@@ -251,7 +251,7 @@ function LoginPageContent() {
 
       <main
         id="main"
-        className="relative z-10 flex-1 mx-auto w-full max-w-[1120px] px-4 sm:px-6 md:px-8 py-10 pb-28 md:pb-14 flex items-center"
+        className="relative z-10 flex-1 mx-auto w-full max-w-[1120px] px-5 md:px-8 py-10 pb-28 md:pb-16 flex items-center"
       >
         {configResolved && googleClientId && (
           <Script
@@ -337,7 +337,7 @@ function LoginPageContent() {
           </aside>
 
           {/* Right: Calm Auth Form Panel */}
-          <div className="lg:col-span-6 w-full max-w-md mx-auto">
+          <div className="lg:col-span-6 w-full max-w-[400px] mx-auto">
             <div className="raised gborder rounded-[28px] p-6 sm:p-7 space-y-5">
               <div className="space-y-1.5">
                 <h1 className="font-display text-[26px] sm:text-[30px] font-bold leading-tight text-ink">

@@ -201,7 +201,7 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
         scrolled ? 'border-b border-line' : 'border-b border-transparent'
       )}
     >
-      <div className="max-w-[1120px] mx-auto px-3 sm:px-6 h-full flex items-center justify-between gap-2 lg:gap-3">
+      <div className="max-w-[1120px] mx-auto px-5 md:px-8 h-full flex items-center justify-between gap-2 lg:gap-3">
         <div className="flex items-center gap-2 lg:gap-6 min-w-0">
           <Link
             href="/"
