@@ -7,6 +7,7 @@ COPY frontend/package.json frontend/package-lock.json* ./
 RUN npm ci --no-audit --no-fund
 
 COPY frontend ./
+COPY scripts/contrast.mjs /app/scripts/contrast.mjs
 
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID=
 ENV BACKEND_URL=http://127.0.0.1:8081 \
