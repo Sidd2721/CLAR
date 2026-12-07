@@ -5,6 +5,7 @@ from typing import Any, Dict, List
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from backend.core.dates import validate_planned_date
 from backend.core.security import get_current_user
 from backend.db.models import DecisionLog, Goal, Profile, User
 from backend.db.session import get_db
@@ -52,6 +53,7 @@ def simulate_spend(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    planned_date = validate_planned_date(payload.planned_date)
     profile = db.query(Profile).filter(Profile.user_id == current_user.id).first()
     active_goal = (
         db.query(Goal)
@@ -100,6 +102,7 @@ def simulate_spend(
         category=payload.category,
         decision=result.verdict,
         reasons=reason_sentences,
+        planned_date=planned_date,
     )
     db.add(log)
     db.commit()

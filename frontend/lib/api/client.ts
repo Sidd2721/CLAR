@@ -188,10 +188,26 @@ export interface BenchmarkSourcesResponse {
 
 export interface DecisionQueryParams {
   month?: string;
+  date_from?: string;
+  date_to?: string;
   verdict?: Decision | '';
   category?: Category | '';
   limit?: number;
   offset?: number;
+}
+
+export interface DecisionsExportParams {
+  month?: string;
+  date_from?: string;
+  date_to?: string;
+  verdict?: Decision | '';
+  category?: Category | '';
+}
+
+export interface InsightsQueryParams {
+  month?: string;
+  date_from?: string;
+  date_to?: string;
 }
 
 // =====================
@@ -663,6 +679,8 @@ export async function getDecisions(
 ): Promise<DecisionsListResponse> {
   const sp = new URLSearchParams();
   if (params.month) sp.set('month', params.month);
+  if (params.date_from) sp.set('date_from', params.date_from);
+  if (params.date_to) sp.set('date_to', params.date_to);
   if (params.verdict) sp.set('verdict', params.verdict);
   if (params.category) sp.set('category', params.category);
   if (typeof params.limit === 'number') sp.set('limit', String(params.limit));
@@ -702,10 +720,22 @@ export async function recordDecisionOutcome(
   return handleResponse<OutcomeResponse>(response);
 }
 
-export async function exportDecisionsCsv(): Promise<Blob> {
-  const response = await clarFetch(`${API_BASE_URL}/decisions/export/csv`, {
-    headers: authHeaders(),
-  });
+export async function exportDecisionsCsv(
+  params: DecisionsExportParams = {}
+): Promise<Blob> {
+  const sp = new URLSearchParams();
+  if (params.month) sp.set('month', params.month);
+  if (params.date_from) sp.set('date_from', params.date_from);
+  if (params.date_to) sp.set('date_to', params.date_to);
+  if (params.verdict) sp.set('verdict', params.verdict);
+  if (params.category) sp.set('category', params.category);
+  const qs = sp.toString();
+  const response = await clarFetch(
+    `${API_BASE_URL}/decisions/export/csv${qs ? `?${qs}` : ''}`,
+    {
+      headers: authHeaders(),
+    }
+  );
   if (response.status === 401 || response.status === 403) {
     clearToken();
     throw new APIError(response.status, 'Session expired. Please sign in again.');
@@ -740,11 +770,24 @@ export async function getDashboardSummary(): Promise<DashboardSummary> {
   return handleResponse<DashboardSummary>(response);
 }
 
-export async function getMonthlyInsights(month?: string): Promise<MonthlyInsights> {
-  const qs = month ? `?month=${encodeURIComponent(month)}` : '';
-  const response = await clarFetch(`${API_BASE_URL}/insights/monthly${qs}`, {
-    headers: authHeaders(),
-  });
+export async function getMonthlyInsights(
+  monthOrParams?: string | InsightsQueryParams
+): Promise<MonthlyInsights> {
+  const sp = new URLSearchParams();
+  if (typeof monthOrParams === 'string') {
+    if (monthOrParams) sp.set('month', monthOrParams);
+  } else if (monthOrParams) {
+    if (monthOrParams.month) sp.set('month', monthOrParams.month);
+    if (monthOrParams.date_from) sp.set('date_from', monthOrParams.date_from);
+    if (monthOrParams.date_to) sp.set('date_to', monthOrParams.date_to);
+  }
+  const qs = sp.toString();
+  const response = await clarFetch(
+    `${API_BASE_URL}/insights/monthly${qs ? `?${qs}` : ''}`,
+    {
+      headers: authHeaders(),
+    }
+  );
   return handleResponse<MonthlyInsights>(response);
 }
 

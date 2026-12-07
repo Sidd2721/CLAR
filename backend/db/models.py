@@ -231,6 +231,7 @@ class DecisionLog(Base):
     category = Column(String(64), nullable=False)
     decision = Column(String(16), nullable=False)
     reasons = Column(JSON, nullable=False)
+    planned_date = Column(Date, nullable=True)
     created_at = Column(DateTime(timezone=True), default=_utcnow, nullable=False, index=True)
 
     __table_args__ = (

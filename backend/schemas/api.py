@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import date
 from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -51,6 +52,7 @@ class SimulateRequest(BaseModel):
     amount: float = Field(..., gt=0)
     category: str
     is_essential: bool = False
+    planned_date: Optional[date] = None
 
     @field_validator("category")
     @classmethod
@@ -108,6 +110,7 @@ class DecisionItemResponse(BaseModel):
     reasons: List[str]
     created_at: str
     outcome: Optional[str] = None
+    planned_date: Optional[date] = None
 
 
 class DecisionsListResponse(BaseModel):
@@ -140,6 +143,8 @@ class MonthlyInsightsResponse(BaseModel):
     pause_rate: float
     by_category: Dict[str, Dict[str, Any]]
     amount_total: float
+    date_from: Optional[str] = None
+    date_to: Optional[str] = None
 
 
 # ==============================================================================
@@ -151,6 +156,7 @@ class GoalCreateRequest(BaseModel):
     saved_amount: float = Field(default=0.0, ge=0)
     monthly_contribution: float = Field(default=0.0, ge=0)
     is_active: bool = True
+    target_date: Optional[date] = None
 
 
 class GoalUpdateRequest(BaseModel):
@@ -159,6 +165,7 @@ class GoalUpdateRequest(BaseModel):
     saved_amount: Optional[float] = Field(default=None, ge=0)
     monthly_contribution: Optional[float] = Field(default=None, ge=0)
     is_active: Optional[bool] = None
+    target_date: Optional[date] = None
 
 
 class GoalResponse(BaseModel):
@@ -169,6 +176,7 @@ class GoalResponse(BaseModel):
     monthly_contribution: float
     is_active: bool
     created_at: str
+    target_date: Optional[date] = None
 
 
 class GoalImpactResponse(BaseModel):

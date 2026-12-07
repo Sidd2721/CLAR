@@ -19,6 +19,9 @@ import { Activity, BarChart3, HelpCircle, PauseCircle, Table2, Wallet } from 'lu
 
 import { PageShell, Reveal } from '@/components/page-shell';
 import { MonthStepper, toMonthParam } from '@/components/clar/month-stepper';
+import { DateRangePicker, type DateRangeValue } from '@/components/clar/date-range-picker';
+import { formatDateIN, formatDateShortIN, isValidISODate } from '@/lib/dates';
+import { toast } from 'sonner';
 import { StatTile } from '@/components/clar/stat-tile';
 import { Vessel } from '@/components/clar/vessel';
 import {
@@ -64,22 +67,44 @@ function InsightsContent() {
   const { isSignedIn, handleSessionExpired } = useSession();
 
   const initialYM = parseMonthQuery(searchParams.get('month'));
+  const rawFrom = searchParams.get('from');
+  const rawTo = searchParams.get('to');
+  const hasUrlRange = rawFrom !== null || rawTo !== null;
+  const validUrlRange =
+    isValidISODate(rawFrom) && isValidISODate(rawTo) && rawFrom <= rawTo
+      ? { from: rawFrom, to: rawTo }
+      : null;
+
   const [year, setYear] = useState(initialYM.year);
   const [month, setMonth] = useState(initialYM.month);
+  const [dateRange, setDateRange] = useState<DateRangeValue | null>(validUrlRange);
   const [mounted, setMounted] = useState(false);
   const [showPauseHint, setShowPauseHint] = useState(false);
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart');
 
   useEffect(() => {
     setMounted(true);
+    if (hasUrlRange && !validUrlRange) {
+      toast.error('Invalid date range in URL. Showing monthly view.');
+      router.replace(`/insights?month=${toMonthParam(year, month)}`, { scroll: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const hasToken = mounted && (isSignedIn || Boolean(getToken()));
   const monthParam = toMonthParam(year, month);
 
   const insightsQuery = useQuery({
-    queryKey: ['monthly-insights', monthParam],
-    queryFn: () => fetchMonthlyInsights(monthParam),
+    queryKey: [
+      'monthly-insights',
+      dateRange ? `${dateRange.from}..${dateRange.to}` : monthParam,
+    ],
+    queryFn: () =>
+      fetchMonthlyInsights(
+        dateRange
+          ? { date_from: dateRange.from, date_to: dateRange.to }
+          : monthParam
+      ),
     enabled: hasToken,
     staleTime: 30_000,
   });
@@ -139,15 +164,36 @@ function InsightsContent() {
       subtitle="See how often the five rules asked you to pause and where checked rupees concentrated."
       action={
         hasToken ? (
-          <MonthStepper
-            year={year}
-            month={month}
-            onChange={(y, m) => {
-              setYear(y);
-              setMonth(m);
-              router.replace(`/insights?month=${toMonthParam(y, m)}`, { scroll: false });
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-3">
+            <MonthStepper
+              year={year}
+              month={month}
+              disabled={Boolean(dateRange)}
+              onChange={(y, m) => {
+                setDateRange(null);
+                setYear(y);
+                setMonth(m);
+                router.replace(`/insights?month=${toMonthParam(y, m)}`, { scroll: false });
+              }}
+            />
+            <DateRangePicker
+              value={dateRange}
+              placeholder="Custom range"
+              onChange={(nextRange) => {
+                setDateRange(nextRange);
+                if (nextRange) {
+                  router.replace(
+                    `/insights?from=${nextRange.from}&to=${nextRange.to}`,
+                    { scroll: false }
+                  );
+                } else {
+                  router.replace(`/insights?month=${toMonthParam(year, month)}`, {
+                    scroll: false,
+                  });
+                }
+              }}
+            />
+          </div>
         ) : undefined
       }
     >
@@ -229,7 +275,11 @@ function InsightsContent() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
             <StatTile
               icon={Activity}
-              label={`Checks in ${monthName}`}
+              label={
+                dateRange
+                  ? `Checks (${formatDateShortIN(dateRange.from)} – ${formatDateIN(dateRange.to)})`
+                  : `Checks in ${monthName}`
+              }
               value={data.total}
               format={(n) => formatNumberIN(Math.round(n))}
             />

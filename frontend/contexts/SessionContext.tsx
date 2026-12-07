@@ -51,7 +51,9 @@ import {
   type Decision,
   type DecisionLogEntry,
   type DecisionQueryParams,
+  type DecisionsExportParams,
   type DecisionsListResponse,
+  type InsightsQueryParams,
   type GoalCreateRequest,
   type GoalImpactResponse,
   type GoalResponse,
@@ -124,6 +126,7 @@ export interface CheckDraft {
   goalSaved?: number;
   goalMonthly?: number;
   goalActive?: boolean;
+  plannedDate?: string | null;
   persona?: Persona;
   updatedAt?: string;
 }
@@ -151,6 +154,7 @@ export interface GoalRecord {
   saved_amount: number;
   monthly_contribution: number;
   is_active?: boolean;
+  target_date?: string | null;
   created_at?: string;
 }
 
@@ -524,6 +528,7 @@ export async function saveGoalToApi(
         saved_amount: Math.max(0, Number(goal.saved_amount ?? 0)),
         monthly_contribution: Math.max(0, Number(goal.monthly_contribution ?? 0)),
         is_active: goal.is_active ?? true,
+        target_date: goal.target_date ?? null,
       } satisfies GoalUpdateRequest)
     : await createGoal({
         title: goal.title.trim(),
@@ -531,6 +536,7 @@ export async function saveGoalToApi(
         saved_amount: Math.max(0, Number(goal.saved_amount ?? 0)),
         monthly_contribution: Math.max(0, Number(goal.monthly_contribution ?? 0)),
         is_active: goal.is_active ?? true,
+        target_date: goal.target_date ?? null,
       } satisfies GoalCreateRequest);
 
   return { savedToServer: true, goal: saved };
@@ -579,8 +585,10 @@ export async function removeDecision(decisionId: string): Promise<void> {
   await apiDeleteDecision(decisionId);
 }
 
-export async function downloadDecisionsCsv(): Promise<void> {
-  const blob = await apiExportDecisionsCsv();
+export async function downloadDecisionsCsv(
+  params: DecisionsExportParams = {}
+): Promise<void> {
+  const blob = await apiExportDecisionsCsv(params);
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -592,9 +600,9 @@ export async function downloadDecisionsCsv(): Promise<void> {
 }
 
 export async function fetchMonthlyInsights(
-  month: string
+  monthOrParams: string | InsightsQueryParams
 ): Promise<MonthlyInsights> {
-  return getMonthlyInsights(month);
+  return getMonthlyInsights(monthOrParams);
 }
 
 export async function fetchAlternatives(
@@ -624,6 +632,7 @@ export async function runSignedInCheck(payload: {
   amount: number;
   category: Category;
   is_essential?: boolean;
+  planned_date?: string | null;
   numbersPatch?: Partial<{
     monthly_income: number;
     hourly_earnings: number;
@@ -641,6 +650,7 @@ export async function runSignedInCheck(payload: {
     amount: payload.amount,
     category: payload.category,
     is_essential: Boolean(payload.is_essential),
+    planned_date: payload.planned_date ?? null,
   });
 }
 
@@ -648,6 +658,7 @@ export async function runGuestCheck(payload: {
   amount: number;
   category: Category;
   is_essential?: boolean;
+  planned_date?: string | null;
   monthly_income?: number | null;
   hourly_earnings?: number | null;
   monthly_hours?: number;
@@ -664,6 +675,7 @@ export async function runGuestCheck(payload: {
     amount: payload.amount,
     category: payload.category,
     is_essential: Boolean(payload.is_essential),
+    planned_date: payload.planned_date ?? null,
     monthly_income: payload.monthly_income ?? null,
     hourly_earnings: payload.hourly_earnings ?? null,
     monthly_hours: payload.monthly_hours ?? 160,

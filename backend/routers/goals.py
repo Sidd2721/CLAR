@@ -5,6 +5,7 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
+from backend.core.dates import validate_target_date
 from backend.core.security import get_current_user
 from backend.db.models import DecisionLog, Goal, User
 from backend.db.session import get_db
@@ -35,6 +36,7 @@ def _goal_to_response(g: Goal) -> GoalResponse:
         monthly_contribution=round(float(g.monthly_contribution), 2),
         is_active=bool(g.is_active),
         created_at=g.created_at.isoformat(),
+        target_date=g.target_date,
     )
 
 
@@ -58,6 +60,7 @@ def create_goal(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    validated_target_date = validate_target_date(payload.target_date)
     if payload.is_active:
         db.query(Goal).filter(Goal.user_id == current_user.id).update(
             {Goal.is_active: False, Goal.active: False}
@@ -71,6 +74,7 @@ def create_goal(
         monthly_contribution=payload.monthly_contribution,
         is_active=payload.is_active,
         active=payload.is_active,
+        target_date=validated_target_date,
         target_amount_paise=int(round(payload.target_amount * 100)),
         saved_amount_paise=int(round(payload.saved_amount * 100)),
         monthly_amount_paise=int(round(payload.monthly_contribution * 100)),
@@ -125,6 +129,8 @@ def update_goal(
     if payload.is_active is not None:
         goal.is_active = payload.is_active
         goal.active = payload.is_active
+    if "target_date" in payload.model_fields_set:
+        goal.target_date = validate_target_date(payload.target_date)
 
     db.commit()
     db.refresh(goal)

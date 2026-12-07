@@ -13,6 +13,8 @@ import { AmountInput } from './amount-input';
 import { CategoryTiles } from './category-tiles';
 import { Banner } from './banner';
 import { LiquidButton } from './liquid-button';
+import { DatePicker, getPlannedDatePresets } from './date-picker';
+import { addDaysIST, todayIST } from '@/lib/dates';
 import { CANONICAL_CATEGORIES, ESSENTIAL_CATEGORIES, formatINR } from '@/lib/format';
 import type { Category, Persona } from '@/lib/api/client';
 import {
@@ -64,6 +66,7 @@ const checkSchema = z.object({
     .min(0, 'Cannot be negative.')
     .max(10_000_000, 'Maximum ₹1,00,00,000.'),
   goal_active: z.boolean(),
+  planned_date: z.string().nullable().optional(),
 });
 
 export type CheckFormValues = z.infer<typeof checkSchema>;
@@ -81,6 +84,7 @@ export interface IntentFormSubmitPayload {
   amount: number;
   category: Category;
   isEssential: boolean;
+  plannedDate?: string | null;
   numbers: IntentFormNumbers;
   numbersDirty: boolean;
 }
@@ -173,6 +177,7 @@ export function IntentForm({
       discretionary_budget:
         draft?.discretionaryBudget ?? effectiveNumbers.discretionary_budget,
       goal_active: draft?.goalActive ?? effectiveNumbers.goal_active,
+      planned_date: draft?.plannedDate ?? todayIST(),
     },
   });
 
@@ -214,6 +219,7 @@ export function IntentForm({
         monthlyMicroSpendTotal: values.small_spend_total,
         discretionaryBudget: values.discretionary_budget,
         goalActive: values.goal_active,
+        plannedDate: values.planned_date ?? null,
         persona,
       });
     });
@@ -271,6 +277,7 @@ export function IntentForm({
       amount: values.amount,
       category: values.category,
       isEssential: values.isEssential,
+      plannedDate: values.planned_date ?? null,
       numbers: nextNumbers,
       numbersDirty,
     });
@@ -332,6 +339,27 @@ export function IntentForm({
               }}
               categories={availableCategories}
             />
+          )}
+        />
+
+        <Controller
+          name="planned_date"
+          control={control}
+          render={({ field }) => (
+            <div className="space-y-1.5">
+              <Label htmlFor="planned-date" className="text-sm font-medium text-foreground">
+                Planned date (optional)
+              </Label>
+              <DatePicker
+                id="planned-date"
+                label="Planned date"
+                value={field.value ?? todayIST()}
+                onChange={(next) => field.onChange(next)}
+                min={todayIST()}
+                max={addDaysIST(todayIST(), 365)}
+                presets={getPlannedDatePresets()}
+              />
+            </div>
           )}
         />
 

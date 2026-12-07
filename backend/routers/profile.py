@@ -135,6 +135,7 @@ def export_profile_data(
                 "category": d.category,
                 "verdict": d.decision,
                 "reasons": list(d.reasons or []),
+                "planned_date": d.planned_date.isoformat() if d.planned_date else None,
                 "created_at": d.created_at.isoformat(),
             }
             for d in decisions

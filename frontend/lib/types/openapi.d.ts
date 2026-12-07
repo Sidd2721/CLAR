@@ -634,6 +634,8 @@ export interface components {
             created_at: string;
             /** Outcome */
             outcome?: string | null;
+            /** Planned Date */
+            planned_date?: string | null;
         };
         /** DecisionsListResponse */
         DecisionsListResponse: {
@@ -667,6 +669,8 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+            /** Target Date */
+            target_date?: string | null;
         };
         /** GoalImpactResponse */
         GoalImpactResponse: {
@@ -697,6 +701,8 @@ export interface components {
             is_active: boolean;
             /** Created At */
             created_at: string;
+            /** Target Date */
+            target_date?: string | null;
         };
         /** GoalUpdateRequest */
         GoalUpdateRequest: {
@@ -710,6 +716,8 @@ export interface components {
             monthly_contribution?: number | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Target Date */
+            target_date?: string | null;
         };
         /** GoogleLoginRequest */
         GoogleLoginRequest: {
@@ -729,6 +737,8 @@ export interface components {
              * @default false
              */
             is_essential: boolean;
+            /** Planned Date */
+            planned_date?: string | null;
             /** Monthly Income */
             monthly_income?: number | null;
             /** Hourly Earnings */
@@ -837,6 +847,10 @@ export interface components {
             };
             /** Amount Total */
             amount_total: number;
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
         };
         /** OutcomeRequest */
         OutcomeRequest: {
@@ -1011,6 +1025,8 @@ export interface components {
              * @default false
              */
             is_essential: boolean;
+            /** Planned Date */
+            planned_date?: string | null;
         };
         /** SimulateResponse */
         SimulateResponse: {
@@ -1308,6 +1324,8 @@ export interface operations {
         parameters: {
             query?: {
                 month?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
                 verdict?: string | null;
                 category?: string | null;
                 limit?: number;
@@ -1341,7 +1359,13 @@ export interface operations {
     };
     export_decisions_csv_api_decisions_export_csv_get: {
         parameters: {
-            query?: never;
+            query?: {
+                month?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
+                verdict?: string | null;
+                category?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1355,6 +1379,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1480,6 +1513,8 @@ export interface operations {
         parameters: {
             query?: {
                 month?: string | null;
+                date_from?: string | null;
+                date_to?: string | null;
             };
             header?: never;
             path?: never;

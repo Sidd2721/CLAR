@@ -37,6 +37,8 @@ import {
 } from '@/contexts/SessionContext';
 import { APIError, getToken, type GoalResponse } from '@/lib/api/client';
 import { formatDateShort, formatINR } from '@/lib/format';
+import { DatePicker } from '@/components/clar/date-picker';
+import { daysBetweenIST, formatDateIN, isValidISODate, todayIST } from '@/lib/dates';
 
 function GoalImpactReadout({ goalId }: { goalId: string }) {
   const impactQuery = useQuery({
@@ -95,6 +97,7 @@ export default function GoalsPage() {
   const [formTarget, setFormTarget] = useState('');
   const [formSaved, setFormSaved] = useState('0');
   const [formMonthly, setFormMonthly] = useState('');
+  const [formTargetDate, setFormTargetDate] = useState<string | null>(null);
   const [formActive, setFormActive] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -106,6 +109,7 @@ export default function GoalsPage() {
     setFormTarget('');
     setFormSaved('0');
     setFormMonthly('5000');
+    setFormTargetDate(null);
     setFormActive(true);
     setSheetOpen(true);
   };
@@ -116,6 +120,7 @@ export default function GoalsPage() {
     setFormTarget(String(goal.target_amount));
     setFormSaved(String(goal.saved_amount));
     setFormMonthly(String(goal.monthly_contribution));
+    setFormTargetDate(goal.target_date ?? null);
     setFormActive(goal.is_active);
     setSheetOpen(true);
   };
@@ -139,6 +144,7 @@ export default function GoalsPage() {
         saved_amount: Number.isFinite(saved) && saved >= 0 ? saved : 0,
         monthly_contribution: Number.isFinite(monthly) && monthly >= 0 ? monthly : 0,
         is_active: formActive,
+        target_date: formTargetDate,
       });
       await queryClient.invalidateQueries({ queryKey: ['goals'] });
       await queryClient.invalidateQueries({ queryKey: ['active-goal'] });
@@ -324,9 +330,15 @@ export default function GoalsPage() {
                           </Badge>
                         )}
                       </div>
-                      <p className="text-xs text-muted-foreground inline-flex items-center gap-1.5">
+                      <p className="text-xs text-muted-foreground inline-flex flex-wrap items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                        Created {formatDateShort(goal.created_at)}
+                        <span>Created {formatDateShort(goal.created_at)}</span>
+                        {goal.target_date && isValidISODate(goal.target_date) && (
+                          <span className="text-foreground font-medium">
+                            · Target {formatDateIN(goal.target_date)} (
+                            {Math.max(0, daysBetweenIST(todayIST(), goal.target_date))} days left)
+                          </span>
+                        )}
                       </p>
                     </div>
 
@@ -497,6 +509,18 @@ export default function GoalsPage() {
                   className="h-11 rounded-[10px] tabular-nums"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="sheet-goal-target-date">Target date (optional)</Label>
+              <DatePicker
+                id="sheet-goal-target-date"
+                label="Target date"
+                value={formTargetDate}
+                onChange={setFormTargetDate}
+                min={todayIST()}
+                clearable
+              />
             </div>
 
             <div className="flex items-center justify-between gap-3 rounded-[10px] border border-border p-3">
