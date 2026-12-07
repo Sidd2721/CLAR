@@ -10,8 +10,6 @@ export * from './empty-illustration';
 export * from './empty-state';
 export * from './error-display';
 export * from './error-state';
-export * from './hero-poster';
-export * from './hero-scene';
 export * from './intent-form';
 export * from './landing-preview';
 export * from './liquid-button';

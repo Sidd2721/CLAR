@@ -1,8 +1,5 @@
 'use client';
 
-import { useState } from 'react';
-import { LandingPreview } from './landing-preview';
-import { HeroScene } from './hero-scene';
 import { DecisionCard } from './decision-card';
 import type { SimulateResponse } from '@/lib/api/client';
 
@@ -46,16 +43,6 @@ const SAMPLE_RESULT: SimulateResponse = {
     },
   },
 };
-
-export function HeroRightColumn() {
-  const [hours, setHours] = useState(16);
-  return (
-    <div className="space-y-5">
-      <HeroScene hours={hours} />
-      <LandingPreview onHoursChange={setHours} />
-    </div>
-  );
-}
 
 export function LandingProductShowcase() {
   return (

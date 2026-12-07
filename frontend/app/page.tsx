@@ -4,7 +4,8 @@ import { TopBar } from '@/components/clar/top-bar';
 import { BottomBar } from '@/components/clar/bottom-bar';
 import { VerdictBadge } from '@/components/clar/verdict-badge';
 import { LiquidButton } from '@/components/clar/liquid-button';
-import { HeroRightColumn, LandingProductShowcase } from '@/components/clar/landing-showcase';
+import { LandingPreview } from '@/components/clar/landing-preview';
+import { LandingProductShowcase } from '@/components/clar/landing-showcase';
 import { Button } from '@/components/ui/button';
 
 const FIVE_RULES = [
@@ -42,16 +43,16 @@ export default function LandingPage() {
 
       <main id="main" className="relative z-10 flex-1 pb-24 md:pb-0">
         {/* Night Hero Section */}
-        <section className="dark relative isolate overflow-hidden bg-canvas text-ink min-h-[88vh] flex items-center border-b border-line">
+        <section className="dark relative isolate overflow-hidden bg-canvas text-ink min-h-[82vh] flex items-center border-b border-line">
           <div className="atmo-layer atmo-night" data-on="true" aria-hidden="true" />
           <div className="grid-floor" aria-hidden="true" />
 
-          <div className="relative z-10 mx-auto max-w-[1120px] w-full px-4 sm:px-6 md:px-8 py-14 md:py-20 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-6 space-y-6">
-              <h1 className="font-display text-[44px] sm:text-[56px] lg:text-[72px] font-extrabold leading-[1.02] tracking-[-0.03em] text-ink">
+          <div className="relative z-10 mx-auto max-w-[1120px] w-full px-4 sm:px-6 md:px-8 py-8 md:py-12 grid grid-cols-1 lg:grid-cols-[1.22fr_1fr] gap-8 lg:gap-10 items-center">
+            <div className="space-y-5">
+              <h1 className="font-display text-[clamp(2.25rem,4.3vw,4rem)] font-extrabold leading-[1.05] tracking-[-0.03em] text-ink">
                 See what a purchase really costs you before you pay.
               </h1>
-              <p className="text-lg text-ink-2 leading-relaxed max-w-[48ch]">
+              <p className="text-base sm:text-lg text-ink-2 leading-relaxed max-w-[48ch]">
                 CLAR turns a price into hours of your work and shows how it shifts your goals. No bank access, no payments, no tracking.
               </p>
 
@@ -74,7 +75,7 @@ export default function LandingPage() {
                 </Button>
               </div>
 
-              <div className="space-y-2 pt-2">
+              <div className="space-y-2 pt-1">
                 <ul className="flex flex-wrap gap-2 text-sm text-ink-2">
                   {['No bank access', 'No payments', 'No tracking'].map((pill) => (
                     <li key={pill} className="glass rounded-full px-3.5 py-1.5 font-medium">
@@ -93,8 +94,8 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="lg:col-span-6">
-              <HeroRightColumn />
+            <div className="w-full">
+              <LandingPreview />
             </div>
           </div>
         </section>

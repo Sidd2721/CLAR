@@ -116,25 +116,14 @@ test.describe('V2 Unit & Acceptance Gates', () => {
     await blockedCtx.close();
   });
 
-  test('Atmosphere per route, WebGL-off fallback poster, and reduced motion', async ({ page }) => {
-    // Force WebGL disabled before page scripts run
-    await page.addInitScript(() => {
-      const orig = HTMLCanvasElement.prototype.getContext;
-      HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
-        if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
-          return null;
-        }
-        return orig.apply(this, [type, ...args] as never);
-      };
-    });
-
+  test('Atmosphere per route, landing preview, and reduced motion', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
 
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-atmosphere', 'night');
-    await expect(page.getByRole('img', { name: /Time slabs illustration/i })).toBeVisible();
+    await expect(page.getByText(/Preview what a spend costs in time/i)).toBeVisible();
 
     await page.goto('/check');
     await expect(page.locator('html')).toHaveAttribute('data-atmosphere', 'focus');
