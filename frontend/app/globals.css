@@ -608,7 +608,6 @@
 .atmo-blob {
   position: absolute;
   border-radius: 9999px;
-  filter: blur(110px);
   opacity: 0.14;
   transform: translate3d(0, 0, 0) scale(1);
   will-change: transform;
@@ -619,8 +618,13 @@
   left: -12vmax;
   width: 56vmax;
   height: 56vmax;
-  background: var(--liquid-a, var(--brand));
-  opacity: 0.14;
+  background: radial-gradient(
+    circle,
+    var(--liquid-a, var(--brand)) 0%,
+    color-mix(in srgb, var(--liquid-a, var(--brand)) 48%, transparent) 38%,
+    transparent 72%
+  );
+  opacity: 0.18;
   animation: clarBlobDriftA 48s ease-in-out infinite alternate;
 }
 
@@ -629,8 +633,13 @@
   right: -14vmax;
   width: 48vmax;
   height: 48vmax;
-  background: var(--sky);
-  opacity: 0.12;
+  background: radial-gradient(
+    circle,
+    var(--sky) 0%,
+    color-mix(in srgb, var(--sky) 48%, transparent) 38%,
+    transparent 72%
+  );
+  opacity: 0.15;
   animation: clarBlobDriftB 58s ease-in-out infinite alternate;
 }
 
@@ -639,19 +648,24 @@
   left: 24%;
   width: 44vmax;
   height: 44vmax;
-  background: var(--teal);
-  opacity: 0.08;
+  background: radial-gradient(
+    circle,
+    var(--teal) 0%,
+    color-mix(in srgb, var(--teal) 48%, transparent) 38%,
+    transparent 72%
+  );
+  opacity: 0.11;
   animation: clarBlobDriftC 66s ease-in-out infinite alternate;
 }
 
 .dark .atmo-blob-a {
-  opacity: 0.30;
+  opacity: 0.34;
 }
 .dark .atmo-blob-b {
-  opacity: 0.18;
+  opacity: 0.22;
 }
 .dark .atmo-blob-c {
-  opacity: 0.12;
+  opacity: 0.15;
 }
 
 /* Route intensity restraint: calm/focus/quiet reduce blob presence */
@@ -663,7 +677,7 @@
 }
 .atmo-blobs[data-route='focus'] .atmo-blob-a,
 .atmo-blobs[data-route='calm'] .atmo-blob-a {
-  opacity: 0.09;
+  opacity: 0.12;
 }
 .atmo-blobs[data-route='quiet'] .atmo-blob {
   opacity: 0;
@@ -674,9 +688,6 @@
 }
 
 @media (max-width: 767px) {
-  .atmo-blob {
-    filter: blur(80px);
-  }
   .atmo-blob-c {
     display: none;
   }
@@ -1211,6 +1222,10 @@
   .raised {
     border: 2px solid ButtonText !important;
     background: Canvas !important;
+  }
+  .bg-clip-text {
+    -webkit-text-fill-color: CanvasText !important;
+    color: CanvasText !important;
   }
 }
 

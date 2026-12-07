@@ -381,7 +381,7 @@ function HistoryContent() {
                 <button
                   type="button"
                   onClick={handleClearFilters}
-                  className="inline-flex items-center gap-1 text-[var(--clarity)] font-medium hover:underline"
+                  className="inline-flex items-center gap-1 text-brand-text font-medium hover:underline"
                 >
                   <X className="h-3 w-3" aria-hidden="true" />
                   Clear filters

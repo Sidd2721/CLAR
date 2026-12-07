@@ -68,6 +68,7 @@ export function LandingProductShowcase() {
           hideOutcomePicker
           interactiveTilt={false}
           syncAtmosphere={false}
+          autoFocusHeading={false}
           onReset={() => {
             if (typeof window !== 'undefined') {
               window.location.href = '/check?amount=6000';

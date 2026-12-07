@@ -121,6 +121,7 @@ interface DecisionCardProps {
   hideOutcomePicker?: boolean;
   interactiveTilt?: boolean;
   syncAtmosphere?: boolean;
+  autoFocusHeading?: boolean;
 }
 
 const OUTCOME_TOAST_LABELS: Record<SpendOutcome, string> = {
@@ -145,6 +146,7 @@ export function DecisionCard({
   hideOutcomePicker = false,
   interactiveTilt = true,
   syncAtmosphere = true,
+  autoFocusHeading = true,
 }: DecisionCardProps) {
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
@@ -184,8 +186,9 @@ export function DecisionCard({
   }, [selectedOutcome]);
 
   useEffect(() => {
+    if (!autoFocusHeading) return;
     headingRef.current?.focus({ preventScroll: true });
-  }, [result]);
+  }, [result, autoFocusHeading]);
 
   useEffect(() => {
     if (!syncAtmosphere) return;

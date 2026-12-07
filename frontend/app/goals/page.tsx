@@ -318,7 +318,7 @@ export default function GoalsPage() {
                         {goal.is_active && (
                           <Badge
                             variant="outline"
-                            className="border-[var(--clarity)]/45 bg-[var(--clarity)]/10 text-[var(--clarity)]"
+                            className="border-[var(--clarity)]/45 bg-[var(--clarity)]/10 text-brand-text"
                           >
                             Active goal
                           </Badge>

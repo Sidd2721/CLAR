@@ -66,32 +66,39 @@ async function assertZeroCriticalSeriousAxe(page: Page, label: string) {
 }
 
 test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, After Captures)', () => {
-  test.setTimeout(240_000);
+  test.setTimeout(300_000);
 
   test('Gate 8A: Axe 0 critical/serious across ALL 13 routes x 2 themes x 3 palettes (78 scans)', async ({
     page,
   }) => {
     const email = `gate8-axe-${Date.now()}@clar.local`;
     await signInWithQuickLogin(page, email, '**/overview');
-    await page.waitForLoadState('networkidle');
+    await page.waitForLoadState('domcontentloaded');
+    const token = await page.evaluate(() => window.localStorage.getItem('clar_token') || '');
+    expect(token).toBeTruthy();
 
-    // Seed one goal & one check so Overview/Goals/History/Insights show populated states cleanly
-    await page.request.post('/api/goals', {
-      data: { name: 'Emergency Buffer', target_amount: 50000, current_amount: 15000 },
-    });
-    await page.request.post('/api/simulate', {
+    // Seed one goal & two checks with Bearer auth so Overview/Goals/History/Insights show populated states
+    const goalSeed = await page.request.post('/api/goals', {
+      headers: { Authorization: `Bearer ${token}` },
       data: {
-        amount: 2400,
-        category: 'dining',
-        impulse: false,
-        essential: false,
-        goal_active: true,
-        goal_amount: 50000,
-        monthly_income: 60000,
-        monthly_expenses: 30000,
-        monthly_savings: 10000,
+        title: 'Emergency Buffer',
+        target_amount: 50000,
+        saved_amount: 15000,
+        monthly_contribution: 5000,
+        is_active: true,
       },
     });
+    expect(goalSeed.ok()).toBeTruthy();
+    const simSeed1 = await page.request.post('/api/simulate', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { amount: 2400, category: 'food', is_essential: false },
+    });
+    expect(simSeed1.ok()).toBeTruthy();
+    const simSeed2 = await page.request.post('/api/simulate', {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { amount: 6500, category: 'shopping', is_essential: false },
+    });
+    expect(simSeed2.ok()).toBeTruthy();
 
     const routes: Array<{ path: string; readyText: RegExp }> = [
       { path: '/', readyText: /See what a purchase really costs/i },
@@ -125,7 +132,17 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
       }
       await page.goto(r.path, { waitUntil: 'domcontentloaded' });
       await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 });
-      await page.waitForTimeout(350);
+      if (r.path === '/overview') {
+        await expect(page.getByText('Emergency Buffer')).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByText('Checks by verdict')).toBeVisible({ timeout: 10_000 });
+      } else if (r.path === '/goals') {
+        await expect(page.getByRole('heading', { name: 'Emergency Buffer' })).toBeVisible({ timeout: 10_000 });
+      } else if (r.path === '/history') {
+        await expect(page.getByText(/₹2,400/).first()).toBeVisible({ timeout: 10_000 });
+      } else if (r.path === '/insights') {
+        await expect(page.getByText('Checks by verdict')).toBeVisible({ timeout: 10_000 });
+      }
+      await page.waitForTimeout(250);
 
       for (const theme of themes) {
         for (const palette of palettes) {
@@ -148,7 +165,8 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
 
     // V1/V2: Worst glass/blob pixel/style contrast inspection + CVD filters
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('/check', { waitUntil: 'networkidle' });
+    await page.goto('/check', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#amount')).toBeVisible({ timeout: 10_000 });
     for (const theme of ['light', 'dark'] as const) {
       await setThemeAndPalette(page, theme, 'indigo-night');
       const contrastInfo = await page.evaluate(() => {
@@ -250,7 +268,8 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
 
     // V3: CLS + Long Tasks + FPS on /, /check
     for (const route of ['/', '/check']) {
-      await page.goto(route, { waitUntil: 'networkidle' });
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 });
       const metrics = await page.evaluate(async () => {
         let cls = 0;
         let longTasks = 0;
@@ -313,12 +332,13 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
         return origMatchMedia(q);
       };
     });
-    await rtPage.goto('/check', { waitUntil: 'networkidle' });
+    await rtPage.goto('/check', { waitUntil: 'domcontentloaded' });
+    await expect(rtPage.locator('h1').first()).toBeVisible({ timeout: 10_000 });
     await assertZeroCriticalSeriousAxe(rtPage, '/check (reduced-motion)');
     await rtPage.screenshot({ path: path.join(EVIDENCE_DIR, 'v4-reduced-motion.png') });
 
     await rtPage.emulateMedia({ forcedColors: 'active' });
-    await rtPage.goto('/check', { waitUntil: 'networkidle' });
+    await rtPage.goto('/check', { waitUntil: 'domcontentloaded' });
     await expect(rtPage.getByRole('heading', { name: /Check a spend/i })).toBeVisible();
     await rtPage.screenshot({ path: path.join(EVIDENCE_DIR, 'v4-forced-colors.png') });
     await rtContext.close();
@@ -326,8 +346,9 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
     // V6: Keyboard-only navigation & 200%/400% zoom pass
     const kbContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const kbPage = await kbContext.newPage();
-    await kbPage.goto('/check', { waitUntil: 'networkidle' });
+    await kbPage.goto('/check', { waitUntil: 'domcontentloaded' });
     const amountEl = kbPage.locator('#amount');
+    await expect(amountEl).toBeVisible({ timeout: 10_000 });
     await amountEl.focus();
     await kbPage.keyboard.type('2500');
     await kbPage.keyboard.press('Tab');
@@ -346,7 +367,8 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
     ] as const) {
       await page.setViewportSize({ width, height: 640 });
       for (const route of ['/', '/check']) {
-        await page.goto(route, { waitUntil: 'networkidle' });
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('h1').first()).toBeVisible({ timeout: 10_000 });
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - document.documentElement.clientWidth
         );
@@ -359,7 +381,8 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
     const leakPage = await leakContext.newPage();
     const pageErrors: string[] = [];
     leakPage.on('pageerror', (err) => pageErrors.push(err.message));
-    await leakPage.goto('/', { waitUntil: 'networkidle' });
+    await leakPage.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(leakPage.locator('h1').first()).toBeVisible({ timeout: 10_000 });
     const navHrefs = ['/check', '/sandbox', '/data-sources', '/'];
     let domAt10 = 0;
     let domAt50 = 0;
@@ -497,24 +520,32 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
     const email = `gate8-after-${Date.now()}@clar.local`;
     await signInWithQuickLogin(page, email, '**/overview');
     await page.waitForLoadState('networkidle');
+    const token = await page.evaluate(() => window.localStorage.getItem('clar_token') || '');
+    expect(token).toBeTruthy();
 
-    // Seed sample goal + decision so signed-in screens look realistic
-    await page.request.post('/api/goals', {
-      data: { name: 'Laptop Upgrade', target_amount: 90000, current_amount: 32000 },
-    });
-    await page.request.post('/api/simulate', {
+    // Seed sample goal + checks with Bearer auth so signed-in screens show populated data
+    const goalRes = await page.request.post('/api/goals', {
+      headers: { Authorization: `Bearer ${token}` },
       data: {
-        amount: 3800,
-        category: 'shopping',
-        impulse: true,
-        essential: false,
-        goal_active: true,
-        goal_amount: 90000,
-        monthly_income: 65000,
-        monthly_expenses: 30000,
-        monthly_savings: 15000,
+        title: 'Laptop Upgrade',
+        target_amount: 90000,
+        saved_amount: 32000,
+        monthly_contribution: 6000,
+        is_active: true,
       },
     });
+    expect(goalRes.ok()).toBeTruthy();
+    for (const item of [
+      { amount: 1800, category: 'food', is_essential: false },
+      { amount: 3800, category: 'shopping', is_essential: false },
+      { amount: 6500, category: 'travel', is_essential: false },
+    ]) {
+      const simRes = await page.request.post('/api/simulate', {
+        headers: { Authorization: `Bearer ${token}` },
+        data: item,
+      });
+      expect(simRes.ok()).toBeTruthy();
+    }
 
     const shots: Array<{ name: string; url: string; width: number; height: number; theme: 'light' | 'dark' }> = [
       { name: 'after-landing-1440-dark', url: '/', width: 1440, height: 900, theme: 'dark' },
@@ -531,6 +562,14 @@ test.describe('Gate 8 Full Audit Matrix (Axe 13x2x3, V1-V6, Failures, IST/UTC, A
     for (const s of shots) {
       await page.setViewportSize({ width: s.width, height: s.height });
       await page.goto(s.url, { waitUntil: 'networkidle' });
+      if (s.url === '/overview') {
+        await expect(page.getByText('Laptop Upgrade')).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByText('Checks by verdict')).toBeVisible({ timeout: 10_000 });
+      } else if (s.url === '/goals') {
+        await expect(page.getByRole('heading', { name: 'Laptop Upgrade' })).toBeVisible({ timeout: 10_000 });
+      } else if (s.url === '/insights') {
+        await expect(page.getByText('Checks by verdict')).toBeVisible({ timeout: 10_000 });
+      }
       await setThemeAndPalette(page, s.theme, 'indigo-night');
       await page.waitForTimeout(250);
       await page.screenshot({ path: path.join(EVIDENCE_DIR, `${s.name}.png`), fullPage: false });

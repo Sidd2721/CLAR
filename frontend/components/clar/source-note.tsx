@@ -48,7 +48,7 @@ export function SourceNote({
               href={sourceUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-[var(--clarity)] underline underline-offset-2 hover:opacity-85"
+              className="inline-flex items-center gap-1 text-brand-text underline underline-offset-2 hover:opacity-85"
             >
               <span>{source}</span>
               <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />

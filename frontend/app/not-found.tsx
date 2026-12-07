@@ -16,7 +16,7 @@ export default function NotFound() {
             <IsometricEmptyIllustration variant="orb" />
           </div>
           <div className="space-y-1.5">
-            <p className="text-xs font-medium text-[var(--clarity)]">Error 404</p>
+            <p className="text-xs font-medium text-brand-text">Error 404</p>
             <h1 className="font-display text-2xl font-bold text-foreground">
               That page does not exist
             </h1>

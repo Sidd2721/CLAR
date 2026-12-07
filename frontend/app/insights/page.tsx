@@ -246,7 +246,7 @@ function InsightsContent() {
                 type="button"
                 aria-expanded={showPauseHint}
                 onClick={() => setShowPauseHint((p) => !p)}
-                className="inline-flex items-center gap-1.5 text-xs text-[var(--clarity)] hover:underline px-1"
+                className="inline-flex items-center gap-1.5 text-xs text-brand-text hover:underline px-1"
               >
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 How pause rate is calculated
@@ -406,7 +406,7 @@ function InsightsContent() {
                   action={
                     <Link
                       href={`/history?month=${monthParam}`}
-                      className="text-xs font-medium text-[var(--clarity)] hover:underline"
+                      className="text-xs font-medium text-brand-text hover:underline"
                     >
                       Inspect checks
                     </Link>

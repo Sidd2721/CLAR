@@ -399,7 +399,7 @@ export function IntentForm({
                 type="button"
                 onClick={() => setShowWhyAsk((p) => !p)}
                 aria-expanded={showWhyAsk}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--clarity)] hover:underline min-h-[36px]"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-text hover:underline min-h-[36px]"
               >
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 Why we ask

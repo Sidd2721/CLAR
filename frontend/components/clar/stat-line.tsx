@@ -14,7 +14,7 @@ export interface StatLineProps {
 
 const TONE_CLASSES: Record<NonNullable<StatLineProps['tone']>, string> = {
   default: 'text-foreground',
-  clarity: 'text-[var(--clarity)]',
+  clarity: 'text-brand-text',
   allow: 'text-[var(--verdict-allow)]',
   warn: 'text-[var(--verdict-warn)]',
   reflect: 'text-[var(--verdict-reflect)]',
