@@ -23,6 +23,7 @@ import { LiquidButton } from './liquid-button';
 import { useTilt } from '@/hooks/use-tilt';
 import { rise, stagger } from '@/lib/motion';
 import { COPY, VERDICT_EXPLAINERS } from '@/lib/copy';
+import { formatDateShortIN, isValidISODate, todayIST } from '@/lib/dates';
 import {
   CATEGORY_META,
   formatHours,
@@ -111,6 +112,7 @@ interface DecisionCardProps {
   monthlyIncome?: number;
   discretionaryBudget?: number;
   isEssential?: boolean;
+  plannedDate?: string | null;
   goal?: GoalResponse | null;
   selectedOutcome?: SpendOutcome | null;
   onSelectOutcome?: (
@@ -138,6 +140,7 @@ export function DecisionCard({
   monthlyIncome = 0,
   discretionaryBudget = 0,
   isEssential = false,
+  plannedDate = null,
   goal = null,
   selectedOutcome = null,
   onSelectOutcome,
@@ -363,7 +366,7 @@ export function DecisionCard({
         {`Result ready: ${VERDICT_META[verdict].label} for ${formatINR(amount)}. ${strongestReason}`}
       </div>
 
-      {/* Result Header with Verdict Vessel + VerdictOrb + Strongest Reason + Primary Action */}
+      {/* Result Header with VerdictOrb + Strongest Reason + Primary Action */}
       <motion.div
         ref={interactiveTilt ? headerTiltRef : undefined}
         variants={rise}
@@ -373,32 +376,31 @@ export function DecisionCard({
           interactiveTilt && 'tilt'
         )}
       >
-        <div className="result-head relative p-5 sm:p-7">
-          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center gap-5">
-            <div className="flex items-center gap-3 shrink-0">
+        <div className="result-head relative p-6 sm:p-7">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
+            <div className="flex items-center shrink-0">
               <VerdictOrb verdict={verdict} />
-              <Vessel
-                level={verdictVesselLevel}
-                hue={verdictHue}
-                label={VERDICT_META[verdict].label}
-                showLabel={false}
-                size="sm"
-                className="hidden sm:inline-flex"
-              />
             </div>
 
-            <div className="flex-1 min-w-0 space-y-2.5">
+            <div className="flex-1 min-w-0 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <VerdictBadge verdict={verdict} size="md" />
-                <span className="rounded-full border border-line bg-surface/80 px-2.5 py-0.5 text-xs font-medium text-ink-2">
-                  {categoryLabel}
-                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  {plannedDate && isValidISODate(plannedDate) && plannedDate !== todayIST() && (
+                    <span className="rounded-full border border-line bg-surface/85 px-2.5 py-0.5 text-xs font-medium text-ink-2">
+                      Planned for {formatDateShortIN(plannedDate)}
+                    </span>
+                  )}
+                  <span className="rounded-full border border-line bg-surface/85 px-2.5 py-0.5 text-xs font-medium text-ink-2">
+                    {categoryLabel}
+                  </span>
+                </div>
               </div>
 
               <h2
                 ref={headingRef}
                 tabIndex={-1}
-                className="font-display text-[36px] sm:text-[42px] font-bold leading-none text-ink tabular-nums focus:outline-none"
+                className="font-display text-[36px] sm:text-[40px] font-bold leading-none text-ink tabular-nums pt-0.5 focus:outline-none"
               >
                 <Ticker value={amount} format={formatINR} />
               </h2>
@@ -409,7 +411,7 @@ export function DecisionCard({
 
               <p className="text-sm text-ink-2 leading-relaxed">{result.sentence}</p>
 
-              <p className="text-xs leading-relaxed" style={{ color: verdictColorVar }}>
+              <p className="text-xs leading-relaxed pt-0.5" style={{ color: verdictColorVar }}>
                 {VERDICT_EXPLAINERS[verdict]}
               </p>
 
@@ -420,7 +422,7 @@ export function DecisionCard({
               )}
 
               {!hideOutcomePicker && (
-                <div className="pt-1 flex flex-wrap items-center gap-2.5">
+                <div className="pt-2 flex flex-wrap items-center gap-2.5">
                   {result.decision_id ? (
                     <LiquidButton
                       type="button"
@@ -428,7 +430,7 @@ export function DecisionCard({
                       onClick={() =>
                         outcomeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
                       }
-                      className="min-h-[38px] px-4 text-xs"
+                      className="min-h-[38px] rounded-[12px] px-4 text-xs"
                     >
                       Record your decision
                     </LiquidButton>
@@ -438,7 +440,7 @@ export function DecisionCard({
                       size="sm"
                       liquidTone="surface"
                       onClick={onReset}
-                      className="min-h-[38px] px-4 text-xs"
+                      className="min-h-[38px] rounded-[12px] px-4 text-xs"
                     >
                       <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                       Check another spend
@@ -795,13 +797,13 @@ export function DecisionCard({
       )}
 
       {/* Footer reset, How CLAR decides, & quiet disclaimer */}
-      <div className="space-y-3 pt-1">
+      <div className="space-y-3 pt-2 border-t border-line/60">
         <div className="flex flex-col sm:flex-row gap-2.5">
           <Button
             type="button"
             variant="outline"
             onClick={onReset}
-            className="flex-1 min-h-[44px] rounded-xl bg-surface border-line-strong text-ink"
+            className="flex-1 min-h-[44px] rounded-[12px]"
           >
             <RotateCcw className="mr-2 h-4 w-4" aria-hidden="true" />
             Check another spend
@@ -811,7 +813,7 @@ export function DecisionCard({
             variant="ghost"
             onClick={() => setShowHowDecides((p) => !p)}
             aria-expanded={showHowDecides}
-            className="min-h-[44px] rounded-xl text-ink-2 hover:text-ink"
+            className="min-h-[44px] rounded-[12px] text-ink-2 hover:text-ink"
           >
             <Scale className="mr-2 h-4 w-4" aria-hidden="true" />
             {COPY.howClarDecides.title}

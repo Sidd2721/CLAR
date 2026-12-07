@@ -6,6 +6,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart,
   Bar,
+  CartesianGrid,
+  LabelList,
   XAxis,
   YAxis,
   Tooltip,
@@ -422,9 +424,10 @@ export default function OverviewPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={verdictChartData}
-                      margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
+                      margin={{ top: 20, right: 12, left: 0, bottom: 4 }}
                     >
                       <ClarHatchDefs />
+                      <CartesianGrid vertical={false} stroke="var(--line)" strokeOpacity={0.55} />
                       <XAxis
                         dataKey="name"
                         tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
@@ -439,7 +442,7 @@ export default function OverviewPage() {
                         width={34}
                       />
                       <Tooltip
-                        cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
+                        cursor={{ fill: 'var(--muted)', opacity: 0.3 }}
                         content={
                           <GlassTip
                             formatValue={(v) => `${formatNumberIN(Number(v))} checks`}
@@ -448,10 +451,16 @@ export default function OverviewPage() {
                       />
                       <Bar
                         dataKey="value"
-                        radius={[8, 8, 2, 2]}
-                        maxBarSize={58}
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={56}
                         isAnimationActive={false}
                       >
+                        <LabelList
+                          dataKey="value"
+                          position="top"
+                          fill="var(--ink-2)"
+                          fontSize={12}
+                        />
                         {verdictChartData.map((entry) => (
                           <Cell key={entry.name} fill={entry.fill} />
                         ))}
@@ -478,9 +487,10 @@ export default function OverviewPage() {
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart
                       data={outcomeChartData}
-                      margin={{ top: 10, right: 12, left: 4, bottom: 4 }}
+                      margin={{ top: 20, right: 12, left: 4, bottom: 4 }}
                     >
                       <ClarHatchDefs />
+                      <CartesianGrid vertical={false} stroke="var(--line)" strokeOpacity={0.55} />
                       <XAxis
                         dataKey="name"
                         tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
@@ -495,7 +505,7 @@ export default function OverviewPage() {
                         width={36}
                       />
                       <Tooltip
-                        cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
+                        cursor={{ fill: 'var(--muted)', opacity: 0.3 }}
                         content={
                           <GlassTip
                             formatValue={(v) => `${formatNumberIN(Number(v))} checks`}
@@ -505,10 +515,17 @@ export default function OverviewPage() {
                       <Bar
                         dataKey="count"
                         fill={clarTealGrad()}
-                        radius={[8, 8, 2, 2]}
-                        maxBarSize={58}
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={56}
                         isAnimationActive={false}
-                      />
+                      >
+                        <LabelList
+                          dataKey="count"
+                          position="top"
+                          fill="var(--ink-2)"
+                          fontSize={12}
+                        />
+                      </Bar>
                     </BarChart>
                   </ResponsiveContainer>
                 </ChartFrame>
@@ -518,9 +535,9 @@ export default function OverviewPage() {
 
           {/* Row 3: Goal + Recent Checks */}
           <Reveal>
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Active Goal Card */}
-              <div className="lg:col-span-5 raised rounded-[20px] p-5 sm:p-6 space-y-4">
+              <div className="lg:col-span-5 raised gborder rounded-[20px] p-5 sm:p-6 space-y-4">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <Target className="h-4 w-4 text-[var(--clarity)]" aria-hidden="true" />

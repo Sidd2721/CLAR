@@ -197,19 +197,19 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
   return (
     <header
       className={cn(
-        'clar-translucent-bar glass sticky top-0 z-40 h-16 transition-[border-color] duration-150 border-x-0 border-t-0 rounded-none',
-        scrolled ? 'border-b border-line' : 'border-b border-transparent'
+        'clar-translucent-bar glass sticky top-0 z-40 h-[68px] transition-[border-color,box-shadow] duration-150 border-x-0 border-t-0 rounded-none',
+        scrolled ? 'border-b border-line shadow-[var(--shadow-sm)]' : 'border-b border-transparent'
       )}
     >
-      <div className="max-w-[1120px] mx-auto px-5 md:px-8 h-full flex items-center justify-between gap-2 lg:gap-3">
-        <div className="flex items-center gap-2 lg:gap-6 min-w-0">
+      <div className="max-w-[1120px] mx-auto px-5 md:px-8 h-full flex items-center justify-between gap-3 lg:gap-4">
+        <div className="flex items-center gap-3 lg:gap-6 min-w-0">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 min-h-[44px] px-1 rounded-xl text-ink hover:opacity-90 shrink-0"
+            className="inline-flex items-center gap-2.5 min-h-[44px] px-1 rounded-[12px] text-ink hover:opacity-90 shrink-0 transition-opacity duration-150"
           >
             <span
               aria-hidden="true"
-              className="w-8 h-8 rounded-xl text-white inline-flex items-center justify-center font-display font-bold text-sm shadow-sm"
+              className="w-8 h-8 rounded-[12px] text-white inline-flex items-center justify-center font-display font-bold text-sm shadow-sm"
               style={{ background: 'var(--grad)' }}
             >
               ||
@@ -220,7 +220,7 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
           </Link>
 
           <LayoutGroup id="clar-desktop-nav">
-            <nav aria-label="Main navigation" className="hidden md:flex items-center gap-0.5 lg:gap-1">
+            <nav aria-label="Main navigation" className="hidden md:flex items-center gap-1 lg:gap-1.5">
               {(isLoggedIn ? DESKTOP_NAV_ITEMS : GUEST_DESKTOP_NAV_ITEMS).map(
                 ({ href, label, requiresAuth }) => {
                   const active =
@@ -236,7 +236,7 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
                       aria-label={locked ? `${label}, needs sign-in` : undefined}
                       title={locked ? `${label} (preview — sign in for your data)` : undefined}
                       className={cn(
-                        'relative inline-flex items-center gap-1 min-h-[40px] px-2.5 lg:px-3.5 rounded-xl text-sm font-medium transition-colors whitespace-nowrap',
+                        'relative inline-flex items-center gap-1.5 min-h-[44px] px-3 lg:px-3.5 rounded-[12px] text-sm font-medium transition-colors duration-150 whitespace-nowrap',
                         active
                           ? 'text-ink font-semibold'
                           : locked
@@ -248,7 +248,7 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
                         <motion.span
                           layoutId={prefersReducedMotion ? undefined : 'clar-nav-pill'}
                           transition={spring.liquid}
-                          className="absolute inset-0 -z-10 rounded-xl bg-[var(--brand-50)] border border-[var(--brand)]/25"
+                          className="absolute inset-0 -z-10 rounded-[12px] bg-[var(--brand-50)]/65"
                           aria-hidden="true"
                         />
                       )}
@@ -260,7 +260,7 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
                         <motion.span
                           layoutId={prefersReducedMotion ? undefined : 'clar-nav-underline'}
                           transition={spring.liquid}
-                          className="absolute bottom-1 left-2.5 right-2.5 lg:left-3 lg:right-3 h-0.5 rounded-full"
+                          className="absolute bottom-1.5 left-3 right-3 h-[2px] rounded-full"
                           style={{ background: 'var(--grad)' }}
                           aria-hidden="true"
                         />
@@ -273,14 +273,14 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
           </LayoutGroup>
         </div>
 
-        <div className="flex items-center gap-1.5 lg:gap-2 shrink-0">
+        <div className="flex items-center gap-2 lg:gap-2.5 shrink-0">
           <Button
             asChild
-            size="sm"
+            size="default"
             variant={isCheckActive ? 'secondary' : 'default'}
             className={cn(
-              'hidden sm:inline-flex min-h-[40px] px-3.5 lg:px-4 rounded-xl text-sm font-semibold whitespace-nowrap',
-              !isCheckActive && 'btn-primary h-10'
+              'hidden sm:inline-flex min-h-[44px] px-4 rounded-[12px] text-sm font-semibold whitespace-nowrap',
+              !isCheckActive && 'btn-primary'
             )}
           >
             <Link href="/check" aria-current={isCheckActive ? 'page' : undefined}>
@@ -295,7 +295,7 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
               variant="ghost"
               size="icon"
               onClick={toggleTheme}
-              className="min-h-[44px] min-w-[44px] rounded-[10px]"
+              className="min-h-[44px] min-w-[44px] rounded-[12px]"
               aria-label={
                 resolvedTheme === 'dark'
                   ? 'Switch to light theme'
@@ -320,19 +320,19 @@ export function TopBar({ showLogout, onLogout }: TopBarProps) {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
+                size="default"
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="min-h-[44px] px-2.5 rounded-[10px] bg-card gap-2"
+                className="min-h-[44px] px-2.5 rounded-[12px] bg-surface/80 gap-2"
               >
                 <span
                   aria-hidden="true"
-                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--clarity)] text-[var(--accent-foreground)] text-xs font-semibold"
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[var(--clarity)] text-[var(--accent-foreground)] text-[11px] font-semibold"
                 >
                   {getInitials(user?.name, user?.email)}
                 </span>
-                <span className="text-sm font-medium max-w-[120px] truncate">
+                <span className="text-xs font-medium max-w-[112px] truncate">
                   {user?.is_guest
                     ? 'Guest'
                     : user?.name || user?.email?.split('@')[0] || 'Account'}

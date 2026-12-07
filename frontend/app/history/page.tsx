@@ -9,6 +9,8 @@ import { toast } from 'sonner';
 
 import { PageShell, Reveal } from '@/components/page-shell';
 import { MonthStepper, toMonthParam } from '@/components/clar/month-stepper';
+import { DateRangePicker, type DateRangeValue } from '@/components/clar/date-range-picker';
+import { formatDateShortIN, isValidISODate } from '@/lib/dates';
 import { VerdictBadge } from '@/components/clar/verdict-badge';
 import { ReasonList } from '@/components/clar/reason-list';
 import { OutcomePicker } from '@/components/clar/outcome-picker';
@@ -98,6 +100,14 @@ function HistoryContent() {
   const { isSignedIn, handleSessionExpired } = useSession();
 
   const initialYM = parseMonthQuery(searchParams.get('month'));
+  const rawFrom = searchParams.get('from');
+  const rawTo = searchParams.get('to');
+  const hasUrlRange = rawFrom !== null || rawTo !== null;
+  const validUrlRange =
+    isValidISODate(rawFrom) && isValidISODate(rawTo) && rawFrom <= rawTo
+      ? { from: rawFrom, to: rawTo }
+      : null;
+
   const initialVerdict = (searchParams.get('verdict') || 'all') as 'all' | Decision;
   const initialCategory = (searchParams.get('category') || 'all') as 'all' | Category;
   const initialOutcome = (searchParams.get('outcome') || 'all') as 'all' | ApiOutcome;
@@ -105,6 +115,7 @@ function HistoryContent() {
 
   const [year, setYear] = useState(initialYM.year);
   const [month, setMonth] = useState(initialYM.month);
+  const [dateRange, setDateRange] = useState<DateRangeValue | null>(validUrlRange);
   const [verdictFilter, setVerdictFilter] = useState<'all' | Decision>(
     ['ALLOW', 'WARN', 'REFLECT'].includes(initialVerdict) ? initialVerdict : 'all'
   );
@@ -128,35 +139,65 @@ function HistoryContent() {
     setMounted(true);
   }, []);
 
+  useEffect(() => {
+    if (hasUrlRange && !validUrlRange) {
+      toast.error('Invalid date range in URL. Showing monthly view.');
+      const p = new URLSearchParams();
+      p.set('month', toMonthParam(year, month));
+      if (verdictFilter !== 'all') p.set('verdict', verdictFilter);
+      if (categoryFilter !== 'all') p.set('category', categoryFilter);
+      if (outcomeFilter !== 'all') p.set('outcome', outcomeFilter);
+      router.replace(`/history?${p.toString()}`, { scroll: false });
+    }
+    // Run once on initial mount when URL has invalid range params
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const syncUrlParams = useCallback(
     (next: {
       monthStr?: string;
+      range?: DateRangeValue | null;
       verdict?: string;
       category?: string;
       outcome?: string;
     }) => {
       const p = new URLSearchParams();
-      const m = next.monthStr ?? toMonthParam(year, month);
+      const activeRange = next.range !== undefined ? next.range : dateRange;
+      if (activeRange) {
+        p.set('from', activeRange.from);
+        p.set('to', activeRange.to);
+      } else {
+        const m = next.monthStr ?? toMonthParam(year, month);
+        p.set('month', m);
+      }
       const v = next.verdict ?? verdictFilter;
       const c = next.category ?? categoryFilter;
       const o = next.outcome ?? outcomeFilter;
-      p.set('month', m);
       if (v && v !== 'all') p.set('verdict', v);
       if (c && c !== 'all') p.set('category', c);
       if (o && o !== 'all') p.set('outcome', o);
       router.replace(`/history?${p.toString()}`, { scroll: false });
     },
-    [year, month, verdictFilter, categoryFilter, outcomeFilter, router]
+    [dateRange, year, month, verdictFilter, categoryFilter, outcomeFilter, router]
   );
 
   const hasToken = mounted && (isSignedIn || Boolean(getToken()));
   const monthParam = toMonthParam(year, month);
 
   const decisionsQuery = useQuery({
-    queryKey: ['decisions', 'history', monthParam, verdictFilter, categoryFilter, limit],
+    queryKey: [
+      'decisions',
+      'history',
+      dateRange ? `${dateRange.from}..${dateRange.to}` : monthParam,
+      verdictFilter,
+      categoryFilter,
+      limit,
+    ],
     queryFn: () =>
       fetchDecisionsList({
-        month: monthParam,
+        ...(dateRange
+          ? { date_from: dateRange.from, date_to: dateRange.to }
+          : { month: monthParam }),
         verdict: verdictFilter === 'all' ? '' : verdictFilter,
         category: categoryFilter === 'all' ? '' : categoryFilter,
         limit,
@@ -201,7 +242,13 @@ function HistoryContent() {
   const handleExportCsv = async () => {
     setExporting(true);
     try {
-      await downloadDecisionsCsv();
+      await downloadDecisionsCsv({
+        ...(dateRange
+          ? { date_from: dateRange.from, date_to: dateRange.to }
+          : { month: monthParam }),
+        verdict: verdictFilter === 'all' ? '' : verdictFilter,
+        category: categoryFilter === 'all' ? '' : categoryFilter,
+      });
       toast.success('Downloaded your check history CSV.');
     } catch (err) {
       if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
@@ -266,10 +313,19 @@ function HistoryContent() {
             <MonthStepper
               year={year}
               month={month}
+              disabled={Boolean(dateRange)}
               onChange={(y, m) => {
+                setDateRange(null);
                 setYear(y);
                 setMonth(m);
-                syncUrlParams({ monthStr: toMonthParam(y, m) });
+                syncUrlParams({ range: null, monthStr: toMonthParam(y, m) });
+              }}
+            />
+            <DateRangePicker
+              value={dateRange}
+              onChange={(nextRange) => {
+                setDateRange(nextRange);
+                syncUrlParams({ range: nextRange });
               }}
             />
             <Button
@@ -414,29 +470,29 @@ function HistoryContent() {
               {/* Desktop sticky-header table */}
               <div className="hidden md:block glass rounded-[20px] overflow-hidden">
                 <table className="w-full text-left border-collapse">
-                  <thead className="sticky top-0 bg-card/90 backdrop-blur border-b border-border text-xs font-medium text-muted-foreground">
+                  <thead className="sticky top-0 z-10 bg-card/90 backdrop-blur-md border-b border-line text-xs font-medium text-muted-foreground">
                     <tr>
-                      <th scope="col" className="py-3 pl-5 pr-3">
+                      <th scope="col" className="py-3.5 pl-5 pr-3">
                         Verdict
                       </th>
-                      <th scope="col" className="py-3 px-3">
+                      <th scope="col" className="py-3.5 px-3">
                         Amount
                       </th>
-                      <th scope="col" className="py-3 px-3">
+                      <th scope="col" className="py-3.5 px-3">
                         Category
                       </th>
-                      <th scope="col" className="py-3 px-3">
+                      <th scope="col" className="py-3.5 px-3">
                         Choice
                       </th>
-                      <th scope="col" className="py-3 px-3">
+                      <th scope="col" className="py-3.5 px-3">
                         Checked
                       </th>
-                      <th scope="col" className="py-3 pl-3 pr-5 text-right">
+                      <th scope="col" className="py-3.5 pl-3 pr-5 text-right">
                         Actions
                       </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border text-sm">
+                  <tbody className="divide-y divide-line/70 text-sm">
                     {rows.map((row) => {
                       const verdict = (row.verdict as Decision) || 'WARN';
                       const catLabel =
@@ -446,22 +502,29 @@ function HistoryContent() {
                         <tr
                           key={row.id}
                           className={[
-                            'hover:bg-card/70 transition-colors',
+                            'even:bg-sunken/30 transition-colors',
                             VERDICT_EDGE[verdict],
                           ].join(' ')}
                         >
-                          <td className="py-3.5 pl-5 pr-3">
+                          <td className="py-4 pl-5 pr-3">
                             <VerdictBadge verdict={verdict} size="sm" />
                           </td>
-                          <td className="py-3.5 px-3 font-semibold text-foreground tabular-nums">
+                          <td className="py-4 px-3 font-semibold text-foreground tabular-nums">
                             {formatINR(row.amount)}
                           </td>
-                          <td className="py-3.5 px-3 text-muted-foreground">{catLabel}</td>
-                          <td className="py-3.5 px-3 text-muted-foreground">{outcomeLabel}</td>
-                          <td className="py-3.5 px-3 text-xs text-muted-foreground tabular-nums">
-                            {formatDateShort(row.created_at)} ({formatRelative(row.created_at)})
+                          <td className="py-4 px-3 text-muted-foreground">{catLabel}</td>
+                          <td className="py-4 px-3 text-muted-foreground">{outcomeLabel}</td>
+                          <td className="py-4 px-3 text-xs text-muted-foreground tabular-nums">
+                            <div>
+                              Checked {formatDateShort(row.created_at)} ({formatRelative(row.created_at)})
+                            </div>
+                            {row.planned_date && row.planned_date !== row.created_at.slice(0, 10) && (
+                              <div className="text-[11px] text-brand-text">
+                                Planned {formatDateShortIN(row.planned_date)}
+                              </div>
+                            )}
                           </td>
-                          <td className="py-3.5 pl-3 pr-5 text-right">
+                          <td className="py-4 pl-3 pr-5 text-right">
                             <div className="inline-flex items-center gap-2">
                                 <Button
                                   type="button"
@@ -471,7 +534,7 @@ function HistoryContent() {
                                     setConfirmSheetDelete(false);
                                     setSelectedRow(row);
                                   }}
-                                  className="min-h-[36px] rounded-[10px] bg-card"
+                                  className="min-h-[36px] rounded-[12px] bg-card"
                                 >
                                   <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
                                   Inspect
@@ -483,7 +546,7 @@ function HistoryContent() {
                                   aria-label="Delete check"
                                   disabled={busyId === row.id}
                                   onClick={() => handleDelete(row.id)}
-                                  className="min-h-[36px] min-w-[36px] rounded-[10px] text-[var(--reflect)] hover:text-[var(--reflect)]"
+                                  className="min-h-[36px] min-w-[36px] rounded-[12px] text-[var(--reflect)] hover:text-[var(--reflect)]"
                                 >
                                 <Trash2 className="h-4 w-4" aria-hidden="true" />
                               </Button>
@@ -507,7 +570,7 @@ function HistoryContent() {
                     <div
                       key={row.id}
                       className={[
-                        'glass rounded-[16px] p-4 flex flex-col gap-3',
+                        'glass rounded-[20px] p-5 flex flex-col gap-3',
                         VERDICT_EDGE[verdict],
                       ].join(' ')}
                     >
@@ -522,8 +585,13 @@ function HistoryContent() {
                               </span>
                             </p>
                             <p className="text-xs text-muted-foreground tabular-nums">
-                              {formatDateShort(row.created_at)} ({formatRelative(row.created_at)})
+                              Checked {formatDateShort(row.created_at)} ({formatRelative(row.created_at)})
                             </p>
+                            {row.planned_date && row.planned_date !== row.created_at.slice(0, 10) && (
+                              <p className="text-xs text-brand-text tabular-nums">
+                                Planned {formatDateShortIN(row.planned_date)}
+                              </p>
+                            )}
                             {outcomeLabel && (
                               <p className="text-xs text-muted-foreground">
                                 Choice: {outcomeLabel}
@@ -595,6 +663,9 @@ function HistoryContent() {
                 </SheetTitle>
                 <SheetDescription>
                   Checked {formatDateShort(selectedRow.created_at)}
+                  {selectedRow.planned_date
+                    ? ` · Planned ${formatDateShortIN(selectedRow.planned_date)}`
+                    : ''}
                 </SheetDescription>
               </SheetHeader>
 

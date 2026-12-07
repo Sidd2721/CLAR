@@ -40,8 +40,8 @@ export function GlassTip({
   const formatted = formatValue ? formatValue(val) : String(val);
 
   return (
-    <div className="glass rounded-xl px-3 py-2 text-xs shadow-md">
-      <div className="font-semibold text-ink">{label ?? item?.name}</div>
+    <div className="raised rounded-[12px] px-3.5 py-2.5 text-xs shadow-md">
+      <div className="font-medium text-ink-2">{label ?? item?.name}</div>
       <div className="mt-0.5 font-display text-sm font-bold text-brand-text tabular-nums">
         {formatted}
       </div>
@@ -77,7 +77,7 @@ export function ChartFrame({
   return (
     <section
       aria-label={title}
-      className={cn('raised rounded-[20px] p-5 space-y-4', className)}
+      className={cn('raised rounded-[20px] p-5 sm:p-6 space-y-4', className)}
     >
       {/* Shared SVG gradient defs mounted outside Recharts so URL fills resolve across all browsers */}
       <svg width="0" height="0" className="absolute pointer-events-none opacity-0" aria-hidden="true">

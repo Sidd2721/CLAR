@@ -149,7 +149,7 @@ export function AmountInput({
           {label}
         </Label>
       )}
-      <div className="amount-wrap relative rounded-xl transition-shadow">
+      <div className="amount-wrap relative rounded-[12px] transition-shadow duration-150">
         <span
           aria-hidden="true"
           className={cn(
@@ -177,11 +177,13 @@ export function AmountInput({
           aria-invalid={Boolean(shownError)}
           aria-describedby={shownError ? `${id}-error` : `${id}-hint`}
           className={cn(
-            'w-full rounded-xl border bg-surface text-ink font-display tabular-nums placeholder:text-ink-3/60 transition-colors focus-visible:outline-none disabled:opacity-50',
+            'w-full rounded-[12px] border bg-surface text-ink font-display tabular-nums placeholder:text-ink-3/60 transition-[border-color,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-brand/20 disabled:opacity-50',
             size === 'lg'
               ? 'h-16 pl-10 pr-4 text-[32px] sm:text-[40px] font-bold'
-              : 'h-11 pl-8 pr-3.5 text-base font-semibold',
-            shownError ? 'border-[var(--reflect)]' : 'border-line-strong focus:border-brand'
+              : 'h-12 pl-8 pr-3.5 text-base font-semibold',
+            shownError
+              ? 'border-[var(--reflect)] focus-visible:ring-[var(--reflect)]/20'
+              : 'border-line-strong/80 hover:border-line-strong focus-visible:border-brand'
           )}
         />
         {size === 'lg' && (
@@ -193,15 +195,25 @@ export function AmountInput({
         )}
       </div>
 
-      {shorthandHint && !shownError ? (
-        <p id={`${id}-hint`} className="text-xs font-medium text-brand-text tabular-nums">
-          {shorthandHint}
-        </p>
-      ) : !shownError ? (
-        <p id={`${id}-hint`} className="text-xs text-ink-3">
-          Try 500, 6k or 1.5l
-        </p>
-      ) : null}
+      <div className="min-h-[20px] flex items-center">
+        {shownError ? (
+          <p
+            id={`${id}-error`}
+            role="alert"
+            className="text-xs sm:text-sm text-[var(--reflect)] font-medium"
+          >
+            {shownError}
+          </p>
+        ) : shorthandHint ? (
+          <p id={`${id}-hint`} className="text-xs font-medium text-brand-text tabular-nums">
+            {shorthandHint}
+          </p>
+        ) : (
+          <p id={`${id}-hint`} className="text-xs text-ink-3">
+            Try 500, 6k or 1.5l
+          </p>
+        )}
+      </div>
 
       {quickChips && quickChips.length > 0 && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amount choices">
@@ -219,10 +231,10 @@ export function AmountInput({
                   onChange(chip);
                 }}
                 className={cn(
-                  'min-h-[40px] px-3.5 py-1.5 rounded-full text-sm font-medium tabular-nums border transition-colors',
+                  'min-h-[40px] px-3.5 py-1.5 rounded-full text-sm font-medium tabular-nums border transition-[border-color,background-color,color] duration-150',
                   active
                     ? 'border-brand bg-brand/12 text-brand-text font-semibold'
-                    : 'glass border-line text-ink hover:border-brand/50'
+                    : 'bg-surface/80 border-line-strong/60 text-ink hover:border-brand/55'
                 )}
               >
                 {formatINR(chip)}
@@ -230,16 +242,6 @@ export function AmountInput({
             );
           })}
         </div>
-      )}
-
-      {shownError && (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          className="text-sm text-[var(--reflect)] font-medium"
-        >
-          {shownError}
-        </p>
       )}
     </div>
   );

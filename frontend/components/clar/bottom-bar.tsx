@@ -46,9 +46,9 @@ export function BottomBar() {
                 aria-current={active ? 'page' : undefined}
                 aria-label={locked ? `${label}, needs sign-in` : label}
                 className={cn(
-                  'relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 py-1 rounded-xl text-[11px] font-medium transition-transform',
+                  'relative flex flex-col items-center justify-center gap-0.5 min-h-[48px] px-1 py-1 rounded-[12px] text-[11px] font-medium transition-transform duration-150',
                   isCheck
-                    ? 'min-h-[54px] -translate-y-1.5 rounded-2xl text-white shadow-md active:translate-y-0 font-semibold'
+                    ? 'min-h-[52px] -translate-y-1.5 rounded-[14px] text-white shadow-md active:translate-y-0 font-semibold'
                     : active
                       ? 'text-brand-text font-semibold'
                       : locked
@@ -61,7 +61,7 @@ export function BottomBar() {
                   <motion.span
                     layoutId={prefersReducedMotion ? undefined : 'clar-mobile-nav-pill'}
                     transition={spring.liquid}
-                    className="absolute inset-0 -z-10 rounded-xl bg-[var(--brand-50)] border border-[var(--brand)]/25"
+                    className="absolute inset-0 -z-10 rounded-[12px] bg-[var(--brand-50)]/80 border border-[var(--brand)]/20"
                     aria-hidden="true"
                   />
                 )}

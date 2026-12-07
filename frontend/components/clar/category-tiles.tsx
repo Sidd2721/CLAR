@@ -124,7 +124,7 @@ export function CategoryTiles({
             <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
               {group.title}
             </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {group.items.map((cat) => {
                 const selected = value === cat;
                 const Icon = CATEGORY_ICONS[cat] ?? Package;
@@ -145,26 +145,26 @@ export function CategoryTiles({
                     onClick={() => onChange(cat)}
                     onKeyDown={(e) => handleKeyDown(e, cat)}
                     className={cn(
-                      'relative flex items-center gap-2.5 min-h-[46px] px-3 py-2 rounded-xl text-left text-sm font-medium transition-all duration-150',
+                      'relative flex items-center gap-2.5 min-h-[48px] px-3 py-2 rounded-[12px] text-left text-sm font-medium transition-[border-color,background-color] duration-150',
                       selected
-                        ? 'border-2 border-brand bg-brand/10 text-ink shadow-sm'
-                        : 'glass border-[var(--control-border)]/70 text-ink hover:border-brand/60'
+                        ? 'border-2 border-brand bg-brand/10 text-ink'
+                        : 'border border-line-strong/65 bg-surface/80 text-ink hover:border-brand/55'
                     )}
                   >
                     <span
                       className={cn(
-                        'inline-grid h-7 w-7 place-items-center rounded-lg shrink-0 transition-colors',
-                        selected ? 'text-white' : 'bg-canvas-2 text-ink-2'
+                        'inline-grid h-8 w-8 place-items-center rounded-[8px] shrink-0 transition-colors duration-150',
+                        selected ? 'bg-brand/15 text-brand-text' : 'bg-sunken text-ink-2'
                       )}
-                      style={selected ? { background: 'var(--grad)' } : undefined}
                       aria-hidden="true"
                     >
-                      <Icon className="h-3.5 w-3.5" />
+                      <Icon className="h-4 w-4" strokeWidth={1.75} />
                     </span>
                     <span className="min-w-0 flex-1 truncate">{meta.shortLabel}</span>
                     {selected && (
                       <Check
                         className="h-4 w-4 shrink-0 text-brand-text"
+                        strokeWidth={2}
                         aria-hidden="true"
                       />
                     )}
