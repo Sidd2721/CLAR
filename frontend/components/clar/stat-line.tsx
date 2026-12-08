@@ -13,7 +13,7 @@ export interface StatLineProps {
 }
 
 const TONE_CLASSES: Record<NonNullable<StatLineProps['tone']>, string> = {
-  default: 'text-foreground',
+  default: 'text-ink',
   clarity: 'text-brand-text',
   allow: 'text-[var(--verdict-allow)]',
   warn: 'text-[var(--verdict-warn)]',
@@ -30,19 +30,25 @@ export function StatLine({
 }: StatLineProps) {
   return (
     <div
+      data-spot=""
       className={cn(
-        'rounded-[16px] border border-border bg-card p-5 flex flex-col gap-1.5',
+        'raised rounded-[16px] p-5 flex flex-col gap-1.5 clar-hover',
         className
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-muted-foreground">{label}</span>
-        {Icon && <Icon className="h-4 w-4 text-muted-foreground shrink-0" aria-hidden="true" />}
+        <span className="text-sm font-medium text-ink-2">{label}</span>
+        {Icon && <Icon className="h-4 w-4 text-ink-3 shrink-0" aria-hidden="true" />}
       </div>
-      <p className={cn('text-[28px] leading-tight font-semibold font-display tabular-nums', TONE_CLASSES[tone])}>
+      <p
+        className={cn(
+          'text-[28px] leading-tight font-semibold font-display clar-num tabular-nums',
+          TONE_CLASSES[tone]
+        )}
+      >
         {value}
       </p>
-      {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      {hint && <p className="text-xs text-ink-3 leading-relaxed">{hint}</p>}
     </div>
   );
 }

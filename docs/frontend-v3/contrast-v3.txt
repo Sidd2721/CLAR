@@ -1,0 +1,11 @@
+Indigo Night     light checks=21 fails=0 
+Indigo Night     dark  checks=21 fails=0 
+Ocean Ink        light checks=21 fails=0 
+Ocean Ink        dark  checks=21 fails=0 
+Violet Dusk      light checks=21 fails=0 
+Violet Dusk      dark  checks=21 fails=0 
+Graphite Ice     light checks=21 fails=0 
+Graphite Ice     dark  checks=21 fails=0 
+Clarity Classic  light checks=21 fails=0 
+Clarity Classic  dark  checks=21 fails=0 
+TOTAL FAILS 0

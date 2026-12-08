@@ -1,0 +1,39 @@
+{
+  "machine": "win32/x64 Node v26.5.1",
+  "desktopFull": {
+    "designSystem": {
+      "frames": 88,
+      "avgMs": 28.57,
+      "p50Ms": 33.3,
+      "p95Ms": 33.4,
+      "maxMs": 50,
+      "avgFps": 35
+    },
+    "check": {
+      "frames": 62,
+      "avgMs": 40.43,
+      "p50Ms": 33.3,
+      "p95Ms": 83.3,
+      "maxMs": 166.7,
+      "avgFps": 24.7
+    }
+  },
+  "mobileLite": {
+    "designSystem": {
+      "frames": 60,
+      "avgMs": 82.67,
+      "p50Ms": 33.3,
+      "p95Ms": 183.3,
+      "maxMs": 2699.9,
+      "avgFps": 12.1
+    },
+    "check": {
+      "frames": 86,
+      "avgMs": 29.12,
+      "p50Ms": 16.7,
+      "p95Ms": 33.4,
+      "maxMs": 850,
+      "avgFps": 34.3
+    }
+  }
+}

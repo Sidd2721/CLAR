@@ -247,8 +247,9 @@ export function DatePicker({
           <PopoverContent
             align="start"
             collisionPadding={16}
+            sticky="always"
             aria-label={label || 'Pick a date'}
-            className="w-auto p-3"
+            className="w-auto"
           >
             {calendarBody}
           </PopoverContent>

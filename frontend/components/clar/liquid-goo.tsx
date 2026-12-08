@@ -28,8 +28,8 @@ export function useSupportsGoo(): boolean {
 }
 
 /**
- * Global hidden SVG filter for L6 gooey metaball merging.
- * Strictly applied ONLY to small `aria-hidden` shape layers (never text).
+ * Global hidden SVG goo filters (Appendix B3, Spec 6).
+ * Strictly applied ONLY to small `aria-hidden` shape layers (never wrap text).
  */
 export function LiquidGooFilter() {
   return (
@@ -41,12 +41,66 @@ export function LiquidGooFilter() {
       className="pointer-events-none fixed left-0 top-0 h-0 w-0 overflow-hidden"
     >
       <defs>
-        <filter id="clar-goo">
+        <filter id="clar-goo" x="-20%" y="-50%" width="140%" height="200%" colorInterpolationFilters="sRGB">
           <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
           <feColorMatrix
             in="blur"
             mode="matrix"
             values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
+            result="goo"
+          />
+          <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+        </filter>
+
+        <filter
+          id="clar-goo-nav"
+          x="-20%"
+          y="-50%"
+          width="140%"
+          height="200%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
+          <feColorMatrix
+            in="blur"
+            mode="matrix"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7"
+            result="goo"
+          />
+          <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+        </filter>
+
+        <filter
+          id="clar-goo-cursor"
+          x="-25%"
+          y="-25%"
+          width="150%"
+          height="150%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="blur" />
+          <feColorMatrix
+            in="blur"
+            mode="matrix"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 19 -8"
+            result="goo"
+          />
+          <feComposite in="SourceGraphic" in2="goo" operator="atop" />
+        </filter>
+
+        <filter
+          id="clar-goo-orb"
+          x="-20%"
+          y="-20%"
+          width="140%"
+          height="140%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feGaussianBlur in="SourceGraphic" stdDeviation="4.5" result="blur" />
+          <feColorMatrix
+            in="blur"
+            mode="matrix"
+            values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 17 -7"
             result="goo"
           />
           <feComposite in="SourceGraphic" in2="goo" operator="atop" />

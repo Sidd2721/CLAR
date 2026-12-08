@@ -1,29 +1,33 @@
-import * as React from 'react'
-import { Slot } from '@radix-ui/react-slot'
-import { cva, type VariantProps } from 'class-variance-authority'
+import * as React from 'react';
+import { Slot } from '@radix-ui/react-slot';
+import { cva, type VariantProps } from 'class-variance-authority';
 
-import { cn } from '@/lib/utils'
+import { cn } from '@/lib/utils';
 
 const badgeVariants = cva(
-  'inline-flex items-center justify-center rounded-md border px-2 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive transition-[color,box-shadow] overflow-hidden',
+  'inline-flex items-center justify-center rounded-[6px] border px-2.5 py-0.5 text-xs font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:size-3 gap-1 [&>svg]:pointer-events-none focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 aria-invalid:border-[var(--verdict-reflect)] transition-[color,box-shadow,background-color] overflow-hidden',
   {
     variants: {
       variant: {
         default:
-          'border-transparent bg-primary text-primary-foreground [a&]:hover:bg-primary/90',
+          'border-transparent bg-[var(--brand-btn)] text-[var(--btn-text)] [a&]:hover:brightness-95',
         secondary:
-          'border-transparent bg-secondary text-secondary-foreground [a&]:hover:bg-secondary/90',
+          'border-[var(--hairline)] bg-[var(--sunken)] text-[var(--ink)] [a&]:hover:border-[var(--brand-btn)]/40',
         destructive:
-          'border-transparent bg-destructive text-white [a&]:hover:bg-destructive/90 focus-visible:ring-destructive/20 dark:focus-visible:ring-destructive/40 dark:bg-destructive/60',
+          'border-[var(--verdict-reflect-line)] bg-[var(--verdict-reflect-tint)] text-[var(--verdict-reflect)]',
         outline:
-          'text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground',
+          'border-[var(--input-border)] bg-[var(--panel)] text-[var(--ink)] [a&]:hover:border-[var(--brand-btn)]',
+        brand:
+          'border-[var(--brand-btn)]/30 bg-[var(--brand-50)] text-[var(--brand-text)]',
+        glass:
+          'glass-tier-a text-[var(--ink)]',
       },
     },
     defaultVariants: {
       variant: 'default',
     },
-  },
-)
+  }
+);
 
 function Badge({
   className,
@@ -32,7 +36,7 @@ function Badge({
   ...props
 }: React.ComponentProps<'span'> &
   VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : 'span'
+  const Comp = asChild ? Slot : 'span';
 
   return (
     <Comp
@@ -40,7 +44,7 @@ function Badge({
       className={cn(badgeVariants({ variant }), className)}
       {...props}
     />
-  )
+  );
 }
 
-export { Badge, badgeVariants }
+export { Badge, badgeVariants };

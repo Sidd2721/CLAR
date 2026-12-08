@@ -1,51 +1,24 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-
-const NAV_ORDER = [
-  '/',
-  '/check',
-  '/sandbox',
-  '/overview',
-  '/goals',
-  '/insights',
-  '/history',
-  '/settings',
-  '/data-sources',
-];
+import { getActiveFxTier } from '@/lib/motion';
+import {
+  attachRouteOriginTracker,
+  getLastPointerOrigin,
+  getRouteDirection,
+} from '@/lib/view-transitions';
 
 let previousPath = '';
-let lastClickOrigin: { x: number; y: number; ts: number } | null = null;
-let clickListenerAttached = false;
-
-function navIndex(path: string): number {
-  const seg = '/' + (path.split('/')[1] ?? '');
-  return NAV_ORDER.indexOf(seg);
-}
-
-function ensureClickOriginTracker() {
-  if (typeof document === 'undefined' || clickListenerAttached) return;
-  clickListenerAttached = true;
-  document.addEventListener(
-    'pointerdown',
-    (e) => {
-      const target = e.target as HTMLElement | null;
-      if (target?.closest('a[href]')) {
-        lastClickOrigin = { x: e.clientX, y: e.clientY, ts: Date.now() };
-      }
-    },
-    { passive: true, capture: true }
-  );
-}
 
 export default function Template({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || '/';
   const rootRef = useRef<HTMLDivElement | null>(null);
   const animRef = useRef<Animation | null>(null);
+  const [routeAnnouncement, setRouteAnnouncement] = useState('');
 
   useEffect(() => {
-    ensureClickOriginTracker();
+    attachRouteOriginTracker();
   }, []);
 
   useEffect(() => {
@@ -57,7 +30,7 @@ export default function Template({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    // Move focus to the new route's primary h1 cleanly
+    // Move focus to the new route's primary h1 and announce route politely (Spec 8.1)
     const rafFocus = window.requestAnimationFrame(() => {
       const h1 = document.querySelector<HTMLElement>('main h1, h1');
       if (h1) {
@@ -66,53 +39,53 @@ export default function Template({ children }: { children: React.ReactNode }) {
         }
         h1.focus({ preventScroll: true });
       }
+      const label = h1?.textContent?.trim() || document.title || pathname;
+      setRouteAnnouncement(`Navigated to ${label}`);
     });
 
-    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const supportsClip =
-      typeof CSS !== 'undefined' &&
-      typeof CSS.supports === 'function' &&
-      CSS.supports('clip-path', 'circle(50% at 50% 50%)');
-
-    // Cancel any previous in-flight transition safely on rapid clicks
     if (animRef.current) {
       animRef.current.cancel();
       animRef.current = null;
     }
 
-    if (reducedMotion || !supportsClip || typeof el.animate !== 'function') {
-      // Reduced-motion / unsupported fallback: subtle instant settle without hiding content
-      if (typeof el.animate === 'function' && !reducedMotion) {
-        animRef.current = el.animate(
-          [{ opacity: 0.94 }, { opacity: 1 }],
-          { duration: 160, easing: 'ease-out' }
-        );
-      }
+    const fx = getActiveFxTier();
+    if (fx === 'off' || typeof el.animate !== 'function') {
       return () => {
         window.cancelAnimationFrame(rafFocus);
         animRef.current?.cancel();
       };
     }
 
-    const currIdx = navIndex(pathname);
-    const prevIdx = navIndex(prev);
-    const dir = currIdx >= 0 && prevIdx >= 0 ? Math.sign(currIdx - prevIdx) : 1;
+    const supportsClip =
+      typeof CSS !== 'undefined' &&
+      typeof CSS.supports === 'function' &&
+      CSS.supports('clip-path', 'circle(50% at 50% 50%)');
 
-    const freshOrigin =
-      lastClickOrigin && Date.now() - lastClickOrigin.ts < 800
-        ? lastClickOrigin
-        : null;
-    const ox = freshOrigin ? `${Math.round(freshOrigin.x)}px` : dir >= 0 ? '88%' : '12%';
-    const oy = freshOrigin ? `${Math.round(freshOrigin.y)}px` : '18%';
+    // Lite tier or unsupported clip-path: calm short crossfade (at most 160ms)
+    if (fx === 'lite' || !supportsClip) {
+      animRef.current = el.animate([{ opacity: 0.92 }, { opacity: 1 }], {
+        duration: 160,
+        easing: 'cubic-bezier(0.2, 0, 0, 1)',
+      });
+      return () => {
+        window.cancelAnimationFrame(rafFocus);
+        animRef.current?.cancel();
+      };
+    }
+
+    const dir = getRouteDirection(prev, pathname);
+    const origin = getLastPointerOrigin();
+    const ox = origin ? `${Math.round(origin.x)}px` : dir === 'back' ? '12%' : '88%';
+    const oy = origin ? `${Math.round(origin.y)}px` : '18%';
 
     const anim = el.animate(
       [
-        { clipPath: `circle(18% at ${ox} ${oy})` },
-        { clipPath: `circle(155% at ${ox} ${oy})` },
+        { clipPath: `circle(18% at ${ox} ${oy})`, opacity: 0.94 },
+        { clipPath: `circle(155% at ${ox} ${oy})`, opacity: 1 },
       ],
       {
-        duration: 380,
-        easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+        duration: 360,
+        easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
       }
     );
     animRef.current = anim;
@@ -131,6 +104,15 @@ export default function Template({ children }: { children: React.ReactNode }) {
 
   return (
     <div ref={rootRef} className="flex-1 flex flex-col">
+      <div
+        id="clar-route-announcer"
+        role="status"
+        aria-live="polite"
+        aria-atomic="true"
+        className="sr-only"
+      >
+        {routeAnnouncement}
+      </div>
       {children}
     </div>
   );

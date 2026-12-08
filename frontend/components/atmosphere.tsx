@@ -2,8 +2,21 @@
 
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { subscribe, subscribePointer } from '@/lib/scheduler';
+import { useFxConfig } from '@/lib/motion';
 
-const ROUTE_ATMOSPHERE: Record<string, string> = {
+export type AtmosphereName =
+  | 'night'
+  | 'split'
+  | 'focus'
+  | 'dual'
+  | 'horizon'
+  | 'quiet'
+  | 'chart'
+  | 'blueprint'
+  | 'calm';
+
+const ROUTE_ATMOSPHERE: Record<string, AtmosphereName> = {
   '/': 'night',
   '/login': 'split',
   '/onboarding': 'calm',
@@ -11,26 +24,26 @@ const ROUTE_ATMOSPHERE: Record<string, string> = {
   '/app': 'focus',
   '/overview': 'horizon',
   '/dashboard': 'horizon',
-  '/goals': 'deep',
+  '/goals': 'quiet',
   '/history': 'quiet',
   '/insights': 'chart',
   '/sandbox': 'blueprint',
-  '/settings': 'quiet',
-  '/data-sources': 'quiet',
-  '/local-auth': 'quiet',
+  '/settings': 'calm',
+  '/data-sources': 'calm',
+  '/local-auth': 'calm',
   '/design-system': 'calm',
 };
 
-const ATMOSPHERE_KEYS = [
+const ATMOSPHERE_KEYS: readonly AtmosphereName[] = [
   'night',
   'split',
-  'calm',
   'focus',
+  'dual',
   'horizon',
-  'deep',
   'quiet',
   'chart',
   'blueprint',
+  'calm',
 ] as const;
 
 function isParallaxEligible(): boolean {
@@ -53,9 +66,36 @@ function isParallaxEligible(): boolean {
 export function Atmosphere() {
   const pathname = usePathname() || '/';
   const topSegment = '/' + (pathname.split('/')[1] ?? '');
-  const activeKey = ROUTE_ATMOSPHERE[topSegment] ?? 'calm';
+  const baseKey: AtmosphereName = ROUTE_ATMOSPHERE[topSegment] ?? 'calm';
+  const { fx } = useFxConfig();
+
+  const [hasVerdict, setHasVerdict] = useState(false);
   const [tabHidden, setTabHidden] = useState(false);
   const [parallaxActive, setParallaxActive] = useState(false);
+
+  // Switch /check from 'focus' to 'dual' when a verdict is displayed
+  useEffect(() => {
+    const syncVerdict = () => {
+      setHasVerdict(Boolean(document.documentElement.dataset.verdict));
+    };
+    syncVerdict();
+    const obs = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.attributeName === 'data-verdict') {
+          syncVerdict();
+          break;
+        }
+      }
+    });
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-verdict'],
+    });
+    return () => obs.disconnect();
+  }, []);
+
+  const activeKey: AtmosphereName =
+    baseKey === 'focus' && hasVerdict ? 'dual' : baseKey;
 
   useEffect(() => {
     document.documentElement.dataset.atmosphere = activeKey;
@@ -70,9 +110,9 @@ export function Atmosphere() {
     return () => document.removeEventListener('visibilitychange', syncVisibility);
   }, []);
 
-  // T2 Desktop-only depth parallax scene (lerp 0.08, disabled on coarse / reduced motion / low memory)
+  // Desktop-only pointer parallax (<= 12px max) driven by the single shared scheduler
   useEffect(() => {
-    const eligible = isParallaxEligible() && !tabHidden;
+    const eligible = fx === 'full' && isParallaxEligible() && !tabHidden;
     setParallaxActive(eligible);
 
     if (!eligible) {
@@ -81,57 +121,63 @@ export function Atmosphere() {
       return;
     }
 
-    let rafId: number | null = null;
     let targetX = 0;
     let targetY = 0;
     let currentX = 0;
     let currentY = 0;
+    let unsubFrame: (() => void) | null = null;
 
-    const tick = () => {
-      const dx = targetX - currentX;
-      const dy = targetY - currentY;
-      currentX += dx * 0.08;
-      currentY += dy * 0.08;
+    const ensureFrame = () => {
+      if (unsubFrame) return;
+      unsubFrame = subscribe(() => {
+        const dx = targetX - currentX;
+        const dy = targetY - currentY;
+        currentX += dx * 0.08;
+        currentY += dy * 0.08;
 
-      document.documentElement.style.setProperty('--clar-px', `${currentX.toFixed(2)}px`);
-      document.documentElement.style.setProperty('--clar-py', `${currentY.toFixed(2)}px`);
+        document.documentElement.style.setProperty('--clar-px', `${currentX.toFixed(2)}px`);
+        document.documentElement.style.setProperty('--clar-py', `${currentY.toFixed(2)}px`);
 
-      if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        rafId = null;
-      }
+        if (Math.abs(dx) <= 0.05 && Math.abs(dy) <= 0.05 && unsubFrame) {
+          unsubFrame();
+          unsubFrame = null;
+        }
+      });
     };
 
-    const schedule = () => {
-      if (rafId === null) {
-        rafId = window.requestAnimationFrame(tick);
+    const unsubPointer = subscribePointer((state) => {
+      if (!state.active) {
+        targetX = 0;
+        targetY = 0;
+        ensureFrame();
+        return;
       }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
+      if (state.pointerType !== 'mouse') return;
       const vw = window.innerWidth || 1440;
       const vh = window.innerHeight || 900;
-      targetX = (e.clientX / vw - 0.5) * 28;
-      targetY = (e.clientY / vh - 0.5) * 20;
-      schedule();
-    };
+      // Bounded to <= 12px per Spec 6.10
+      targetX = Math.max(-12, Math.min(12, (state.x / vw - 0.5) * 24));
+      targetY = Math.max(-12, Math.min(12, (state.y / vh - 0.5) * 24));
+      ensureFrame();
+    });
 
-    const onMouseLeave = () => {
-      targetX = 0;
-      targetY = 0;
-      schedule();
-    };
-
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    document.addEventListener('mouseleave', onMouseLeave);
     return () => {
-      if (rafId !== null) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('pointermove', onPointerMove);
-      document.removeEventListener('mouseleave', onMouseLeave);
+      unsubPointer();
+      unsubFrame?.();
     };
-  }, [tabHidden]);
+  }, [fx, tabHidden]);
+
+  if (fx === 'off') {
+    return (
+      <div
+        className="atmo"
+        aria-hidden="true"
+        data-route={activeKey}
+        data-hidden={tabHidden ? 'true' : 'false'}
+        data-parallax="disabled"
+      />
+    );
+  }
 
   return (
     <div
@@ -141,7 +187,6 @@ export function Atmosphere() {
       data-hidden={tabHidden ? 'true' : 'false'}
       data-parallax={parallaxActive ? 'active' : 'disabled'}
     >
-      {/* L0 canvas base + L1 per-route gradient washes + L3 patterns */}
       {ATMOSPHERE_KEYS.map((key) => (
         <div
           key={key}
@@ -150,20 +195,15 @@ export function Atmosphere() {
         />
       ))}
 
-      {/* L2 blurred animated liquid blobs (depth 0.2 parallax + transform-only drift) */}
       <div className="atmo-blobs" data-route={activeKey}>
         <div className="atmo-blob atmo-blob-a" />
         <div className="atmo-blob atmo-blob-b" />
         <div className="atmo-blob atmo-blob-c" />
       </div>
 
-      {/* Verdict aura (isolated to [data-verdict] on result screen) */}
+      <div className="atmo-aurora" />
       <div className="atmo-verdict" />
-
-      {/* L4 SVG fractalNoise grain */}
       <div className="atmo-noise" />
-
-      {/* L5 soft edge vignette */}
       <div className="atmo-vignette" />
     </div>
   );

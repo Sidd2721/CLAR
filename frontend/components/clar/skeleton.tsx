@@ -1,5 +1,6 @@
 'use client';
 
+import { useFxConfig } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 export interface SkeletonProps {
@@ -13,11 +14,18 @@ export function Skeleton({
   variant = 'line',
   lines = 1,
 }: SkeletonProps) {
+  const { fx } = useFxConfig();
+
   if (variant === 'stat') {
     return (
       <div
         aria-hidden="true"
-        className={cn('clar-skeleton rounded-[16px] h-28 w-full border border-border', className)}
+        data-slot="skeleton"
+        data-fx={fx}
+        className={cn(
+          'clar-skeleton rounded-[16px] h-28 w-full border border-[var(--hairline)]',
+          className
+        )}
       />
     );
   }
@@ -26,6 +34,8 @@ export function Skeleton({
     return (
       <div
         aria-hidden="true"
+        data-slot="skeleton"
+        data-fx={fx}
         className={cn('clar-skeleton rounded-full h-10 w-10', className)}
       />
     );
@@ -35,19 +45,24 @@ export function Skeleton({
     return (
       <div
         aria-hidden="true"
-        className={cn('clar-skeleton rounded-[16px] h-32 w-full border border-border', className)}
+        data-slot="skeleton"
+        data-fx={fx}
+        className={cn(
+          'clar-skeleton rounded-[20px] h-32 w-full border border-[var(--hairline)]',
+          className
+        )}
       />
     );
   }
 
   if (lines > 1) {
     return (
-      <div aria-hidden="true" className="space-y-2.5">
+      <div aria-hidden="true" data-slot="skeleton" data-fx={fx} className="space-y-2.5">
         {Array.from({ length: lines }, (_, idx) => (
           <div
             key={idx}
             className={cn(
-              'clar-skeleton rounded-[10px] h-4',
+              'clar-skeleton rounded-[8px] h-4',
               idx === lines - 1 ? 'w-3/4' : 'w-full',
               className
             )}
@@ -60,7 +75,9 @@ export function Skeleton({
   return (
     <div
       aria-hidden="true"
-      className={cn('clar-skeleton rounded-[10px] h-4 w-full', className)}
+      data-slot="skeleton"
+      data-fx={fx}
+      className={cn('clar-skeleton rounded-[8px] h-4 w-full', className)}
     />
   );
 }

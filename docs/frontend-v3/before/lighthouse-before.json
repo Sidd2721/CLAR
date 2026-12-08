@@ -1,0 +1,21 @@
+{
+  "/": {
+    "performance": 0.71,
+    "accessibility": 1,
+    "lcpMs": 1259,
+    "cls": 0.0012,
+    "tbtMs": 1163,
+    "fcpMs": 1259
+  },
+  "/check": {
+    "error": "Runtime error encountered: Something went wrong with recording the trace over your page load. Please run Lighthouse again. (NO_NAVSTART)\n"
+  },
+  "/overview": {
+    "performance": 0.68,
+    "accessibility": 1,
+    "lcpMs": 1146,
+    "cls": 0.0012,
+    "tbtMs": 1540,
+    "fcpMs": 1146
+  }
+}

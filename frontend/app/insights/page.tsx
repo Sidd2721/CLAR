@@ -5,40 +5,49 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
 import { useQuery } from '@tanstack/react-query';
-import { spring } from '@/lib/motion';
 import {
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
 } from 'recharts';
 import { Activity, BarChart3, HelpCircle, PauseCircle, Table2, Wallet } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { PageShell, Reveal } from '@/components/page-shell';
 import { MonthStepper, toMonthParam } from '@/components/clar/month-stepper';
 import { DateRangePicker, type DateRangeValue } from '@/components/clar/date-range-picker';
-import { formatDateIN, formatDateShortIN, isValidISODate } from '@/lib/dates';
-import { toast } from 'sonner';
 import { StatTile } from '@/components/clar/stat-tile';
 import { Vessel } from '@/components/clar/vessel';
 import {
   ChartFrame,
   ClarHatchDefs,
   GlassTip,
+  LiquidChartCursor,
   clarBarGrad,
-  clarTealGrad,
+  useChartTokens,
 } from '@/components/clar/chart-frame';
+import { ExpenseVsSavingChart } from '@/components/charts/ExpenseVsSavingChart';
+import SimpleBarGraph from '@/components/SimpleBarGraph';
 import { EmptyState } from '@/components/clar/empty-state';
 import { ErrorState } from '@/components/clar/error-state';
 import { SamplePreviewShell } from '@/components/clar/sample-preview';
 import { Skeleton } from '@/components/clar/skeleton';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-import { fetchMonthlyInsights, useSession } from '@/contexts/SessionContext';
+import {
+  fetchActiveGoal,
+  fetchMonthlyInsights,
+  fetchUserProfile,
+  useSession,
+} from '@/contexts/SessionContext';
 import { APIError, getToken, type Category } from '@/lib/api/client';
+import { spring, useFxConfig } from '@/lib/motion';
+import { formatDateIN, formatDateShortIN, isValidISODate } from '@/lib/dates';
 import {
   CATEGORY_META,
   formatINR,
@@ -60,10 +69,35 @@ function parseMonthQuery(raw: string | null): { year: number; month: number } {
   return { year: now.getFullYear(), month: now.getMonth() + 1 };
 }
 
+function ProfileVsGoalChart({
+  isLoading,
+  expense,
+  saving,
+}: {
+  isLoading: boolean;
+  expense: number;
+  saving: number;
+}) {
+  if (isLoading) {
+    return <Skeleton variant="panel" className="h-[290px]" />;
+  }
+
+  return (
+    <ExpenseVsSavingChart
+      expense={expense}
+      saving={saving}
+      title="Monthly bills vs goal saving"
+      height={236}
+    />
+  );
+}
+
 function InsightsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
+  const { isOff, isLite } = useFxConfig();
+  const chartTokens = useChartTokens();
   const { isSignedIn, handleSessionExpired } = useSession();
 
   const initialYM = parseMonthQuery(searchParams.get('month'));
@@ -84,6 +118,7 @@ function InsightsContent() {
 
   useEffect(() => {
     setMounted(true);
+    document.title = 'Monthly insights — CLAR';
     if (hasUrlRange && !validUrlRange) {
       toast.error('Invalid date range in URL. Showing monthly view.');
       router.replace(`/insights?month=${toMonthParam(year, month)}`, { scroll: false });
@@ -109,6 +144,21 @@ function InsightsContent() {
     staleTime: 30_000,
   });
 
+  // Fetch profile & active goal in parallel with monthly insights so the pie chart never waterfalls.
+  const profileQuery = useQuery({
+    queryKey: ['user-profile'],
+    queryFn: fetchUserProfile,
+    enabled: hasToken,
+    staleTime: 60_000,
+  });
+
+  const goalQuery = useQuery({
+    queryKey: ['active-goal'],
+    queryFn: fetchActiveGoal,
+    enabled: hasToken,
+    staleTime: 60_000,
+  });
+
   useEffect(() => {
     const err = insightsQuery.error;
     if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
@@ -125,25 +175,29 @@ function InsightsContent() {
   const reflectCount = Number(data?.verdict_counts?.REFLECT ?? 0);
   const pauseRatePct = data ? Number(data.pause_rate ?? 0) * 100 : 0;
 
-  const chartData = data
-    ? [
-        {
-          name: VERDICT_META.ALLOW.label,
-          value: allowCount,
-          fill: clarBarGrad('ALLOW'),
-        },
-        {
-          name: VERDICT_META.WARN.label,
-          value: warnCount,
-          fill: clarBarGrad('WARN'),
-        },
-        {
-          name: VERDICT_META.REFLECT.label,
-          value: reflectCount,
-          fill: clarBarGrad('REFLECT'),
-        },
-      ]
-    : [];
+  const chartData = useMemo(
+    () =>
+      data
+        ? [
+            {
+              name: VERDICT_META.ALLOW.label,
+              value: allowCount,
+              fill: clarBarGrad('ALLOW'),
+            },
+            {
+              name: VERDICT_META.WARN.label,
+              value: warnCount,
+              fill: clarBarGrad('WARN'),
+            },
+            {
+              name: VERDICT_META.REFLECT.label,
+              value: reflectCount,
+              fill: clarBarGrad('REFLECT'),
+            },
+          ]
+        : [],
+    [data, allowCount, warnCount, reflectCount]
+  );
 
   const categoryChartData = useMemo(() => {
     if (!data?.by_category) return [];
@@ -158,45 +212,63 @@ function InsightsContent() {
     });
   }, [data?.by_category]);
 
+  const categoryRecord = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const row of categoryChartData) {
+      out[row.name] = row.amount;
+    }
+    return out;
+  }, [categoryChartData]);
+
+  const verdictTableRows = useMemo(
+    () =>
+      chartData.map((row) => {
+        const total = data?.total ?? 0;
+        const share = total > 0 ? (row.value / total) * 100 : 0;
+        return {
+          id: row.name,
+          cells: [row.name, formatNumberIN(row.value), formatPct(share)],
+        };
+      }),
+    [chartData, data?.total]
+  );
+
+  const shouldAnimateChart = !isOff && !prefersReducedMotion;
+
   return (
-    <PageShell
-      title="Monthly insights"
-      subtitle="See how often the five rules asked you to pause and where checked rupees concentrated."
-      action={
-        hasToken ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <MonthStepper
-              year={year}
-              month={month}
-              disabled={Boolean(dateRange)}
-              onChange={(y, m) => {
-                setDateRange(null);
-                setYear(y);
-                setMonth(m);
-                router.replace(`/insights?month=${toMonthParam(y, m)}`, { scroll: false });
-              }}
-            />
-            <DateRangePicker
-              value={dateRange}
-              placeholder="Custom range"
-              onChange={(nextRange) => {
-                setDateRange(nextRange);
-                if (nextRange) {
-                  router.replace(
-                    `/insights?from=${nextRange.from}&to=${nextRange.to}`,
-                    { scroll: false }
-                  );
-                } else {
-                  router.replace(`/insights?month=${toMonthParam(year, month)}`, {
-                    scroll: false,
-                  });
-                }
-              }}
-            />
-          </div>
-        ) : undefined
-      }
-    >
+    <div className="space-y-6">
+      {hasToken && (
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          <MonthStepper
+            year={year}
+            month={month}
+            disabled={Boolean(dateRange)}
+            onChange={(y, m) => {
+              setDateRange(null);
+              setYear(y);
+              setMonth(m);
+              router.replace(`/insights?month=${toMonthParam(y, m)}`, { scroll: false });
+            }}
+          />
+          <DateRangePicker
+            value={dateRange}
+            placeholder="Custom range"
+            onChange={(nextRange) => {
+              setDateRange(nextRange);
+              if (nextRange) {
+                router.replace(
+                  `/insights?from=${nextRange.from}&to=${nextRange.to}`,
+                  { scroll: false }
+                );
+              } else {
+                router.replace(`/insights?month=${toMonthParam(year, month)}`, {
+                  scroll: false,
+                });
+              }
+            }}
+          />
+        </div>
+      )}
       {!mounted ? (
         <Skeleton variant="panel" className="h-72" />
       ) : !hasToken ? (
@@ -216,7 +288,7 @@ function InsightsContent() {
                 value={41.7}
                 format={(n) => formatPct(n)}
                 tone="clarity"
-                note="Sample caution or pause share"
+                note="Share of checks skipped or delayed"
               />
               <StatTile
                 icon={Wallet}
@@ -227,29 +299,21 @@ function InsightsContent() {
               />
             </div>
 
-            <ChartFrame
-              title="Sample category concentration"
-              description="Illustrative breakdown across categories (example only)."
-              accessibleSummary="Sample category amounts: Shopping ₹9,500, Food ₹6,000, Travel ₹5,000, Other ₹4,000."
-              height={220}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={[
-                    { name: 'Shopping', amount: 9500 },
-                    { name: 'Food', amount: 6000 },
-                    { name: 'Travel', amount: 5000 },
-                    { name: 'Other', amount: 4000 },
-                  ]}
-                  margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-                >
-                  <ClarHatchDefs />
-                  <XAxis dataKey="name" tick={{ fill: 'var(--ink-2)', fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: 'var(--ink-2)', fontSize: 12 }} axisLine={false} tickLine={false} />
-                  <Bar dataKey="amount" fill={clarTealGrad()} radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            </ChartFrame>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <SimpleBarGraph
+                data={{ Shopping: 9500, Food: 6000, Travel: 5000, Other: 4000 }}
+                title="Sample category concentration"
+                description="Example breakdown across categories."
+                formatValue={(v) => formatINR(v)}
+                height={220}
+              />
+              <ExpenseVsSavingChart
+                expense={18000}
+                saving={5000}
+                title="Sample monthly bills vs goal saving"
+                height={220}
+              />
+            </div>
           </div>
         </SamplePreviewShell>
       ) : insightsQuery.isLoading ? (
@@ -263,11 +327,7 @@ function InsightsContent() {
         </div>
       ) : insightsQuery.error ? (
         <ErrorState
-          message={
-            insightsQuery.error instanceof Error
-              ? insightsQuery.error.message
-              : 'Could not load monthly insights. Try again.'
-          }
+          error={insightsQuery.error}
           onRetry={() => insightsQuery.refetch()}
         />
       ) : data ? (
@@ -290,20 +350,20 @@ function InsightsContent() {
                 value={pauseRatePct}
                 format={(n) => formatPct(n)}
                 tone="clarity"
-                note="Share of checks with caution or pause"
+                note="Share of checks skipped or delayed"
               />
               <button
                 type="button"
                 aria-expanded={showPauseHint}
                 onClick={() => setShowPauseHint((p) => !p)}
-                className="inline-flex items-center gap-1.5 text-xs text-brand-text hover:underline px-1"
+                className="inline-flex items-center gap-1.5 text-xs text-[var(--brand-text)] hover:underline px-1"
               >
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 How pause rate is calculated
               </button>
               {showPauseHint && (
-                <p className="text-xs text-muted-foreground rounded-[12px] border border-border bg-card/85 p-3">
-                  (Think twice + Pause and reconsider) ÷ Total checks in {monthYearLabel}.
+                <p className="text-xs text-[var(--ink-2)] rounded-[12px] border border-[var(--hairline)] bg-[var(--panel)] p-3">
+                  (Skipped + Delayed outcomes) ÷ Total checks in {monthYearLabel}.
                 </p>
               )}
             </div>
@@ -324,20 +384,20 @@ function InsightsContent() {
               actionHref="/check"
             />
           ) : (
-            <Reveal className="space-y-4">
+            <Reveal className="space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-3 rounded-2xl border border-line bg-surface px-3.5 py-2">
+                <div className="inline-flex items-center gap-3.5 rounded-[16px] border border-[var(--hairline)] bg-[var(--panel)] px-4 py-2.5 shadow-[var(--shadow-sm)]">
                   <Vessel
-                    level={Math.max(8, Math.round(pauseRatePct))}
-                    hue={pauseRatePct >= 50 ? 'warn' : 'teal'}
+                    level={Math.max(0, Math.round(pauseRatePct))}
+                    hue="brand"
                     label="Pause rate"
                     valueText={formatPct(pauseRatePct)}
                     size="sm"
                     showLabel={false}
                   />
-                  <div className="text-xs text-ink-2">
-                    <p className="font-semibold text-ink">Monthly pause vessel</p>
-                    <p>Share of checks flagged Think twice or Pause</p>
+                  <div className="text-xs text-[var(--ink-2)]">
+                    <p className="font-semibold text-[var(--ink)]">Monthly pause rate</p>
+                    <p>Share of checks skipped or delayed</p>
                   </div>
                 </div>
 
@@ -345,23 +405,23 @@ function InsightsContent() {
                   <div
                     role="group"
                     aria-label="Visualization mode"
-                    className="inline-flex rounded-xl border border-[var(--control-border)] bg-sunken p-1"
+                    className="inline-flex rounded-[12px] border border-[var(--hairline)] bg-[var(--sunken)] p-1"
                   >
                     <button
                       type="button"
                       aria-pressed={viewMode === 'chart'}
                       onClick={() => setViewMode('chart')}
-                      className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      className={`relative inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors min-h-[34px] ${
                         viewMode === 'chart'
-                          ? 'text-ink font-semibold'
-                          : 'text-ink-2 hover:text-ink'
+                          ? 'text-[var(--ink)] font-semibold'
+                          : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
                       }`}
                     >
                       {viewMode === 'chart' && (
                         <motion.span
-                          layoutId={prefersReducedMotion ? undefined : 'clar-insights-view-pill'}
+                          layoutId={isOff || prefersReducedMotion ? undefined : 'clar-insights-view-pill'}
                           transition={spring.liquid}
-                          className="absolute inset-0 rounded-lg bg-panel shadow-xs"
+                          className="absolute inset-0 rounded-[8px] bg-[var(--panel)] shadow-xs"
                           aria-hidden="true"
                         />
                       )}
@@ -372,17 +432,17 @@ function InsightsContent() {
                       type="button"
                       aria-pressed={viewMode === 'table'}
                       onClick={() => setViewMode('table')}
-                      className={`relative inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                      className={`relative inline-flex items-center gap-1.5 rounded-[8px] px-3 py-1.5 text-xs font-medium transition-colors min-h-[34px] ${
                         viewMode === 'table'
-                          ? 'text-ink font-semibold'
-                          : 'text-ink-2 hover:text-ink'
+                          ? 'text-[var(--ink)] font-semibold'
+                          : 'text-[var(--ink-2)] hover:text-[var(--ink)]'
                       }`}
                     >
                       {viewMode === 'table' && (
                         <motion.span
-                          layoutId={prefersReducedMotion ? undefined : 'clar-insights-view-pill'}
+                          layoutId={isOff || prefersReducedMotion ? undefined : 'clar-insights-view-pill'}
                           transition={spring.liquid}
-                          className="absolute inset-0 rounded-lg bg-panel shadow-xs"
+                          className="absolute inset-0 rounded-[8px] bg-[var(--panel)] shadow-xs"
                           aria-hidden="true"
                         />
                       )}
@@ -395,176 +455,166 @@ function InsightsContent() {
 
               {viewMode === 'table' ? (
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                  <div className="glass rounded-[20px] p-5 space-y-3">
-                    <h2 className="text-base font-semibold font-display text-ink">
-                      Checks by verdict ({monthYearLabel})
-                    </h2>
-                    <table className="w-full text-sm text-left border-collapse">
-                      <thead className="border-b border-line text-xs text-ink-2">
-                        <tr>
-                          <th scope="col" className="py-2 pr-3">Verdict</th>
-                          <th scope="col" className="py-2 px-3 text-right">Checks</th>
-                          <th scope="col" className="py-2 pl-3 text-right">Share</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line tabular-nums">
-                        {chartData.map((row) => {
-                          const share = data.total > 0 ? (row.value / data.total) * 100 : 0;
-                          return (
-                            <tr key={row.name}>
-                              <td className="py-2.5 pr-3 font-medium text-ink">{row.name}</td>
-                              <td className="py-2.5 px-3 text-right text-ink">{formatNumberIN(row.value)}</td>
-                              <td className="py-2.5 pl-3 text-right text-ink-2">{formatPct(share)}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  <div className="glass rounded-[20px] p-5 space-y-3">
-                    <h2 className="text-base font-semibold font-display text-ink">
-                      Checked by category ({monthYearLabel})
-                    </h2>
-                    <table className="w-full text-sm text-left border-collapse">
-                      <thead className="border-b border-line text-xs text-ink-2">
-                        <tr>
-                          <th scope="col" className="py-2 pr-3">Category</th>
-                          <th scope="col" className="py-2 px-3 text-right">Checks</th>
-                          <th scope="col" className="py-2 pl-3 text-right">Amount</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-line tabular-nums">
-                        {categoryChartData.map((row) => (
-                          <tr key={row.key}>
-                            <td className="py-2.5 pr-3 font-medium text-ink">{row.name}</td>
-                            <td className="py-2.5 px-3 text-right text-ink">{formatNumberIN(row.count)}</td>
-                            <td className="py-2.5 pl-3 text-right text-ink">{formatINR(row.amount)}</td>
+                  <Card tier="panel">
+                    <CardHeader>
+                      <CardTitle className="text-base">
+                        Checks by verdict ({monthYearLabel})
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="overflow-x-auto">
+                      <table className="w-full text-sm text-left border-collapse">
+                        <thead className="border-b border-[var(--hairline)] text-xs text-[var(--ink-2)]">
+                          <tr>
+                            <th scope="col" className="py-2 pr-3">Verdict</th>
+                            <th scope="col" className="py-2 px-3 text-right">Checks</th>
+                            <th scope="col" className="py-2 pl-3 text-right">Share</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--hairline)] clar-num tabular-nums">
+                          {chartData.map((row) => {
+                            const share = data.total > 0 ? (row.value / data.total) * 100 : 0;
+                            return (
+                              <tr key={row.name}>
+                                <td className="py-2.5 pr-3 font-medium text-[var(--ink)]">{row.name}</td>
+                                <td className="py-2.5 px-3 text-right text-[var(--ink)]">{formatNumberIN(row.value)}</td>
+                                <td className="py-2.5 pl-3 text-right text-[var(--ink-2)]">{formatPct(share)}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </CardContent>
+                  </Card>
+
+                  <Card tier="panel">
+                    <CardHeader>
+                      <CardTitle className="text-base">
+                        Checked by category ({monthYearLabel})
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="overflow-x-auto">
+                      <table className="w-full text-sm text-left border-collapse">
+                        <thead className="border-b border-[var(--hairline)] text-xs text-[var(--ink-2)]">
+                          <tr>
+                            <th scope="col" className="py-2 pr-3">Category</th>
+                            <th scope="col" className="py-2 px-3 text-right">Checks</th>
+                            <th scope="col" className="py-2 pl-3 text-right">Amount</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[var(--hairline)] clar-num tabular-nums">
+                          {categoryChartData.map((row) => (
+                            <tr key={row.key}>
+                              <td className="py-2.5 pr-3 font-medium text-[var(--ink)]">{row.name}</td>
+                              <td className="py-2.5 px-3 text-right text-[var(--ink)]">{formatNumberIN(row.count)}</td>
+                              <td className="py-2.5 pl-3 text-right text-[var(--ink)]">{formatINR(row.amount)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </CardContent>
+                  </Card>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <ChartFrame
-                  title="Checks by verdict"
-                  description={`Breakdown of every check run in ${monthYearLabel}.`}
-                  accessibleSummary={`Looks fine: ${allowCount}, Think twice: ${warnCount}, Pause and reconsider: ${reflectCount}.`}
-                  height={264}
-                  action={
-                    <Link
-                      href={`/history?month=${monthParam}`}
-                      className="text-xs font-medium text-brand-text hover:underline"
+                <div className="space-y-5">
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <ChartFrame
+                      title="Checks by verdict"
+                      description={`Breakdown of every check run in ${monthYearLabel}.`}
+                      accessibleSummary={`Looks fine: ${allowCount}, Think twice: ${warnCount}, Pause and reconsider: ${reflectCount}.`}
+                      height={264}
+                      tableColumns={['Verdict', 'Checks', 'Share']}
+                      tableRows={verdictTableRows}
+                      tableCaption={`Checks by verdict for ${monthYearLabel}`}
+                      action={
+                        <Link
+                          href={`/history?month=${monthParam}`}
+                          className="text-xs font-medium text-[var(--brand-text)] hover:underline"
+                        >
+                          Inspect checks
+                        </Link>
+                      }
                     >
-                      Inspect checks
-                    </Link>
-                  }
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={chartData}
-                      margin={{ top: 10, right: 12, left: 0, bottom: 4 }}
-                    >
-                      <ClarHatchDefs />
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
-                        axisLine={{ stroke: 'var(--line)' }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        allowDecimals={false}
-                        tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={32}
-                      />
-                      <Tooltip
-                        cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
-                        content={
-                          <GlassTip
-                            formatValue={(v) => `${formatNumberIN(Number(v))} checks`}
+                      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={264}>
+                        <BarChart
+                          data={chartData}
+                          margin={{ top: 12, right: 12, left: 0, bottom: 4 }}
+                        >
+                          <ClarHatchDefs />
+                          <CartesianGrid
+                            vertical={false}
+                            stroke={chartTokens.hairline}
+                            strokeOpacity={0.65}
                           />
-                        }
-                      />
-                      <Bar
-                        dataKey="value"
-                        radius={[8, 8, 2, 2]}
-                        maxBarSize={64}
-                        isAnimationActive={false}
-                      >
-                        {chartData.map((entry) => (
-                          <Cell key={entry.name} fill={entry.fill} />
-                        ))}
-                      </Bar>
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartFrame>
+                          <XAxis
+                            dataKey="name"
+                            tick={{ fill: chartTokens.ink2, fontSize: 12 }}
+                            axisLine={{ stroke: chartTokens.hairline }}
+                            tickLine={false}
+                          />
+                          <YAxis
+                            allowDecimals={false}
+                            tick={{ fill: chartTokens.ink2, fontSize: 12 }}
+                            axisLine={false}
+                            tickLine={false}
+                            width={32}
+                          />
+                          <Tooltip
+                            cursor={<LiquidChartCursor color={chartTokens.brandB} />}
+                            content={
+                              <GlassTip
+                                formatValue={(v) => `${formatNumberIN(Number(v))} checks`}
+                              />
+                            }
+                          />
+                          <Bar
+                            dataKey="value"
+                            radius={[8, 8, 2, 2]}
+                            maxBarSize={64}
+                            isAnimationActive={shouldAnimateChart}
+                            animationBegin={0}
+                            animationDuration={shouldAnimateChart ? (isLite ? 150 : 280) : 0}
+                          >
+                            {chartData.map((entry) => (
+                              <Cell key={entry.name} fill={entry.fill} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </ChartFrame>
 
-                <ChartFrame
-                  title="Checked by category"
-                  description="Total rupee amount evaluated across categories this month."
-                  isEmpty={categoryChartData.length === 0}
-                  height={264}
-                >
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                      data={categoryChartData}
-                      margin={{ top: 10, right: 12, left: 6, bottom: 4 }}
-                    >
-                      <ClarHatchDefs />
-                      <XAxis
-                        dataKey="name"
-                        tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
-                        axisLine={{ stroke: 'var(--line)' }}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{ fill: 'var(--ink-muted)', fontSize: 12 }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={54}
-                        tickFormatter={(val) => `₹${Math.round(Number(val))}`}
-                      />
-                      <Tooltip
-                        cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
-                        content={<GlassTip formatValue={(v) => formatINR(Number(v))} />}
-                      />
-                      <Bar
-                        dataKey="amount"
-                        fill={clarTealGrad()}
-                        radius={[8, 8, 2, 2]}
-                        maxBarSize={50}
-                        isAnimationActive={false}
-                      />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </ChartFrame>
-              </div>
+                    <SimpleBarGraph
+                      data={categoryRecord}
+                      title="Checked by category"
+                      description="Total rupee amount evaluated across categories this month."
+                      formatValue={(v) => formatINR(v)}
+                      height={264}
+                    />
+                  </div>
+
+                  <ProfileVsGoalChart
+                    isLoading={profileQuery.isLoading || goalQuery.isLoading}
+                    expense={profileQuery.data?.essential_expenses ?? 0}
+                    saving={goalQuery.data?.monthly_contribution ?? 0}
+                  />
+                </div>
               )}
             </Reveal>
           )}
         </div>
       ) : null}
-    </PageShell>
+    </div>
   );
 }
 
 export default function InsightsPage() {
   return (
-    <Suspense
-      fallback={
-        <PageShell
-          title="Monthly insights"
-          subtitle="See how often the five rules asked you to pause and where checked rupees concentrated."
-        >
-          <Skeleton variant="panel" className="h-72" />
-        </PageShell>
-      }
+    <PageShell
+      title="Monthly insights"
+      subtitle="See how often you paused on evaluated spends and where checked rupees concentrated."
     >
-      <InsightsContent />
-    </Suspense>
+      <Suspense fallback={<Skeleton variant="panel" className="h-72" />}>
+        <InsightsContent />
+      </Suspense>
+    </PageShell>
   );
 }

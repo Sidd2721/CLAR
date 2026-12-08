@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
+import { LayoutGroup, motion } from 'motion/react';
 import {
   Utensils,
   ShoppingBag,
@@ -14,10 +15,12 @@ import {
   ShoppingBasket,
   GraduationCap,
   Check,
+  ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
 import type { Category } from '@/lib/api/client';
-import { CANONICAL_CATEGORIES, CATEGORY_META } from '@/lib/format';
+import { CANONICAL_CATEGORIES, CATEGORY_META, ESSENTIAL_CATEGORIES } from '@/lib/format';
+import { getMotionTransition, useFxConfig } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 export interface CategoryTilesProps {
@@ -58,7 +61,11 @@ export function CategoryTiles({
   disabled = false,
   className,
 }: CategoryTilesProps) {
+  const { fx } = useFxConfig();
+  const groupId = useId();
+  const labelId = useId();
   const groupRef = useRef<HTMLDivElement | null>(null);
+  const [hoveredCat, setHoveredCat] = useState<Category | null>(null);
   const list = categories.length > 0 ? categories : CANONICAL_CATEGORIES;
 
   const grouped = useMemo(() => {
@@ -105,76 +112,114 @@ export function CategoryTiles({
     }
   };
 
+  const activeTransition = getMotionTransition('liquid', fx);
+  const hoverTransition = getMotionTransition('snappy', fx);
+
   return (
     <div className={cn('space-y-3', className)}>
       {label && (
-        <span id="clar-category-label" className="block text-sm font-medium text-foreground">
+        <span id={labelId} className="block text-sm font-medium text-[var(--ink)]">
           {label}
         </span>
       )}
-      <div
-        ref={groupRef}
-        role="radiogroup"
-        aria-labelledby={label ? 'clar-category-label' : undefined}
-        aria-label={!label ? 'Spending category' : undefined}
-        className="space-y-3.5"
-      >
-        {grouped.map((group) => (
-          <div key={group.title} className="space-y-1.5">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-3">
-              {group.title}
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {group.items.map((cat) => {
-                const selected = value === cat;
-                const Icon = CATEGORY_ICONS[cat] ?? Package;
-                const meta = CATEGORY_META[cat] ?? {
-                  label: cat,
-                  shortLabel: cat,
-                  description: '',
-                };
+      <LayoutGroup id={groupId}>
+        <div
+          ref={groupRef}
+          role="radiogroup"
+          aria-labelledby={label ? labelId : undefined}
+          aria-label={!label ? 'Spending category' : undefined}
+          onMouseLeave={() => setHoveredCat(null)}
+          className="space-y-3.5"
+        >
+          {grouped.map((group) => (
+            <div key={group.title} className="space-y-1.5">
+              <p className="text-xs font-medium text-[var(--ink-3)]">{group.title}</p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {group.items.map((cat) => {
+                  const selected = value === cat;
+                  const hovered = hoveredCat === cat;
+                  const Icon = CATEGORY_ICONS[cat] ?? Package;
+                  const meta = CATEGORY_META[cat] ?? {
+                    label: cat,
+                    shortLabel: cat,
+                    description: '',
+                  };
+                  const isEssential =
+                    Boolean(meta.isEssential) || ESSENTIAL_CATEGORIES.includes(cat);
 
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    tabIndex={selected ? 0 : -1}
-                    disabled={disabled}
-                    onClick={() => onChange(cat)}
-                    onKeyDown={(e) => handleKeyDown(e, cat)}
-                    className={cn(
-                      'relative flex items-center gap-2.5 min-h-[48px] px-3 py-2 rounded-[12px] text-left text-sm font-medium transition-[border-color,background-color] duration-150',
-                      selected
-                        ? 'border-2 border-brand bg-brand/10 text-ink'
-                        : 'border border-line-strong/65 bg-surface/80 text-ink hover:border-brand/55'
-                    )}
-                  >
-                    <span
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      role="radio"
+                      aria-checked={selected}
+                      tabIndex={selected ? 0 : -1}
+                      disabled={disabled}
+                      onClick={() => onChange(cat)}
+                      onMouseEnter={() => setHoveredCat(cat)}
+                      onFocus={() => setHoveredCat(cat)}
+                      onBlur={() => setHoveredCat((prev) => (prev === cat ? null : prev))}
+                      onKeyDown={(e) => handleKeyDown(e, cat)}
                       className={cn(
-                        'inline-grid h-8 w-8 place-items-center rounded-[8px] shrink-0 transition-colors duration-150',
-                        selected ? 'bg-brand/15 text-brand-text' : 'bg-sunken text-ink-2'
+                        'group relative flex items-center gap-2.5 min-h-[48px] overflow-hidden px-3 py-2 rounded-[12px] text-left text-sm font-medium transition-[border-color,color,transform,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 disabled:opacity-50',
+                        fx !== 'off' && 'hover:-translate-y-0.5 active:scale-[0.97]',
+                        selected
+                          ? 'border-2 border-[var(--brand-btn)] text-[var(--ink)] shadow-[var(--shadow-sm)]'
+                          : 'border border-[var(--input-border)]/75 bg-[var(--surface-panel)] text-[var(--ink)] hover:border-[var(--brand-text)]'
                       )}
-                      aria-hidden="true"
                     >
-                      <Icon className="h-4 w-4" strokeWidth={1.75} />
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">{meta.shortLabel}</span>
-                    {selected && (
-                      <Check
-                        className="h-4 w-4 shrink-0 text-brand-text"
-                        strokeWidth={2}
+                      {hovered && !selected && fx !== 'off' && (
+                        <motion.span
+                          layoutId={`${groupId}-hover`}
+                          transition={hoverTransition}
+                          className="absolute inset-0 rounded-[10px] bg-[var(--brand-50)]/60"
+                          aria-hidden="true"
+                        />
+                      )}
+                      {selected && (
+                        <motion.span
+                          layoutId={fx === 'off' ? undefined : `${groupId}-active`}
+                          transition={activeTransition}
+                          className="absolute inset-0 rounded-[10px] bg-[var(--brand-50)]"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span
+                        className={cn(
+                          'relative z-10 inline-grid h-8 w-8 place-items-center rounded-[8px] shrink-0 transition-[background-color,color,transform] duration-150',
+                          fx !== 'off' && 'group-hover:scale-105',
+                          selected
+                            ? 'bg-[var(--brand-btn)]/15 text-[var(--brand-text)]'
+                            : 'bg-[var(--sunken)] text-[var(--ink-2)] group-hover:text-[var(--brand-text)]'
+                        )}
                         aria-hidden="true"
-                      />
-                    )}
-                  </button>
-                );
-              })}
+                      >
+                        <Icon className="h-4 w-4" strokeWidth={1.75} />
+                      </span>
+                      <span className="relative z-10 min-w-0 flex-1">
+                        <span className="block truncate">{meta.shortLabel}</span>
+                        {isEssential && (
+                          <span className="mt-0.5 inline-flex items-center gap-1 rounded-[6px] border border-[var(--hairline)] bg-[var(--panel)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--ink-2)]">
+                            <ShieldCheck className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span>Essential</span>
+                          </span>
+                        )}
+                      </span>
+                      {selected && (
+                        <Check
+                          className="relative z-10 h-4 w-4 shrink-0 text-[var(--brand-text)]"
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </LayoutGroup>
     </div>
   );
 }

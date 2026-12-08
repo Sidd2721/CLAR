@@ -1,6 +1,6 @@
 'use client';
 
-import { CheckCircle2, AlertTriangle, PauseCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, PauseCircle } from 'lucide-react';
 import type { Decision } from '@/lib/api/client';
 import { VERDICT_META } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -22,17 +22,17 @@ const VERDICT_CONFIG: Record<
   ALLOW: {
     icon: CheckCircle2,
     styleClass:
-      'bg-[var(--verdict-allow-bg)] text-[var(--verdict-allow)] border-[var(--verdict-allow-border)]',
+      'bg-[var(--verdict-allow-tint)] text-[var(--verdict-allow)] border-[var(--verdict-allow-border)]',
   },
   WARN: {
     icon: AlertTriangle,
     styleClass:
-      'bg-[var(--verdict-warn-bg)] text-[var(--verdict-warn)] border-[var(--verdict-warn-border)]',
+      'bg-[var(--verdict-warn-tint)] text-[var(--verdict-warn)] border-[var(--verdict-warn-border)]',
   },
   REFLECT: {
     icon: PauseCircle,
     styleClass:
-      'bg-[var(--verdict-reflect-bg)] text-[var(--verdict-reflect)] border-[var(--verdict-reflect-border)]',
+      'bg-[var(--verdict-reflect-tint)] text-[var(--verdict-reflect)] border-[var(--verdict-reflect-border)]',
   },
 };
 
@@ -59,8 +59,10 @@ export function VerdictBadge({
 
   return (
     <span
+      data-verdict={verdict.toLowerCase()}
       className={cn(
-        'inline-flex items-center font-medium rounded-full border leading-none select-none',
+        'inline-flex items-center font-semibold rounded-full border leading-none select-none',
+        'forced-colors:border-[ButtonText]',
         styleClass,
         SIZE_CLASSES[size],
         className
@@ -69,7 +71,7 @@ export function VerdictBadge({
       <Icon className={cn(ICON_SIZES[size], 'shrink-0')} aria-hidden="true" />
       <span>{meta.label}</span>
       {showCode && (
-        <span className="opacity-75 text-[11px] font-normal">({meta.code})</span>
+        <span className="opacity-80 text-[11px] font-medium">({meta.code})</span>
       )}
     </span>
   );

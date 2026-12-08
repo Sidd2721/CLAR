@@ -1,0 +1,650 @@
+[
+  {
+    "route": "/",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/landing-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/login",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/login-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/onboarding",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/onboarding-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/check",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/check-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/overview",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/overview-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/goals",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/goals-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/history",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/history-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/insights",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/insights-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/sandbox",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/sandbox-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/settings",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/settings-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/data-sources",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/data-sources-320-light.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/design-system",
+    "width": 320,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/design-system-320-light.png",
+    "overflow": true,
+    "scrollWidth": 380,
+    "clientWidth": 320
+  },
+  {
+    "route": "/",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/landing-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/login",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/login-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/onboarding",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/onboarding-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/check",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/check-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/overview",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/overview-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/goals",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/goals-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/history",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/history-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/insights",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/insights-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/sandbox",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/sandbox-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/settings",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/settings-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/data-sources",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/data-sources-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/design-system",
+    "width": 768,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/design-system-768-light.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/landing-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/login",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/login-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/onboarding",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/onboarding-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/check",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/check-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/overview",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/overview-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/goals",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/goals-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/history",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/history-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/insights",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/insights-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/sandbox",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/sandbox-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/settings",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/settings-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/data-sources",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/data-sources-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/design-system",
+    "width": 1280,
+    "mode": "light",
+    "file": "docs/frontend-v3/after/design-system-1280-light.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/landing-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/login",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/login-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/onboarding",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/onboarding-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/check",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/check-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/overview",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/overview-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/goals",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/goals-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/history",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/history-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/insights",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/insights-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/sandbox",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/sandbox-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/settings",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/settings-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/data-sources",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/data-sources-320-dark.png",
+    "overflow": false,
+    "scrollWidth": 320,
+    "clientWidth": 320
+  },
+  {
+    "route": "/design-system",
+    "width": 320,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/design-system-320-dark.png",
+    "overflow": true,
+    "scrollWidth": 380,
+    "clientWidth": 320
+  },
+  {
+    "route": "/",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/landing-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/login",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/login-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/onboarding",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/onboarding-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/check",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/check-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/overview",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/overview-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/goals",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/goals-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/history",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/history-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/insights",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/insights-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/sandbox",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/sandbox-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/settings",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/settings-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/data-sources",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/data-sources-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/design-system",
+    "width": 768,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/design-system-768-dark.png",
+    "overflow": false,
+    "scrollWidth": 758,
+    "clientWidth": 768
+  },
+  {
+    "route": "/",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/landing-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/login",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/login-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/onboarding",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/onboarding-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/check",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/check-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/overview",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/overview-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/goals",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/goals-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/history",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/history-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/insights",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/insights-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/sandbox",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/sandbox-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/settings",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/settings-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/data-sources",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/data-sources-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  },
+  {
+    "route": "/design-system",
+    "width": 1280,
+    "mode": "dark",
+    "file": "docs/frontend-v3/after/design-system-1280-dark.png",
+    "overflow": false,
+    "scrollWidth": 1270,
+    "clientWidth": 1280
+  }
+]

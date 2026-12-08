@@ -1,0 +1,29 @@
+{
+  "/": {
+    "performance": 0.9,
+    "accessibility": 0.96,
+    "lcpMs": 1213,
+    "cls": 0,
+    "tbtMs": 405,
+    "fcpMs": 1213,
+    "inpMs": null
+  },
+  "/check": {
+    "performance": 0.84,
+    "accessibility": 0.96,
+    "lcpMs": 1068,
+    "cls": 0,
+    "tbtMs": 642,
+    "fcpMs": 1068,
+    "inpMs": null
+  },
+  "/overview": {
+    "performance": 0.84,
+    "accessibility": 0.96,
+    "lcpMs": 1065,
+    "cls": 0,
+    "tbtMs": 658,
+    "fcpMs": 1065,
+    "inpMs": null
+  }
+}

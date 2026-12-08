@@ -1,0 +1,75 @@
+{
+  "sharedBase": {
+    "rawBytes": 527303,
+    "gzipBytes": 162463,
+    "gzipKB": 158.66
+  },
+  "routes": {
+    "/": {
+      "chunkCount": 24,
+      "rawBytes": 976904,
+      "gzipBytes": 315243,
+      "gzipKB": 307.85
+    },
+    "/login": {
+      "chunkCount": 21,
+      "rawBytes": 971440,
+      "gzipBytes": 312864,
+      "gzipKB": 305.53
+    },
+    "/check": {
+      "chunkCount": 28,
+      "rawBytes": 1253633,
+      "gzipBytes": 403441,
+      "gzipKB": 393.99
+    },
+    "/overview": {
+      "chunkCount": 25,
+      "rawBytes": 1462385,
+      "gzipBytes": 453171,
+      "gzipKB": 442.55
+    },
+    "/goals": {
+      "chunkCount": 25,
+      "rawBytes": 1149970,
+      "gzipBytes": 375431,
+      "gzipKB": 366.63
+    },
+    "/history": {
+      "chunkCount": 27,
+      "rawBytes": 1175706,
+      "gzipBytes": 384883,
+      "gzipKB": 375.86
+    },
+    "/insights": {
+      "chunkCount": 26,
+      "rawBytes": 1482289,
+      "gzipBytes": 458477,
+      "gzipKB": 447.73
+    },
+    "/sandbox": {
+      "chunkCount": 28,
+      "rawBytes": 1330582,
+      "gzipBytes": 430473,
+      "gzipKB": 420.38
+    },
+    "/settings": {
+      "chunkCount": 23,
+      "rawBytes": 1013014,
+      "gzipBytes": 326661,
+      "gzipKB": 319
+    },
+    "/data-sources": {
+      "chunkCount": 23,
+      "rawBytes": 1028120,
+      "gzipBytes": 335247,
+      "gzipKB": 327.39
+    },
+    "/design-system": {
+      "chunkCount": 24,
+      "rawBytes": 1082270,
+      "gzipBytes": 352985,
+      "gzipKB": 344.71
+    }
+  }
+}

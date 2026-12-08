@@ -33,3 +33,5 @@ Thumbs.db
 
 # Packaged release archive & duplicate build folder
 download/
+.vercel
+.env*

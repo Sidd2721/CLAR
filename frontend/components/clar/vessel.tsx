@@ -1,6 +1,9 @@
 'use client';
 
 import { useId } from 'react';
+import { motion } from 'motion/react';
+import { useFxConfig } from '@/lib/motion';
+import { formatINR } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 export type VesselHue = 'brand' | 'allow' | 'warn' | 'reflect' | 'teal';
@@ -8,55 +11,25 @@ export type VesselHue = 'brand' | 'allow' | 'warn' | 'reflect' | 'teal';
 export interface VesselProps {
   /** Primary fill percentage (0-100). */
   level: number;
-  /** Optional projected/ghost percentage (0-100) showing budget drain or goal boost. */
+  /** Optional projected/ghost percentage (0-100) showing post-purchase goal impact. */
   ghostLevel?: number;
-  /** Semantic hue token. */
+  /** Backwards-compatible hue prop; Goal Vessel always renders brand gradient per Spec 6.6. */
   hue?: VesselHue;
   /** Accessible label and optional visible caption. */
   label: string;
-  /** Optional center readout text (e.g. "72%" or "10 hrs"). */
+  /** Optional center readout text (e.g. "72%" or "33%"). */
   valueText?: string;
+  /** Optional exact saved/target amounts for richer screen-reader summary. */
+  savedAmount?: number;
+  targetAmount?: number;
   /** Visual size preset. */
   size?: 'sm' | 'md' | 'lg';
   /** Render the label beneath the vessel. */
   showLabel?: boolean;
-  /** Disable wave animation (also pauses automatically under prefers-reduced-motion). */
+  /** Disable wave animation (also pauses automatically under fx off / reduced-motion). */
   animate?: boolean;
   className?: string;
 }
-
-const HUE_STOPS: Record<VesselHue, { top: string; bottom: string; rim: string; ghost: string }> = {
-  brand: {
-    top: 'var(--liquid-b)',
-    bottom: 'var(--brand)',
-    rim: 'var(--brand-text)',
-    ghost: 'var(--warn-solid)',
-  },
-  teal: {
-    top: 'var(--sky)',
-    bottom: 'var(--teal)',
-    rim: 'var(--teal-text)',
-    ghost: 'var(--brand)',
-  },
-  allow: {
-    top: 'color-mix(in srgb, var(--allow-solid) 75%, #ffffff)',
-    bottom: 'var(--allow-solid)',
-    rim: 'var(--allow)',
-    ghost: 'var(--teal)',
-  },
-  warn: {
-    top: 'color-mix(in srgb, var(--warn-solid) 75%, #ffffff)',
-    bottom: 'var(--warn-solid)',
-    rim: 'var(--warn)',
-    ghost: 'var(--reflect-solid)',
-  },
-  reflect: {
-    top: 'color-mix(in srgb, var(--reflect-solid) 75%, #ffffff)',
-    bottom: 'var(--reflect-solid)',
-    rim: 'var(--reflect)',
-    ghost: 'var(--warn-solid)',
-  },
-};
 
 const SIZE_MAP = {
   sm: { width: 88, height: 112 },
@@ -64,7 +37,6 @@ const SIZE_MAP = {
   lg: { width: 156, height: 196 },
 } as const;
 
-// 5 calm rising bubbles (<= 6 bubbles per L1 spec)
 const BUBBLES = [
   { cx: 34, r: 2.3, dur: '4.4s', delay: '0s' },
   { cx: 52, r: 1.7, dur: '5.3s', delay: '0.9s' },
@@ -81,9 +53,10 @@ function clampPct(n: number): number {
 export function Vessel({
   level,
   ghostLevel,
-  hue = 'brand',
   label,
   valueText,
+  savedAmount,
+  targetAmount,
   size = 'md',
   showLabel = true,
   animate = true,
@@ -93,6 +66,10 @@ export function Vessel({
   const clipId = `vessel-clip-${uid}`;
   const gradId = `vessel-grad-${uid}`;
   const glassId = `vessel-glass-${uid}`;
+  const hatchId = `vessel-hatch-${uid}`;
+
+  const { isOff, transition } = useFxConfig();
+  const shouldAnimate = animate && !isOff;
 
   const safeLevel = clampPct(level);
   const hasGhost = typeof ghostLevel === 'number' && Number.isFinite(ghostLevel);
@@ -103,8 +80,6 @@ export function Vessel({
   const innerH = 108;
   const bottomY = topY + innerH;
 
-  // When ghostLevel < level (drain), primary liquid fills up to ghostLevel, ghost band shows [ghostLevel..level].
-  // When ghostLevel > level (boost), primary liquid fills up to level, ghost band shows [level..ghostLevel].
   const solidLevel = hasGhost ? Math.min(safeLevel, safeGhost) : safeLevel;
   const upperGhostLevel = hasGhost ? Math.max(safeLevel, safeGhost) : safeLevel;
 
@@ -113,18 +88,27 @@ export function Vessel({
   const ghostHeight = Math.max(0, surfaceY - ghostY);
 
   const dims = SIZE_MAP[size];
-  const palette = HUE_STOPS[hue];
+
+  const amountPart =
+    typeof savedAmount === 'number' &&
+    Number.isFinite(savedAmount) &&
+    typeof targetAmount === 'number' &&
+    Number.isFinite(targetAmount) &&
+    targetAmount > 0
+      ? `${formatINR(savedAmount)} of ${formatINR(targetAmount)}, `
+      : '';
+
   const ariaSummary = hasGhost
-    ? `${label}: ${Math.round(safeLevel)}% (projected ${Math.round(safeGhost)}%)`
-    : `${label}: ${Math.round(safeLevel)}%`;
+    ? `${label}: ${amountPart}${Math.round(safeLevel)}% (projected ${Math.round(safeGhost)}% after purchase)`
+    : `${label}: ${amountPart}${Math.round(safeLevel)}%`;
 
   return (
-    <figure className={cn('inline-flex flex-col items-center gap-2', className)}>
+    <figure className={cn('inline-flex flex-col items-center gap-2 shrink-0', className)}>
       <div
         role="img"
         aria-label={ariaSummary}
         className="clar-vessel relative select-none"
-        data-animate={animate ? 'true' : 'false'}
+        data-animate={shouldAnimate ? 'true' : 'false'}
         style={{ width: dims.width, height: dims.height }}
       >
         <svg
@@ -138,18 +122,39 @@ export function Vessel({
             <clipPath id={clipId}>
               <rect x="10" y="10" width="80" height="108" rx="22" />
             </clipPath>
+            {/* Brand gradient ONLY (never verdict colours per Spec 6.6) */}
             <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={palette.top} stopOpacity="0.92" />
-              <stop offset="100%" stopColor={palette.bottom} stopOpacity="0.98" />
+              <stop offset="0%" stopColor="var(--brand-c)" stopOpacity="0.90" />
+              <stop offset="52%" stopColor="var(--brand-b)" stopOpacity="0.94" />
+              <stop offset="100%" stopColor="var(--brand-a)" stopOpacity="0.98" />
             </linearGradient>
             <linearGradient id={glassId} x1="0" y1="0" x2="1" y2="1">
               <stop offset="0%" stopColor="#ffffff" stopOpacity="0.42" />
               <stop offset="45%" stopColor="#ffffff" stopOpacity="0.06" />
               <stop offset="100%" stopColor="#ffffff" stopOpacity="0.16" />
             </linearGradient>
+            {/* Soft hatched zone for post-purchase goal impact */}
+            <pattern
+              id={hatchId}
+              width="7"
+              height="7"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(42)"
+            >
+              <rect width="7" height="7" fill="var(--brand-b)" fillOpacity="0.12" />
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="7"
+                stroke="var(--brand-text)"
+                strokeOpacity="0.48"
+                strokeWidth="1.6"
+              />
+            </pattern>
           </defs>
 
-          {/* Outer glass body */}
+          {/* Outer glass capsule body */}
           <rect
             x="9"
             y="9"
@@ -159,13 +164,12 @@ export function Vessel({
             fill="var(--sunken)"
             fillOpacity="0.72"
             stroke="var(--control-border)"
-            strokeOpacity="0.55"
+            strokeOpacity="0.65"
             strokeWidth="1.5"
           />
 
-          {/* Liquid fill & waves clipped inside vessel */}
+          {/* Liquid fill, hatched ghost zone & waves clipped inside capsule */}
           <g clipPath={`url(#${clipId})`}>
-            {/* Optional ghost / delta region */}
             {hasGhost && ghostHeight > 0.5 && (
               <g>
                 <rect
@@ -173,46 +177,49 @@ export function Vessel({
                   y={ghostY}
                   width="80"
                   height={ghostHeight}
-                  fill={palette.ghost}
-                  fillOpacity="0.22"
+                  fill={`url(#${hatchId})`}
                 />
                 <line
                   x1="12"
                   y1={ghostY}
                   x2="88"
                   y2={ghostY}
-                  stroke={palette.ghost}
-                  strokeWidth="1.5"
+                  stroke="var(--brand-text)"
+                  strokeOpacity="0.72"
+                  strokeWidth="1.4"
                   strokeDasharray="3 3"
                 />
               </g>
             )}
 
-            {/* Back wave (slower, translucent) */}
+            {/* Back wave */}
             {solidLevel > 0 && (
-              <g
+              <motion.g
                 className="clar-vessel-wave-b"
-                style={{ transform: `translateY(${surfaceY}px)` }}
+                initial={false}
+                animate={{ y: surfaceY }}
+                transition={shouldAnimate ? transition('liquid') : { duration: 0 }}
               >
                 <path
                   d="M -60 0 Q -40 -5 -20 0 T 20 0 T 60 0 T 100 0 T 140 0 T 180 0 V 130 H -60 Z"
-                  fill={palette.top}
-                  fillOpacity="0.48"
+                  fill="var(--brand-b)"
+                  fillOpacity="0.44"
                 />
-              </g>
+              </motion.g>
             )}
 
-            {/* Front wave (primary gradient) */}
+            {/* Front wave */}
             {solidLevel > 0 && (
-              <g
+              <motion.g
                 className="clar-vessel-wave-a"
-                style={{ transform: `translateY(${surfaceY}px)` }}
+                initial={false}
+                animate={{ y: surfaceY }}
+                transition={shouldAnimate ? transition('liquid') : { duration: 0 }}
               >
                 <path
                   d="M -60 0 Q -40 4 -20 0 T 20 0 T 60 0 T 100 0 T 140 0 T 180 0 V 130 H -60 Z"
                   fill={`url(#${gradId})`}
                 />
-                {/* Meniscus bright edge */}
                 <path
                   d="M -60 0 Q -40 4 -20 0 T 20 0 T 60 0 T 100 0 T 140 0 T 180 0"
                   fill="none"
@@ -220,11 +227,12 @@ export function Vessel({
                   strokeOpacity="0.65"
                   strokeWidth="1.4"
                 />
-              </g>
+              </motion.g>
             )}
 
-            {/* Rising bubbles (<= 6, inside solid liquid only) */}
-            {solidLevel > 12 &&
+            {/* Rising bubbles (inside solid liquid only) */}
+            {shouldAnimate &&
+              solidLevel > 12 &&
               BUBBLES.map((b, idx) => (
                 <circle
                   key={idx}
@@ -263,7 +271,7 @@ export function Vessel({
             fill={`url(#${glassId})`}
             fillOpacity="0.32"
             stroke="#ffffff"
-            strokeOpacity="0.32"
+            strokeOpacity="0.34"
             strokeWidth="1"
           />
         </svg>
@@ -273,7 +281,7 @@ export function Vessel({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 flex items-center justify-center"
           >
-            <span className="rounded-full bg-[var(--panel)]/85 border border-[var(--hairline)] px-2.5 py-0.5 font-display text-xs font-bold text-ink tabular-nums shadow-xs">
+            <span className="rounded-full bg-[var(--panel)]/90 border border-[var(--hairline)] px-2.5 py-0.5 font-display text-xs font-bold text-ink clar-num tabular-nums shadow-xs">
               {valueText}
             </span>
           </div>
@@ -281,7 +289,7 @@ export function Vessel({
       </div>
 
       {showLabel && (
-        <figcaption className="text-xs font-medium text-ink-2 text-center tabular-nums">
+        <figcaption className="text-xs font-medium text-ink-2 text-center clar-num tabular-nums">
           {label}
         </figcaption>
       )}

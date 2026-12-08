@@ -1,52 +1,51 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTheme } from 'next-themes';
 import { LayoutGroup, motion, useReducedMotion } from 'motion/react';
-import { spring } from '@/lib/motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Check,
   Copy,
   Download,
+  FileSpreadsheet,
   LogIn,
-  Monitor,
-  Moon,
-  Palette,
+  LogOut,
   Save,
   ShieldAlert,
-  Sun,
   Trash2,
+  UserCheck,
 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { PageShell, Reveal } from '@/components/page-shell';
+import { useClarTheme } from '@/components/providers';
+import { ThemeDialControls } from '@/components/clar/theme-dial';
+import { LiquidButton } from '@/components/clar/liquid-button';
 import { Banner } from '@/components/clar/banner';
 import { ErrorState } from '@/components/clar/error-state';
 import { Skeleton } from '@/components/clar/skeleton';
-import { usePalette, type ClarPalette } from '@/components/providers';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 
 import { usePersona } from '@/contexts/PersonaContext';
 import {
   clearLegacyLocalData,
   deleteAccountAndSignOut,
+  downloadDecisionsCsv,
   downloadProfileExport,
   fetchUserProfile,
   inspectLegacyLocalData,
@@ -55,6 +54,7 @@ import {
   useSession,
 } from '@/contexts/SessionContext';
 import { APIError, getDiagnosticsBuffer, getToken, type Persona } from '@/lib/api/client';
+import { spring, useFxConfig } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 const PERSONA_CHOICES: Array<{ id: Persona; label: string; line: string }> = [
@@ -75,42 +75,16 @@ const PERSONA_CHOICES: Array<{ id: Persona; label: string; line: string }> = [
   },
 ];
 
-const PALETTE_CHOICES: Array<{
-  id: ClarPalette;
-  label: string;
-  note: string;
-  swatches: [string, string, string];
-}> = [
-  {
-    id: 'indigo-night',
-    label: 'Indigo Night',
-    note: 'Warm indigo & slate gold (default)',
-    swatches: ['#090D16', '#3B82F6', '#D97706'],
-  },
-  {
-    id: 'ocean-ink',
-    label: 'Ocean Ink',
-    note: 'Teal depth & mineral cyan',
-    swatches: ['#071318', '#0D9488', '#0284C7'],
-  },
-  {
-    id: 'violet-dusk',
-    label: 'Violet Dusk',
-    note: 'Twilight violet & iris glow',
-    swatches: ['#0E0B1A', '#7C3AED', '#C084FC'],
-  },
-];
-
 export default function SettingsPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { theme, setTheme } = useTheme();
   const prefersReducedMotion = useReducedMotion();
-  const { palette, setPalette } = usePalette();
+  const { isOff } = useFxConfig();
+  const { theme, resolvedMode, fx } = useClarTheme();
   const { setPersona } = usePersona();
-  const { isSignedIn, cursorMode, setCursorMode, handleSessionExpired, refreshAuth } =
-    useSession();
+  const { isSignedIn, user, signOut, handleSessionExpired, refreshAuth } = useSession();
 
+  const personaGroupId = useId();
   const [mounted, setMounted] = useState(false);
   const [monthlyIncome, setMonthlyIncome] = useState('40000');
   const [hourlyEarnings, setHourlyEarnings] = useState('250');
@@ -121,7 +95,9 @@ export default function SettingsPage() {
   const [selectedPersona, setSelectedPersona] = useState<Persona>('aspirant');
 
   const [saving, setSaving] = useState(false);
-  const [exporting, setExporting] = useState(false);
+  const [exportingJson, setExportingJson] = useState(false);
+  const [exportingCsv, setExportingCsv] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState('');
   const [hasLegacyData, setHasLegacyData] = useState(false);
@@ -129,6 +105,7 @@ export default function SettingsPage() {
 
   useEffect(() => {
     setMounted(true);
+    document.title = 'Settings & privacy — CLAR';
     setHasLegacyData(Boolean(inspectLegacyLocalData()));
   }, []);
 
@@ -181,7 +158,7 @@ export default function SettingsPage() {
         handleSessionExpired();
         return;
       }
-      toast.error(err instanceof Error ? err.message : 'Could not save settings.');
+      toast.error(err instanceof Error ? err.message : 'Could not save changes.');
     } finally {
       setSaving(false);
     }
@@ -212,19 +189,35 @@ export default function SettingsPage() {
     }
   };
 
-  const handleExport = async () => {
-    setExporting(true);
+  const handleExportJson = async () => {
+    setExportingJson(true);
     try {
       await downloadProfileExport();
-      toast.success('Downloaded your complete JSON export.');
+      toast.success('Exported your complete JSON data.');
     } catch (err) {
       if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
         handleSessionExpired();
         return;
       }
-      toast.error('Could not export your data.');
+      toast.error('Could not export your JSON data.');
     } finally {
-      setExporting(false);
+      setExportingJson(false);
+    }
+  };
+
+  const handleExportCsv = async () => {
+    setExportingCsv(true);
+    try {
+      await downloadDecisionsCsv({});
+      toast.success('Exported your check history CSV.');
+    } catch (err) {
+      if (err instanceof APIError && (err.status === 401 || err.status === 403)) {
+        handleSessionExpired();
+        return;
+      }
+      toast.error('Could not export your CSV data.');
+    } finally {
+      setExportingCsv(false);
     }
   };
 
@@ -238,7 +231,9 @@ export default function SettingsPage() {
       await deleteAccountAndSignOut();
       await refreshAuth();
       queryClient.clear();
-      toast.success('Your account and all stored checks were deleted.');
+      setDeleteDialogOpen(false);
+      setDeleteConfirm('');
+      toast.success('Account and all stored checks deleted.');
       router.push('/');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Could not delete account.');
@@ -250,8 +245,9 @@ export default function SettingsPage() {
   const handleCopyDiagnostics = async () => {
     const payload = {
       route: '/settings',
-      theme: mounted ? theme : 'unknown',
-      palette,
+      theme,
+      mode: resolvedMode,
+      fx,
       online: typeof navigator !== 'undefined' ? navigator.onLine : true,
       events: getDiagnosticsBuffer(),
     };
@@ -265,11 +261,18 @@ export default function SettingsPage() {
     }
   };
 
+  const handleSignOut = () => {
+    signOut();
+    queryClient.clear();
+    toast.success('Signed out.');
+    router.push('/login');
+  };
+
   return (
     <PageShell
       title="Settings & privacy"
-      subtitle="Manage your financial defaults, color theme, palette, cursor guide, and data ownership."
-      width="max-w-[760px]"
+      subtitle="Manage your theme dial, effects tier, financial defaults, wording preference, and data ownership."
+      width="max-w-[820px]"
     >
       {hasLegacyData && (
         <Banner
@@ -289,7 +292,7 @@ export default function SettingsPage() {
                   clearLegacyLocalData();
                   setHasLegacyData(false);
                 }}
-                className="min-h-[36px] rounded-[10px] bg-card"
+                className="min-h-[36px] rounded-[10px]"
               >
                 Discard
               </Button>
@@ -300,392 +303,364 @@ export default function SettingsPage() {
         </Banner>
       )}
 
-      {/* Appearance & Palette Preferences */}
+      {/* Signature Moment: Inline Palette Dial with circular liquid reveal */}
       <Reveal>
-        <section className="raised rounded-[20px] p-5 sm:p-6 space-y-6">
-          <div className="space-y-1">
-            <h2 className="text-lg font-semibold font-display text-foreground">Appearance</h2>
-            <p className="text-xs text-muted-foreground">
-              Choose your light/dark mode and surface palette. Changes apply immediately.
-            </p>
-          </div>
-
-          <LayoutGroup id="clar-theme-tabs">
-            <div className="grid grid-cols-3 gap-2.5">
-              {[
-                { id: 'light', label: 'Light', icon: Sun },
-                { id: 'dark', label: 'Dark', icon: Moon },
-                { id: 'system', label: 'System', icon: Monitor },
-              ].map(({ id, label, icon: Icon }) => {
-                const active = mounted && theme === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setTheme(id)}
-                    className={cn(
-                      'relative flex items-center justify-center gap-2 min-h-[44px] rounded-[12px] border text-sm font-medium transition-colors',
-                      active
-                        ? 'border-2 border-[var(--brand)] text-foreground'
-                        : 'border-[var(--control-border)] bg-card text-foreground hover:border-foreground/60'
-                    )}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId={prefersReducedMotion ? undefined : 'clar-theme-pill'}
-                        transition={spring.liquid}
-                        className="absolute inset-0 rounded-[10px] bg-[var(--brand-50)]"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <Icon className="relative z-10 h-4 w-4" aria-hidden="true" />
-                    <span className="relative z-10">{label}</span>
-                    {active && (
-                      <Check className="relative z-10 h-3.5 w-3.5 text-[var(--brand-text)]" aria-hidden="true" />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </LayoutGroup>
-
-          <div className="space-y-2.5 pt-2 border-t border-border">
-            <div className="flex items-center gap-2">
-              <Palette className="h-4 w-4 text-[var(--clarity)]" aria-hidden="true" />
-              <span className="text-sm font-medium text-foreground">Color palette</span>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-              {PALETTE_CHOICES.map((p) => {
-                const active = palette === p.id;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setPalette(p.id)}
-                    className={cn(
-                      'rounded-[12px] border p-3 text-left transition-colors space-y-2',
-                      active
-                        ? 'border-2 border-[var(--brand)] bg-[var(--brand-50)]'
-                        : 'border-[var(--control-border)] bg-card hover:border-foreground/60'
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground">
-                        {p.label}
-                        {active && (
-                          <Check className="h-3.5 w-3.5 text-[var(--brand-text)] shrink-0" aria-hidden="true" />
-                        )}
-                      </span>
-                      <span className="flex items-center gap-1" aria-hidden="true">
-                        {p.swatches.map((hex) => (
-                          <span
-                            key={hex}
-                            className="h-3.5 w-3.5 rounded-full border border-white/25"
-                            style={{ backgroundColor: hex }}
-                          />
-                        ))}
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{p.note}</p>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="space-y-2.5 pt-3 border-t border-border">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium text-foreground">Pointer guide</p>
-              <p className="text-xs text-muted-foreground">
-                Default is Ring. Liquid adds a trailing droplet effect and falls back to Ring automatically if FPS drops below 50. Hides on inputs and honors reduced motion; native cursor stays visible.
-              </p>
-            </div>
-            <LayoutGroup id="clar-cursor-tabs">
-              <div
-                role="radiogroup"
-                aria-label="Pointer guide mode"
-                className="grid grid-cols-3 gap-2"
-              >
-                {(
-                  [
-                    { id: 'off', label: 'Off' },
-                    { id: 'ring', label: 'Ring' },
-                    { id: 'liquid', label: 'Liquid' },
-                  ] as const
-                ).map((opt) => {
-                  const selected = cursorMode === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      onClick={() => setCursorMode(opt.id)}
-                      className={cn(
-                        'relative flex items-center justify-center gap-1.5 min-h-[42px] rounded-[12px] border text-sm font-medium transition-colors',
-                        selected
-                          ? 'border-2 border-[var(--brand)] text-foreground font-semibold'
-                          : 'border-[var(--control-border)] bg-card text-foreground hover:border-foreground/60'
-                      )}
-                    >
-                      {selected && (
-                        <motion.span
-                          layoutId={prefersReducedMotion ? undefined : 'clar-cursor-pill'}
-                          transition={spring.liquid}
-                          className="absolute inset-0 rounded-[10px] bg-[var(--brand-50)]"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className="relative z-10">{opt.label}</span>
-                      {selected && (
-                        <Check className="relative z-10 h-3.5 w-3.5 text-[var(--brand-text)]" aria-hidden="true" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </LayoutGroup>
-          </div>
-        </section>
+        <Card tier="raised" className="gborder">
+          <CardHeader>
+            <CardTitle className="text-lg">Appearance & liquid effects</CardTitle>
+            <CardDescription>
+              Switch between all five themes, light/dark/system mode, effects tiers, and liquid cursor.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ThemeDialControls idPrefix="settings-dial" />
+          </CardContent>
+        </Card>
       </Reveal>
 
-      {/* Financial Numbers & Account Privacy */}
+      {/* Account, Financial Defaults & Privacy */}
       {!mounted ? (
         <Skeleton variant="panel" className="h-72" />
       ) : !hasToken ? (
-        <div className="glass rounded-[20px] p-6 space-y-4">
-          <h2 className="text-lg font-semibold font-display text-foreground">
-            Sign in to manage profile & data
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            Financial defaults, JSON account export, and deletion require a signed-in account.
-          </p>
-          <Button asChild className="btn-primary min-h-[44px] rounded-[12px] px-5">
-            <Link href="/login?next=/settings">
-              <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
-              Sign in
-            </Link>
-          </Button>
-        </div>
+        <Card tier="panel">
+          <CardContent className="pt-2 space-y-4">
+            <h2 className="text-lg font-semibold font-display text-[var(--ink)]">
+              Sign in to manage account, defaults & data
+            </h2>
+            <p className="text-sm text-[var(--ink-2)]">
+              Financial defaults, JSON/CSV exports, and account deletion require a signed-in account.
+            </p>
+            <LiquidButton asChild className="min-h-[44px] px-5">
+              <Link href="/login?next=/settings">
+                <LogIn className="h-4 w-4" aria-hidden="true" />
+                Sign in
+              </Link>
+            </LiquidButton>
+          </CardContent>
+        </Card>
       ) : profileQuery.isLoading ? (
         <Skeleton variant="panel" className="h-72" />
       ) : profileQuery.error ? (
         <ErrorState
-          message="Could not load your profile."
+          error={profileQuery.error}
           onRetry={() => profileQuery.refetch()}
         />
       ) : (
-        <>
+        <div className="space-y-6">
+          {/* Account Info */}
           <Reveal>
-            <form
-              onSubmit={handleSaveProfile}
-              className="glass rounded-[20px] p-5 sm:p-6 space-y-5"
-            >
-              <h2 className="text-lg font-semibold font-display text-foreground">
-                Financial defaults & wording
-              </h2>
+            <Card tier="panel">
+              <CardContent className="pt-1 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex items-center gap-3 min-w-0">
+                  <span
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--brand-50)] text-[var(--brand-text)] border border-[var(--brand-100)]"
+                    aria-hidden="true"
+                  >
+                    <UserCheck className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--ink)] truncate">
+                      {user?.name || 'CLAR account'}
+                    </p>
+                    <p className="text-xs text-[var(--ink-2)] truncate">
+                      {user?.email || 'Signed in'}
+                    </p>
+                  </div>
+                </div>
+                <LiquidButton
+                  type="button"
+                  liquidTone="surface"
+                  size="sm"
+                  onClick={handleSignOut}
+                  className="shrink-0"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" />
+                  Sign out
+                </LiquidButton>
+              </CardContent>
+            </Card>
+          </Reveal>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="set-income">Monthly take-home (₹)</Label>
-                  <Input
-                    id="set-income"
-                    type="number"
-                    min={0}
-                    value={monthlyIncome}
-                    onChange={(e) => setMonthlyIncome(e.target.value)}
-                    className="h-11 rounded-[10px] tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="set-hourly">Hourly earnings (₹)</Label>
-                  <Input
-                    id="set-hourly"
-                    type="number"
-                    min={0}
-                    value={hourlyEarnings}
-                    onChange={(e) => setHourlyEarnings(e.target.value)}
-                    className="h-11 rounded-[10px] tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="set-disc">Flexible monthly budget (₹)</Label>
-                  <Input
-                    id="set-disc"
-                    type="number"
-                    min={0}
-                    value={discretionaryBudget}
-                    onChange={(e) => setDiscretionaryBudget(e.target.value)}
-                    className="h-11 rounded-[10px] tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="set-ess">Essential monthly bills (₹)</Label>
-                  <Input
-                    id="set-ess"
-                    type="number"
-                    min={0}
-                    value={essentialExpenses}
-                    onChange={(e) => setEssentialExpenses(e.target.value)}
-                    className="h-11 rounded-[10px] tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="set-daily">Typical spends per day</Label>
-                  <Input
-                    id="set-daily"
-                    type="number"
-                    min={0}
-                    max={50}
-                    value={spendsPerDay}
-                    onChange={(e) => setSpendsPerDay(e.target.value)}
-                    className="h-11 rounded-[10px] tabular-nums"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="set-micro">Small spends this month (₹)</Label>
-                  <Input
-                    id="set-micro"
-                    type="number"
-                    min={0}
-                    value={smallSpendTotal}
-                    onChange={(e) => setSmallSpendTotal(e.target.value)}
-                    className="h-11 rounded-[10px] tabular-nums"
-                  />
-                </div>
-              </div>
+          {/* Financial Defaults & Persona (presentation preference only) */}
+          <Reveal>
+            <Card tier="panel">
+              <CardHeader>
+                <CardTitle className="text-lg">Financial defaults & wording</CardTitle>
+                <CardDescription>
+                  Used as pre-filled defaults when you run a check.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleSaveProfile} className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-income">Monthly take-home (₹)</Label>
+                      <Input
+                        id="set-income"
+                        type="number"
+                        min={0}
+                        value={monthlyIncome}
+                        onChange={(e) => setMonthlyIncome(e.target.value)}
+                        className="h-11 rounded-[10px] clar-num tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-hourly">Hourly earnings (₹)</Label>
+                      <Input
+                        id="set-hourly"
+                        type="number"
+                        min={0}
+                        value={hourlyEarnings}
+                        onChange={(e) => setHourlyEarnings(e.target.value)}
+                        className="h-11 rounded-[10px] clar-num tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-disc">Flexible monthly budget (₹)</Label>
+                      <Input
+                        id="set-disc"
+                        type="number"
+                        min={0}
+                        value={discretionaryBudget}
+                        onChange={(e) => setDiscretionaryBudget(e.target.value)}
+                        className="h-11 rounded-[10px] clar-num tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-ess">Essential monthly bills (₹)</Label>
+                      <Input
+                        id="set-ess"
+                        type="number"
+                        min={0}
+                        value={essentialExpenses}
+                        onChange={(e) => setEssentialExpenses(e.target.value)}
+                        className="h-11 rounded-[10px] clar-num tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-daily">Typical spends per day</Label>
+                      <Input
+                        id="set-daily"
+                        type="number"
+                        min={0}
+                        max={50}
+                        value={spendsPerDay}
+                        onChange={(e) => setSpendsPerDay(e.target.value)}
+                        className="h-11 rounded-[10px] clar-num tabular-nums"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="set-micro">Small spends this month (₹)</Label>
+                      <Input
+                        id="set-micro"
+                        type="number"
+                        min={0}
+                        value={smallSpendTotal}
+                        onChange={(e) => setSmallSpendTotal(e.target.value)}
+                        className="h-11 rounded-[10px] clar-num tabular-nums"
+                      />
+                    </div>
+                  </div>
 
-              <div className="space-y-2.5 pt-2 border-t border-border">
-                <div className="space-y-0.5">
-                  <p className="text-sm font-medium text-foreground">Wording style</p>
-                  <p className="text-xs text-muted-foreground">
-                    Changes framing and examples across CLAR. Rules and verdicts stay identical.
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  {PERSONA_CHOICES.map((choice) => (
-                    <button
-                      key={choice.id}
-                      type="button"
-                      onClick={() => setSelectedPersona(choice.id)}
-                      className={cn(
-                        'rounded-[12px] border p-3 text-left transition-colors',
-                        selectedPersona === choice.id
-                          ? 'border-2 border-[var(--brand)] bg-[var(--brand-50)]'
-                          : 'border-[var(--control-border)] bg-card hover:border-foreground/60'
-                      )}
-                    >
-                      <p className="flex items-center justify-between gap-2 text-sm font-medium text-foreground">
-                        <span>{choice.label}</span>
-                        {selectedPersona === choice.id && (
-                          <Check className="h-3.5 w-3.5 text-[var(--brand-text)] shrink-0" aria-hidden="true" />
-                        )}
+                  <div className="space-y-2.5 pt-3 border-t border-[var(--hairline)]">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-medium text-[var(--ink)]">Wording style</p>
+                      <p className="text-xs text-[var(--ink-2)]">
+                        Presentation preference only. Rules, thresholds, and verdicts stay identical.
                       </p>
-                      <p className="text-xs text-muted-foreground mt-0.5">{choice.line}</p>
-                    </button>
-                  ))}
-                </div>
-              </div>
+                    </div>
+                    <LayoutGroup id={personaGroupId}>
+                      <div
+                        role="radiogroup"
+                        aria-label="Wording style"
+                        className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
+                      >
+                        {PERSONA_CHOICES.map((choice) => {
+                          const active = selectedPersona === choice.id;
+                          return (
+                            <button
+                              key={choice.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={active}
+                              onClick={() => setSelectedPersona(choice.id)}
+                              className={cn(
+                                'relative rounded-[12px] border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
+                                active
+                                  ? 'border-2 border-[var(--brand-btn)] text-[var(--ink)]'
+                                  : 'border-[var(--input-border)] bg-[var(--panel)] hover:border-[var(--brand-text)]/60'
+                              )}
+                            >
+                              {active && (
+                                <motion.span
+                                  layoutId={
+                                    isOff || prefersReducedMotion
+                                      ? undefined
+                                      : `${personaGroupId}-pill`
+                                  }
+                                  transition={spring.liquid}
+                                  className="absolute inset-0 rounded-[10px] bg-[var(--brand-50)]"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <div className="relative z-10">
+                                <p className="flex items-center justify-between gap-2 text-sm font-medium text-[var(--ink)]">
+                                  <span>{choice.label}</span>
+                                  {active && (
+                                    <Check
+                                      className="h-3.5 w-3.5 text-[var(--brand-text)] shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                </p>
+                                <p className="text-xs text-[var(--ink-2)] mt-1 leading-relaxed">
+                                  {choice.line}
+                                </p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </LayoutGroup>
+                  </div>
 
-              <Button
-                type="submit"
-                disabled={saving}
-                className="btn-primary min-h-[44px] rounded-[12px] px-5"
-              >
-                <Save className="mr-2 h-4 w-4" aria-hidden="true" />
-                {saving ? 'Saving...' : 'Save changes'}
-              </Button>
-            </form>
+                  <LiquidButton
+                    type="submit"
+                    loading={saving}
+                    loadingLabel="Saving changes"
+                    className="min-h-[44px] px-5"
+                  >
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    Save changes
+                  </LiquidButton>
+                </form>
+              </CardContent>
+            </Card>
           </Reveal>
 
           {/* Privacy & Ownership */}
           <Reveal>
-            <section className="glass rounded-[20px] p-5 sm:p-6 space-y-5">
-              <div className="space-y-1">
-                <h2 className="text-lg font-semibold font-display text-foreground">
-                  Your data & privacy
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Download everything stored for your account as JSON, copy non-identifying diagnostics, or permanently delete your account.
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
-                <Button
+            <Card tier="panel">
+              <CardHeader>
+                <CardTitle className="text-lg">Your data & privacy</CardTitle>
+                <CardDescription>
+                  Export your account data as JSON, download your decision history as CSV, copy non-identifying diagnostics, or permanently delete your account.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="flex flex-wrap items-center gap-3">
+                <LiquidButton
                   type="button"
-                  variant="outline"
-                  disabled={exporting}
-                  onClick={handleExport}
-                  className="min-h-[44px] rounded-[12px] bg-card"
+                  liquidTone="surface"
+                  loading={exportingJson}
+                  loadingLabel="Preparing JSON"
+                  onClick={handleExportJson}
+                  className="min-h-[44px]"
                 >
-                  <Download className="mr-2 h-4 w-4" aria-hidden="true" />
-                  {exporting ? 'Preparing JSON...' : 'Export my data (JSON)'}
-                </Button>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  Export my data (JSON)
+                </LiquidButton>
+
+                <LiquidButton
+                  type="button"
+                  liquidTone="surface"
+                  loading={exportingCsv}
+                  loadingLabel="Preparing CSV"
+                  onClick={handleExportCsv}
+                  className="min-h-[44px]"
+                >
+                  <FileSpreadsheet className="h-4 w-4" aria-hidden="true" />
+                  Export history (CSV)
+                </LiquidButton>
 
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleCopyDiagnostics}
-                  className="min-h-[44px] rounded-[12px] bg-card"
+                  className="min-h-[44px] rounded-[12px]"
                 >
                   {copiedDiag ? (
-                    <Check className="mr-2 h-4 w-4 text-[var(--verdict-allow)]" aria-hidden="true" />
+                    <Check
+                      className="mr-2 h-4 w-4 text-[var(--verdict-allow)]"
+                      aria-hidden="true"
+                    />
                   ) : (
                     <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
                   )}
-                  {copiedDiag ? 'Diagnostics copied' : 'Copy diagnostics'}
+                  {copiedDiag ? 'Copied diagnostics' : 'Copy diagnostics'}
                 </Button>
 
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
+                <Dialog
+                  open={deleteDialogOpen}
+                  onOpenChange={(next) => {
+                    setDeleteDialogOpen(next);
+                    if (!next) setDeleteConfirm('');
+                  }}
+                >
+                  <DialogTrigger asChild>
                     <Button
                       type="button"
                       variant="outline"
-                      className="min-h-[44px] rounded-[12px] text-[var(--reflect)] border-[var(--verdict-reflect-border)] hover:bg-[var(--verdict-reflect-bg)]"
+                      className="min-h-[44px] rounded-[12px] text-[var(--verdict-reflect)] border-[var(--verdict-reflect-line)] hover:bg-[var(--verdict-reflect-tint)]"
                     >
                       <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
                       Delete account & all data
                     </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle className="flex items-center gap-2">
-                        <ShieldAlert className="h-5 w-5 text-[var(--reflect)]" aria-hidden="true" />
-                        Delete all CLAR data?
-                      </AlertDialogTitle>
-                      <AlertDialogDescription>
+                  </DialogTrigger>
+                  <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                      <DialogTitle className="flex items-center gap-2">
+                        <ShieldAlert
+                          className="h-5 w-5 text-[var(--verdict-reflect)]"
+                          aria-hidden="true"
+                        />
+                        Delete all CLAR data
+                      </DialogTitle>
+                      <DialogDescription>
                         This permanently deletes your profile, goals, check history, and saved practice scenarios. Type DELETE to confirm.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <Input
-                      aria-label="Type DELETE to confirm"
-                      value={deleteConfirm}
-                      onChange={(e) => setDeleteConfirm(e.target.value)}
-                      placeholder="DELETE"
-                      className="h-11 rounded-[10px]"
-                    />
-                    <AlertDialogFooter>
-                      <AlertDialogCancel onClick={() => setDeleteConfirm('')}>
-                        Cancel
-                      </AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={(e) => {
-                          e.preventDefault();
-                          void handleDeleteAccount();
-                        }}
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="space-y-2 py-1">
+                      <Label htmlFor="delete-account-confirm">
+                        Confirmation text
+                      </Label>
+                      <Input
+                        id="delete-account-confirm"
+                        aria-label="Type DELETE to confirm"
+                        value={deleteConfirm}
+                        onChange={(e) => setDeleteConfirm(e.target.value)}
+                        placeholder="DELETE"
+                        className="h-11 rounded-[10px]"
+                      />
+                    </div>
+                    <DialogFooter>
+                      <DialogClose asChild>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => setDeleteConfirm('')}
+                          className="min-h-[42px] rounded-[12px]"
+                        >
+                          Cancel
+                        </Button>
+                      </DialogClose>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        loading={deleting}
+                        loadingLabel="Deleting account"
+                        onClick={() => void handleDeleteAccount()}
                         disabled={deleting || deleteConfirm.trim().toUpperCase() !== 'DELETE'}
-                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        className="min-h-[42px]"
                       >
-                        {deleting ? 'Deleting...' : 'Delete permanently'}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </section>
+                        Delete permanently
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </CardContent>
+            </Card>
           </Reveal>
-        </>
+        </div>
       )}
     </PageShell>
   );

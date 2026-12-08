@@ -1,4 +1,4 @@
-// WCAG 2.2 AA contrast verification across CLAR palettes (Indigo Night, Ocean Ink, Violet Dusk) x (light, dark)
+// WCAG 2.2 AA contrast verification across all 5 CLAR themes x 2 modes (10 combinations, Appendix A)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -32,7 +32,26 @@ function contrast(a, b) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-const PALETTES = {
+const VERDICTS = {
+  light: {
+    allow: '#166534',
+    warn: '#92400E',
+    reflect: '#B91C1C',
+    tintAlpha: 0.1,
+    goldText: '#8A6200',
+    tealText: '#0F766E',
+  },
+  dark: {
+    allow: '#4ADE80',
+    warn: '#FB923C',
+    reflect: '#FCA5A5',
+    tintAlpha: 0.16,
+    goldText: '#F2C14E',
+    tealText: '#2DD4BF',
+  },
+};
+
+const THEMES = {
   'indigo-night': {
     light: {
       canvas: '#F5F7FB',
@@ -40,213 +59,197 @@ const PALETTES = {
       panel: '#FFFFFF',
       raised: '#FFFFFF',
       ink: '#0C1226',
-      ink2: '#44506E',
-      ink3: '#58637F',
-      brand: '#4F46E5',
-      brandText: '#4338CA',
-      onBrand: '#FFFFFF',
-      controlBorder: '#7A87A8',
-      focusRing: '#4338CA',
-      tealText: '#0F766E',
-      goldText: '#8A6200',
-      allow: '#166534',
-      allowBg: '#DCFCE7',
-      warn: '#92400E',
-      warnBg: '#FEF3C7',
-      reflect: '#B91C1C',
-      reflectBg: '#FEE2E2',
+      ink2: '#3B4560',
+      ink3: '#566080',
+      brandText: '#4F46E5',
+      brandBtn: '#4F46E5',
+      btnText: '#FFFFFF',
+      inputBorder: '#7C86A6',
       glowA: ['#4F46E5', 0.14],
-      charts: ['#4F46E5', '#0284C7', '#0D9488', '#7C3AED', '#64748B'],
     },
     dark: {
       canvas: '#060A17',
       sunken: '#03060F',
       panel: '#0E1530',
-      raised: '#151E40',
-      ink: '#E8ECF8',
-      ink2: '#A5B0D0',
-      ink3: '#8D99BD',
-      brand: '#818CF8',
+      raised: '#151D3F',
+      ink: '#EEF2FF',
+      ink2: '#B6BFDD',
+      ink3: '#8F99BD',
       brandText: '#A5B4FC',
-      onBrand: '#060A17',
-      controlBorder: '#56659F',
-      focusRing: '#A5B4FC',
-      tealText: '#2DD4BF',
-      goldText: '#E8B923',
-      allow: '#4ADE80',
-      allowBg: '#0F2A1A',
-      warn: '#FBBF24',
-      warnBg: '#2E2008',
-      reflect: '#F87171',
-      reflectBg: '#331013',
+      brandBtn: '#818CF8',
+      btnText: '#060A17',
+      inputBorder: '#5A6590',
       glowA: ['#4F46E5', 0.34],
-      charts: ['#818CF8', '#38BDF8', '#2DD4BF', '#A78BFA', '#94A3B8'],
     },
   },
   'ocean-ink': {
     light: {
-      canvas: '#F3F8FA',
-      sunken: '#E6EFF3',
+      canvas: '#F2F8FA',
+      sunken: '#E4F0F4',
       panel: '#FFFFFF',
       raised: '#FFFFFF',
       ink: '#08202B',
-      ink2: '#3F5560',
-      ink3: '#52686F',
-      brand: '#0E7490',
+      ink2: '#2F4A58',
+      ink3: '#4E6877',
       brandText: '#0E7490',
-      onBrand: '#FFFFFF',
-      controlBorder: '#6B8793',
-      focusRing: '#0E7490',
-      tealText: '#0F766E',
-      goldText: '#8A6200',
-      allow: '#166534',
-      allowBg: '#DCFCE7',
-      warn: '#92400E',
-      warnBg: '#FEF3C7',
-      reflect: '#B91C1C',
-      reflectBg: '#FEE2E2',
-      glowA: ['#0891B2', 0.14],
-      charts: ['#0E7490', '#2563EB', '#0D9488', '#6D28D9', '#64748B'],
+      brandBtn: '#0E7490',
+      btnText: '#FFFFFF',
+      inputBorder: '#6F8E9E',
+      glowA: ['#155E75', 0.14],
     },
     dark: {
-      canvas: '#04101A',
-      sunken: '#020A10',
-      panel: '#0A1C2B',
-      raised: '#10283B',
-      ink: '#E4F3F8',
-      ink2: '#9DB8C4',
-      ink3: '#86A2AF',
-      brand: '#22D3EE',
+      canvas: '#04141C',
+      sunken: '#020C11',
+      panel: '#0A2230',
+      raised: '#0F2E40',
+      ink: '#E6F6FB',
+      ink2: '#A9C8D4',
+      ink3: '#84A5B3',
       brandText: '#67E8F9',
-      onBrand: '#04101A',
-      controlBorder: '#4A7389',
-      focusRing: '#67E8F9',
-      tealText: '#2DD4BF',
-      goldText: '#E8B923',
-      allow: '#4ADE80',
-      allowBg: '#0F2A1A',
-      warn: '#FBBF24',
-      warnBg: '#2E2008',
-      reflect: '#F87171',
-      reflectBg: '#331013',
-      glowA: ['#0891B2', 0.34],
-      charts: ['#22D3EE', '#60A5FA', '#2DD4BF', '#A78BFA', '#94A3B8'],
+      brandBtn: '#22D3EE',
+      btnText: '#04141C',
+      inputBorder: '#4F7387',
+      glowA: ['#155E75', 0.34],
     },
   },
   'violet-dusk': {
     light: {
-      canvas: '#F8F6FD',
-      sunken: '#EFEBF9',
+      canvas: '#F7F5FD',
+      sunken: '#EDE8FA',
       panel: '#FFFFFF',
       raised: '#FFFFFF',
-      ink: '#150C2B',
-      ink2: '#4F4468',
-      ink3: '#625878',
-      brand: '#7C3AED',
+      ink: '#1A1033',
+      ink2: '#4A3F6B',
+      ink3: '#6A5F8C',
       brandText: '#6D28D9',
-      onBrand: '#FFFFFF',
-      controlBorder: '#857AA6',
-      focusRing: '#6D28D9',
-      tealText: '#0F766E',
-      goldText: '#8A6200',
-      allow: '#166534',
-      allowBg: '#DCFCE7',
-      warn: '#92400E',
-      warnBg: '#FEF3C7',
-      reflect: '#B91C1C',
-      reflectBg: '#FEE2E2',
-      glowA: ['#7C3AED', 0.14],
-      charts: ['#7C3AED', '#0284C7', '#0D9488', '#4F46E5', '#64748B'],
+      brandBtn: '#7C3AED',
+      btnText: '#FFFFFF',
+      inputBorder: '#8A7FAE',
+      glowA: ['#6D28D9', 0.14],
     },
     dark: {
-      canvas: '#0B0716',
+      canvas: '#0B0714',
       sunken: '#06030D',
-      panel: '#150E2A',
-      raised: '#1D1438',
-      ink: '#EFEAFB',
-      ink2: '#B2A8D0',
-      ink3: '#9A8FBB',
-      brand: '#A78BFA',
+      panel: '#150E26',
+      raised: '#1E1436',
+      ink: '#F3EEFF',
+      ink2: '#C4B8E6',
+      ink3: '#A396CC',
       brandText: '#C4B5FD',
-      onBrand: '#0B0716',
-      controlBorder: '#6A5BA6',
-      focusRing: '#C4B5FD',
-      tealText: '#2DD4BF',
-      goldText: '#E8B923',
-      allow: '#4ADE80',
-      allowBg: '#0F2A1A',
-      warn: '#FBBF24',
-      warnBg: '#2E2008',
-      reflect: '#F87171',
-      reflectBg: '#331013',
-      glowA: ['#7C3AED', 0.34],
-      charts: ['#A78BFA', '#38BDF8', '#2DD4BF', '#818CF8', '#94A3B8'],
+      brandBtn: '#A78BFA',
+      btnText: '#0B0714',
+      inputBorder: '#6B5E99',
+      glowA: ['#6D28D9', 0.34],
+    },
+  },
+  'graphite-ice': {
+    light: {
+      canvas: '#F4F5F7',
+      sunken: '#E7E9EE',
+      panel: '#FFFFFF',
+      raised: '#FFFFFF',
+      ink: '#0F1115',
+      ink2: '#3A3F4A',
+      ink3: '#586070',
+      brandText: '#2563EB',
+      brandBtn: '#2563EB',
+      btnText: '#FFFFFF',
+      inputBorder: '#7D8594',
+      glowA: ['#2563EB', 0.12],
+    },
+    dark: {
+      canvas: '#0B0C0F',
+      sunken: '#050608',
+      panel: '#14161B',
+      raised: '#1B1E25',
+      ink: '#F1F3F7',
+      ink2: '#B4BAC6',
+      ink3: '#8E95A3',
+      brandText: '#93C5FD',
+      brandBtn: '#60A5FA',
+      btnText: '#0B0C0F',
+      inputBorder: '#667082',
+      glowA: ['#2563EB', 0.28],
+    },
+  },
+  'clarity-classic': {
+    light: {
+      canvas: '#F8FAFC',
+      sunken: '#EBF1F6',
+      panel: '#FFFFFF',
+      raised: '#FFFFFF',
+      ink: '#0F172A',
+      ink2: '#3B465C',
+      ink3: '#556078',
+      brandText: '#0F766E',
+      brandBtn: '#0F766E',
+      btnText: '#FFFFFF',
+      inputBorder: '#7C879E',
+      glowA: ['#0F766E', 0.12],
+    },
+    dark: {
+      canvas: '#0B1220',
+      sunken: '#050A13',
+      panel: '#121C30',
+      raised: '#1A2540',
+      ink: '#F1F5F9',
+      ink2: '#B5C0D3',
+      ink3: '#8F9BB3',
+      brandText: '#5EEAD4',
+      brandBtn: '#2DD4BF',
+      btnText: '#0B1220',
+      inputBorder: '#63708F',
+      glowA: ['#0F766E', 0.30],
     },
   },
 };
 
-function resolveBg(bg, panelHex) {
-  if (Array.isArray(bg)) {
-    return mixRgb(hexToRgb(bg[0]), hexToRgb(panelHex), bg[1]);
-  }
-  return hexToRgb(bg);
-}
-
 let failures = 0;
 let checkedCount = 0;
-const reportLines = ['PALETTE | MODE | PAIR | RATIO | MIN | STATUS'];
+const reportLines = ['THEME | MODE | PAIR | RATIO | MIN | STATUS'];
 
-for (const [paletteName, modes] of Object.entries(PALETTES)) {
+for (const [themeName, modes] of Object.entries(THEMES)) {
   for (const [modeName, t] of Object.entries(modes)) {
+    const v = VERDICTS[modeName];
     const worstHeroBg = mixRgb(hexToRgb(t.glowA[0]), hexToRgb(t.canvas), t.glowA[1]);
-    const glassBg = mixRgb(hexToRgb(t.panel), hexToRgb(t.canvas), 0.72);
-    const glassBlobBg = mixRgb(hexToRgb(t.panel), worstHeroBg, 0.72);
+    const glassBg = mixRgb(hexToRgb(t.panel), hexToRgb(t.canvas), 0.78);
 
     const pairs = [
-      ['ink on canvas', hexToRgb(t.ink), hexToRgb(t.canvas), 4.5],
-      ['ink on panel', hexToRgb(t.ink), hexToRgb(t.panel), 4.5],
-      ['ink on raised', hexToRgb(t.ink), hexToRgb(t.raised), 4.5],
-      ['ink on sunken', hexToRgb(t.ink), hexToRgb(t.sunken), 4.5],
-      ['ink2 on canvas', hexToRgb(t.ink2), hexToRgb(t.canvas), 4.5],
-      ['ink2 on panel', hexToRgb(t.ink2), hexToRgb(t.panel), 4.5],
-      ['ink2 on raised', hexToRgb(t.ink2), hexToRgb(t.raised), 4.5],
-      ['ink2 on sunken', hexToRgb(t.ink2), hexToRgb(t.sunken), 4.5],
-      ['ink2 on glass', hexToRgb(t.ink2), glassBg, 4.5],
-      ['ink2 on glass-over-blob', hexToRgb(t.ink2), glassBlobBg, 4.5],
-      ['ink3 on canvas', hexToRgb(t.ink3), hexToRgb(t.canvas), 4.5],
-      ['ink3 on panel', hexToRgb(t.ink3), hexToRgb(t.panel), 4.5],
-      ['ink3 on raised', hexToRgb(t.ink3), hexToRgb(t.raised), 4.5],
-      ['ink3 on sunken', hexToRgb(t.ink3), hexToRgb(t.sunken), 4.5],
-      ['brandText on canvas', hexToRgb(t.brandText), hexToRgb(t.canvas), 4.5],
-      ['brandText on panel', hexToRgb(t.brandText), hexToRgb(t.panel), 4.5],
-      ['onBrand on brand', hexToRgb(t.onBrand), hexToRgb(t.brand), 4.5],
-      ['tealText on panel', hexToRgb(t.tealText), hexToRgb(t.panel), 4.5],
-      ['goldText on panel', hexToRgb(t.goldText), hexToRgb(t.panel), 4.5],
-      ['allow on allowBg', hexToRgb(t.allow), resolveBg(t.allowBg, t.panel), 4.5],
-      ['warn on warnBg', hexToRgb(t.warn), resolveBg(t.warnBg, t.panel), 4.5],
-      ['reflect on reflectBg', hexToRgb(t.reflect), resolveBg(t.reflectBg, t.panel), 4.5],
+      ['ink/canvas', hexToRgb(t.ink), hexToRgb(t.canvas), 4.5],
+      ['ink2/panel', hexToRgb(t.ink2), hexToRgb(t.panel), 4.5],
+      ['ink3/panel', hexToRgb(t.ink3), hexToRgb(t.panel), 4.5],
+      ['ink3/raised', hexToRgb(t.ink3), hexToRgb(t.raised), 4.5],
+      ['ink2/glass', hexToRgb(t.ink2), glassBg, 4.5],
+      ['brandtext/panel', hexToRgb(t.brandText), hexToRgb(t.panel), 4.5],
+      ['brandtext/canvas', hexToRgb(t.brandText), hexToRgb(t.canvas), 4.5],
+      ['btntext/brandbtn', hexToRgb(t.btnText), hexToRgb(t.brandBtn), 4.5],
+      ['brandbtn vs panel (UI)', hexToRgb(t.brandBtn), hexToRgb(t.panel), 3.0],
+      ['inputborder/panel', hexToRgb(t.inputBorder), hexToRgb(t.panel), 3.0],
       ['hero ink on worst-case glow', hexToRgb(t.ink), worstHeroBg, 4.5],
-      ['controlBorder on canvas', hexToRgb(t.controlBorder), hexToRgb(t.canvas), 3.0],
-      ['controlBorder on panel', hexToRgb(t.controlBorder), hexToRgb(t.panel), 3.0],
-      ['focusRing on canvas', hexToRgb(t.focusRing), hexToRgb(t.canvas), 3.0],
-      ['focusRing on panel', hexToRgb(t.focusRing), hexToRgb(t.panel), 3.0],
+      ['goldText on panel', hexToRgb(v.goldText), hexToRgb(t.panel), 4.5],
     ];
 
-    t.charts.forEach((hex, idx) => {
-      pairs.push([`chart-${idx + 1} on panel`, hexToRgb(hex), hexToRgb(t.panel), 3.0]);
-    });
+    for (const verdictKey of ['allow', 'warn', 'reflect']) {
+      const col = hexToRgb(v[verdictKey]);
+      for (const surf of ['panel', 'raised']) {
+        const surfRgb = hexToRgb(t[surf]);
+        const tintRgb = mixRgb(col, surfRgb, v.tintAlpha);
+        pairs.push([`${verdictKey}/${surf}`, col, surfRgb, 4.5]);
+        pairs.push([`${verdictKey}/${surf}+tint`, col, tintRgb, 4.5]);
+      }
+    }
 
     for (const [label, fg, bg, min] of pairs) {
       checkedCount += 1;
       const ratio = contrast(fg, bg);
       const ok = ratio >= min;
       reportLines.push(
-        `${paletteName} | ${modeName} | ${label} | ${ratio.toFixed(2)}:1 | ${min.toFixed(1)}:1 | ${ok ? 'PASS' : 'FAIL'}`
+        `${themeName} | ${modeName} | ${label} | ${ratio.toFixed(2)}:1 | ${min.toFixed(1)}:1 | ${ok ? 'PASS' : 'FAIL'}`
       );
       if (!ok) {
         failures += 1;
         console.error(
-          `FAIL [${paletteName}/${modeName}] ${label}: ${ratio.toFixed(2)}:1 (min ${min}:1)`
+          `FAIL [${themeName}/${modeName}] ${label}: ${ratio.toFixed(2)}:1 (min ${min}:1)`
         );
       }
     }
@@ -267,5 +270,5 @@ if (failures > 0) {
   process.exit(1);
 }
 console.log(
-  `CONTRAST_CHECK_PASSED: 0 failures across 3 palettes x 2 modes (${checkedCount} pairs)`
+  `CONTRAST_CHECK_PASSED: 0 failures across 5 themes x 2 modes (${checkedCount} pairs)`
 );

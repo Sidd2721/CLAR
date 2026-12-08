@@ -1,0 +1,16 @@
+.venv/
+.git/
+.env
+.env.*
+frontend/.env*
+frontend/node_modules/
+frontend/pnpm-lock.yaml
+frontend/.next/
+frontend/.next-clar/
+frontend/.lighthouseci/
+frontend/design-evidence/
+frontend/e2e/
+docs/
+artifacts/
+backend/
+download/
