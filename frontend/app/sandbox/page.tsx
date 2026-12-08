@@ -1,9 +1,26 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookmarkPlus, FlaskConical, RotateCcw, SlidersHorizontal, Target, Trash2 } from 'lucide-react';
+import { useReducedMotion } from 'motion/react';
+import {
+  Area,
+  AreaChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import {
+  BookmarkPlus,
+  FlaskConical,
+  RotateCcw,
+  SlidersHorizontal,
+  Target,
+  Trash2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 
 import { PageShell, Reveal } from '@/components/page-shell';
@@ -16,18 +33,29 @@ import { DecisionCard, GUEST_GOAL_DRAFT_KEY } from '@/components/clar/decision-c
 import { PersonaToggle } from '@/components/clar/persona-toggle';
 import { ErrorState } from '@/components/clar/error-state';
 import { Vessel } from '@/components/clar/vessel';
+import { LiquidButton } from '@/components/clar/liquid-button';
+import {
+  ChartFrame,
+  GlassTip,
+  LiquidChartCursor,
+  clarLiquidAreaGrad,
+  useChartTokens,
+} from '@/components/clar/chart-frame';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
 
 import { usePersona } from '@/contexts/PersonaContext';
 import {
@@ -49,6 +77,7 @@ import {
   type SandboxKind,
   type SimulateResponse,
 } from '@/lib/api/client';
+import { useFxConfig } from '@/lib/motion';
 import { formatDateShort, formatINR } from '@/lib/format';
 
 interface PracticeAssumptions {
@@ -150,14 +179,79 @@ const SCENARIO_STARTERS: ScenarioStarter[] = [
   },
 ];
 
+function DeleteScenarioDialog({
+  name,
+  onConfirm,
+}: {
+  name: string;
+  onConfirm: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={`Delete ${name}`}
+          className="min-h-[38px] min-w-[38px] text-[var(--verdict-reflect)] hover:text-[var(--verdict-reflect)] shrink-0"
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Remove saved experiment</DialogTitle>
+          <DialogDescription>
+            Delete &ldquo;{name}&rdquo; from your saved Practice experiments.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose asChild>
+            <Button type="button" variant="outline" className="min-h-[42px] rounded-[12px]">
+              Cancel
+            </Button>
+          </DialogClose>
+          <Button
+            type="button"
+            variant="destructive"
+            loading={busy}
+            loadingLabel="Removing experiment"
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onConfirm();
+                setOpen(false);
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="min-h-[42px]"
+          >
+            Remove experiment
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function PracticePage() {
   const queryClient = useQueryClient();
   const { persona } = usePersona();
   const { isSignedIn, handleSessionExpired } = useSession();
+  const { isOff } = useFxConfig();
+  const prefersReducedMotion = useReducedMotion();
+  const chartTokens = useChartTokens();
+
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
+    document.title = 'Practice — CLAR';
     try {
       const raw = localStorage.getItem(LOCAL_EXPERIMENTS_KEY);
       if (raw) setLocalExperiments(JSON.parse(raw) as LocalExperiment[]);
@@ -178,7 +272,6 @@ export default function PracticePage() {
   >({});
   const [savingId, setSavingId] = useState<string | null>(null);
   const [applyingId, setApplyingId] = useState<string | null>(null);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [localExperiments, setLocalExperiments] = useState<LocalExperiment[]>([]);
 
   const [isLoading, setIsLoading] = useState(false);
@@ -208,32 +301,37 @@ export default function PracticePage() {
     staleTime: 30_000,
   });
 
+  // Debounced stateless compute via /api/sandbox/compute (never writes to History)
   useEffect(() => {
     let active = true;
-    Promise.all(
-      SCENARIO_STARTERS.map(async (s) => {
-        const monthlyAmount = s.toMonthlyAmount(
-          scenarioValues[s.id] ?? s.defaultValue,
-          assumptions
-        );
-        const res = await runSandboxCompute({
-          kind: s.kind,
-          amount: monthlyAmount,
-          category: s.category,
-          monthly_income: assumptions.monthlyIncome,
-          monthly_saving: s.kind === 'save_more' ? monthlyAmount : 0,
+    const timer = window.setTimeout(() => {
+      Promise.all(
+        SCENARIO_STARTERS.map(async (s) => {
+          const monthlyAmount = s.toMonthlyAmount(
+            scenarioValues[s.id] ?? s.defaultValue,
+            assumptions
+          );
+          const res = await runSandboxCompute({
+            kind: s.kind,
+            amount: monthlyAmount,
+            category: s.category,
+            monthly_income: assumptions.monthlyIncome,
+            monthly_saving: s.kind === 'save_more' ? monthlyAmount : 0,
+          });
+          return [s.id, res.projections] as const;
+        })
+      )
+        .then((entries) => {
+          if (active) setProjectionsMap(Object.fromEntries(entries));
+        })
+        .catch(() => {
+          // Fallback arithmetic displays cleanly while offline
         });
-        return [s.id, res.projections] as const;
-      })
-    )
-      .then((entries) => {
-        if (active) setProjectionsMap(Object.fromEntries(entries));
-      })
-      .catch(() => {
-        // Fallback arithmetic displays cleanly while offline
-      });
+    }, 200);
+
     return () => {
       active = false;
+      window.clearTimeout(timer);
     };
   }, [scenarioValues, assumptions]);
 
@@ -371,7 +469,7 @@ export default function PracticePage() {
       await queryClient.invalidateQueries({ queryKey: ['sandbox-scenarios'] });
       toast.success('Experiment removed.');
     } catch {
-      toast.error('Could not delete experiment.');
+      toast.error('Could not remove experiment.');
     }
   };
 
@@ -421,35 +519,165 @@ export default function PracticePage() {
     Math.max(8, Math.round((totalMonthlyPractice / Math.max(assumptions.monthlyIncome, 1)) * 100))
   );
 
+  // Live projection curve reshaped immediately by droplet sliders & synced with /api/sandbox/compute
+  const liveProjectionCurve = useMemo(() => {
+    const horizons = [
+      { key: '1m', label: '1 month', mult: 1 },
+      { key: '3m', label: '3 months', mult: 3 },
+      { key: '6m', label: '6 months', mult: 6 },
+      { key: '12m', label: '12 months', mult: 12 },
+    ] as const;
+
+    return horizons.map((h) => {
+      const combined = SCENARIO_STARTERS.reduce((acc, s) => {
+        const proj = projectionsMap[s.id] as Record<string, { saved?: number }> | undefined;
+        const monthly = s.toMonthlyAmount(scenarioValues[s.id] ?? s.defaultValue, assumptions);
+        return acc + Number(proj?.[h.key]?.saved ?? monthly * h.mult);
+      }, 0);
+      return {
+        horizon: h.label,
+        saved: Math.round(combined),
+      };
+    });
+  }, [projectionsMap, scenarioValues, assumptions]);
+
+  const projectionTableRows = useMemo(
+    () =>
+      liveProjectionCurve.map((row) => ({
+        id: row.horizon,
+        cells: [row.horizon, formatINR(row.saved)],
+      })),
+    [liveProjectionCurve]
+  );
+
+  const shouldAnimateChart = !isOff && !prefersReducedMotion;
+
   return (
     <PageShell
       title="Practice"
-      subtitle="Drafting room for testing habit illustrations and hypothetical spends. Nothing here touches your real history."
+      subtitle="Drafting room for testing habit illustrations and hypothetical spends. Nothing here changes anything in History."
       action={
         <div className="flex flex-wrap items-center gap-2.5">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setAssumptionsOpen(true)}
-            className="min-h-[40px] rounded-xl bg-surface border-[var(--control-border)] text-ink"
-          >
-            <SlidersHorizontal className="mr-2 h-4 w-4 text-brand-text" aria-hidden="true" />
-            Assumptions
-          </Button>
-          <div className="inline-flex items-center gap-2 rounded-full border border-dashed border-[var(--clarity)]/45 bg-card/80 px-3.5 py-1.5 text-xs font-medium text-[var(--clarity)]">
+          <Dialog open={assumptionsOpen} onOpenChange={setAssumptionsOpen}>
+            <DialogTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-[42px] rounded-[12px]"
+              >
+                <SlidersHorizontal
+                  className="mr-2 h-4 w-4 text-[var(--brand-text)]"
+                  aria-hidden="true"
+                />
+                Assumptions
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md">
+              <DialogHeader>
+                <DialogTitle>Practice assumptions</DialogTitle>
+                <DialogDescription>
+                  Example, editable baseline numbers used by the habit shift sliders. Changing these never alters your saved profile.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4 py-2">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="assump-income">Monthly income (₹)</Label>
+                    <span className="text-[11px] text-[var(--ink-3)]">Example, editable</span>
+                  </div>
+                  <Input
+                    id="assump-income"
+                    type="number"
+                    min={1000}
+                    value={assumptions.monthlyIncome}
+                    onChange={(e) =>
+                      setAssumptions((p) => ({
+                        ...p,
+                        monthlyIncome: Math.max(1, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="h-11 rounded-[10px] clar-num tabular-nums"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="assump-order">Average delivery order (₹)</Label>
+                    <span className="text-[11px] text-[var(--ink-3)]">Example, editable</span>
+                  </div>
+                  <Input
+                    id="assump-order"
+                    type="number"
+                    min={50}
+                    value={assumptions.orderCost}
+                    onChange={(e) =>
+                      setAssumptions((p) => ({
+                        ...p,
+                        orderCost: Math.max(1, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="h-11 rounded-[10px] clar-num tabular-nums"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label htmlFor="assump-impulse">Average impulse item (₹)</Label>
+                    <span className="text-[11px] text-[var(--ink-3)]">Example, editable</span>
+                  </div>
+                  <Input
+                    id="assump-impulse"
+                    type="number"
+                    min={100}
+                    value={assumptions.impulseCost}
+                    onChange={(e) =>
+                      setAssumptions((p) => ({
+                        ...p,
+                        impulseCost: Math.max(1, Number(e.target.value) || 0),
+                      }))
+                    }
+                    className="h-11 rounded-[10px] clar-num tabular-nums"
+                  />
+                </div>
+              </div>
+
+              <DialogFooter className="flex flex-row gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setAssumptions(DEFAULT_ASSUMPTIONS)}
+                  className="min-h-[42px] rounded-[12px]"
+                >
+                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                  Reset defaults
+                </Button>
+                <LiquidButton
+                  type="button"
+                  onClick={() => setAssumptionsOpen(false)}
+                  className="flex-1 min-h-[42px]"
+                >
+                  Done
+                </LiquidButton>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <div className="inline-flex items-center gap-2 rounded-full border border-dashed border-[var(--brand-btn)]/50 bg-[var(--panel)] px-3.5 py-1.5 text-xs font-medium text-[var(--brand-text)]">
             <FlaskConical className="h-3.5 w-3.5" aria-hidden="true" />
-            Isolated sandbox
+            Isolated practice
           </div>
         </div>
       }
     >
       <Banner
         variant="practice"
+        title="Practice changes nothing in History"
         action={
           <div className="flex items-center gap-3">
             <Vessel
               level={vesselSharePct}
-              hue="teal"
+              hue="brand"
               label="Monthly saving rate"
               valueText={`${vesselSharePct}%`}
               size="sm"
@@ -458,29 +686,91 @@ export default function PracticePage() {
           </div>
         }
       >
-        Practice mode. Checks here never save to your real spending history. Combined sample saving across sliders:{' '}
-        <strong className="tabular-nums text-ink">{formatINR(totalMonthlyPractice)}/month</strong>{' '}
-        (based on <span className="font-medium text-ink">Example, editable</span> assumptions:{' '}
-        {formatINR(assumptions.monthlyIncome)}/mo).
+        Checks and sliders here are stateless and never write to your real spending history. Combined
+        illustrative saving across sliders:{' '}
+        <strong className="clar-num tabular-nums text-[var(--ink)]">
+          {formatINR(totalMonthlyPractice)}/month
+        </strong>{' '}
+        (based on <span className="font-medium text-[var(--ink)]">Example, editable</span>{' '}
+        assumptions: {formatINR(assumptions.monthlyIncome)}/mo).
       </Banner>
 
-      {/* Scenario Starters */}
+      {/* Live Projection Liquid Area Chart reshaped by droplet sliders */}
+      <Reveal>
+        <ChartFrame
+          title="Combined practice projection"
+          description="Live 12-month savings curve computed via /api/sandbox/compute as you move the sliders."
+          accessibleSummary={liveProjectionCurve
+            .map((r) => `${r.horizon}: ${formatINR(r.saved)}`)
+            .join(', ')}
+          height={232}
+          tableColumns={['Horizon', 'Projected savings']}
+          tableRows={projectionTableRows}
+          tableCaption="Practice projected savings across 1 to 12 months"
+        >
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart
+              data={liveProjectionCurve}
+              margin={{ top: 16, right: 16, left: 6, bottom: 4 }}
+            >
+              <CartesianGrid
+                vertical={false}
+                stroke={chartTokens.hairline}
+                strokeOpacity={0.65}
+              />
+              <XAxis
+                dataKey="horizon"
+                tick={{ fill: chartTokens.ink2, fontSize: 12 }}
+                axisLine={{ stroke: chartTokens.hairline }}
+                tickLine={false}
+              />
+              <YAxis
+                tick={{ fill: chartTokens.ink2, fontSize: 12 }}
+                axisLine={false}
+                tickLine={false}
+                width={64}
+                tickFormatter={(val) => `₹${Math.round(Number(val) / 1000)}k`}
+              />
+              <Tooltip
+                cursor={<LiquidChartCursor color={chartTokens.brandB} />}
+                content={<GlassTip formatValue={(v) => formatINR(Number(v))} />}
+              />
+              <Area
+                type="monotone"
+                dataKey="saved"
+                stroke={chartTokens.brandA}
+                strokeWidth={2.5}
+                fill={clarLiquidAreaGrad()}
+                filter="url(#clarAreaGlow)"
+                isAnimationActive={shouldAnimateChart}
+                animationDuration={320}
+                activeDot={{
+                  r: 5,
+                  fill: chartTokens.brandB,
+                  stroke: chartTokens.panel,
+                  strokeWidth: 2,
+                }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </ChartFrame>
+      </Reveal>
+
+      {/* Scenario Starters with Droplet Sliders + Numeric Inputs */}
       <Reveal>
         <section aria-label="Habit scenarios" className="space-y-4">
-          <div className="flex flex-wrap items-end justify-between gap-2">
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-xl font-semibold font-display text-foreground">
-                  Habit shift illustrations
-                </h2>
-                <span className="rounded-full border border-[var(--control-border)] bg-sunken px-2.5 py-0.5 text-[11px] font-medium text-ink-2">
-                  Example, editable
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                Illustrative arithmetic projections from the sandbox calculator. Adjust sliders or edit assumptions to compare multi-month totals.
-              </p>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-xl font-semibold font-display text-[var(--ink)]">
+                Habit shift illustrations
+              </h2>
+              <span className="rounded-full border border-[var(--hairline)] bg-[var(--sunken)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink-2)]">
+                Example, editable
+              </span>
             </div>
+            <p className="text-sm text-[var(--ink-2)]">
+              Adjust the droplet sliders or type exact numbers to reshape the projection curve live.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -491,89 +781,101 @@ export default function PracticePage() {
                 | Record<string, { saved?: number }>
                 | undefined;
               return (
-                <div
+                <Card
                   key={starter.id}
-                  className="glass rounded-[20px] border-dashed border-[var(--clarity)]/35 p-5 space-y-4"
+                  tier="panel"
+                  spotlight
+                  className="border-dashed border-[var(--brand-btn)]/40"
                 >
-                  <div className="flex items-start justify-between gap-2">
+                  <CardContent className="pt-1 space-y-4">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-semibold font-display text-foreground">
+                        <h3 className="text-base font-semibold font-display text-[var(--ink)]">
                           {starter.title}
                         </h3>
-                        <span className="rounded-full bg-sunken px-2 py-0.5 text-[10px] font-medium text-ink-2">
+                        <span className="rounded-full bg-[var(--sunken)] px-2 py-0.5 text-[10px] font-medium text-[var(--ink-2)]">
                           Example, editable
                         </span>
                       </div>
-                      <p className="text-sm text-muted-foreground">{starter.description}</p>
+                      <p className="text-sm text-[var(--ink-2)]">{starter.description}</p>
                     </div>
-                  </div>
 
-                  <div className="space-y-2.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">{starter.unitLabel}</span>
-                      <span className="font-medium text-foreground tabular-nums">
-                        {starter.formatValue(val, assumptions)}
-                      </span>
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-[var(--ink-2)]">{starter.unitLabel}</span>
+                        <span className="font-medium text-[var(--ink)] clar-num tabular-nums">
+                          {starter.formatValue(val, assumptions)}
+                        </span>
+                      </div>
+                      <Slider
+                        aria-label={starter.title}
+                        showNumericInput
+                        numericInputLabel={`${starter.title} value`}
+                        min={starter.min}
+                        max={starter.max}
+                        step={starter.step}
+                        value={[val]}
+                        onValueChange={(next) =>
+                          setScenarioValues((prev) => ({
+                            ...prev,
+                            [starter.id]: next[0] ?? starter.defaultValue,
+                          }))
+                        }
+                      />
                     </div>
-                    <Slider
-                      aria-label={starter.title}
-                      min={starter.min}
-                      max={starter.max}
-                      step={starter.step}
-                      value={[val]}
-                      onValueChange={(next) =>
-                        setScenarioValues((prev) => ({
-                          ...prev,
-                          [starter.id]: next[0] ?? starter.defaultValue,
-                        }))
-                      }
-                    />
-                  </div>
 
-                  <div className="grid grid-cols-4 gap-2 pt-3 border-t border-dashed border-border text-center tabular-nums">
-                    {(['1m', '3m', '6m', '12m'] as const).map((horizon, i) => {
-                      const monthsMult = [1, 3, 6, 12][i];
-                      const saved = backendProj?.[horizon]?.saved ?? monthly * monthsMult;
-                      return (
-                        <div key={horizon} className="space-y-0.5 rounded-[10px] bg-card/60 py-2">
-                          <p className="text-xs text-muted-foreground">
-                            {monthsMult} {monthsMult === 1 ? 'mo' : 'mos'}
-                          </p>
-                          <p className="text-sm font-semibold text-foreground">
-                            {formatINR(Number(saved))}
-                          </p>
-                        </div>
-                      );
-                    })}
-                  </div>
+                    <div className="grid grid-cols-4 gap-2 pt-3 border-t border-dashed border-[var(--hairline)] text-center clar-num tabular-nums">
+                      {(['1m', '3m', '6m', '12m'] as const).map((horizon, i) => {
+                        const monthsMult = [1, 3, 6, 12][i];
+                        const saved = backendProj?.[horizon]?.saved ?? monthly * monthsMult;
+                        return (
+                          <div
+                            key={horizon}
+                            className="space-y-0.5 rounded-[10px] bg-[var(--sunken)]/60 py-2"
+                          >
+                            <p className="text-xs text-[var(--ink-2)]">
+                              {monthsMult} {monthsMult === 1 ? 'mo' : 'mos'}
+                            </p>
+                            <p className="text-sm font-semibold text-[var(--ink)]">
+                              {formatINR(Number(saved))}
+                            </p>
+                          </div>
+                        );
+                      })}
+                    </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-border">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      disabled={savingId === starter.id}
-                      onClick={() => handleSaveExperiment(starter)}
-                      className="min-h-[36px] rounded-[10px] bg-card/85"
-                    >
-                      <BookmarkPlus className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
-                      {savingId === starter.id ? 'Saving...' : 'Save this experiment'}
-                    </Button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-dashed border-[var(--hairline)]">
+                      <LiquidButton
+                        type="button"
+                        liquidTone="surface"
+                        size="sm"
+                        loading={savingId === starter.id}
+                        loadingLabel="Saving experiment"
+                        onClick={() => handleSaveExperiment(starter)}
+                        className="min-h-[38px]"
+                      >
+                        <BookmarkPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                        Save this experiment
+                      </LiquidButton>
 
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={applyingId === starter.id}
-                      onClick={() => handleApplyToGoal(starter)}
-                      className="min-h-[36px] rounded-[10px]"
-                    >
-                      <Target className="h-3.5 w-3.5 mr-1.5 text-brand-text" aria-hidden="true" />
-                      {applyingId === starter.id ? 'Applying...' : 'Apply this saving to a goal'}
-                    </Button>
-                  </div>
-                </div>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        loading={applyingId === starter.id}
+                        loadingLabel="Applying to goal"
+                        onClick={() => handleApplyToGoal(starter)}
+                        className="min-h-[38px] rounded-[10px]"
+                      >
+                        <Target
+                          className="h-3.5 w-3.5 text-[var(--brand-text)]"
+                          aria-hidden="true"
+                        />
+                        Apply this saving to a goal
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
               );
             })}
           </div>
@@ -585,11 +887,14 @@ export default function PracticePage() {
         <Reveal>
           <section aria-label="Saved practice scenarios" className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold font-display text-foreground">
+              <h2 className="text-lg font-semibold font-display text-[var(--ink)]">
                 Saved experiments
               </h2>
               {!hasToken && (
-                <Link href="/login?next=/sandbox" className="text-xs font-medium text-brand-text hover:underline">
+                <Link
+                  href="/login?next=/sandbox"
+                  className="text-xs font-medium text-[var(--brand-text)] hover:underline"
+                >
                   Sign in to sync across devices
                 </Link>
               )}
@@ -598,49 +903,18 @@ export default function PracticePage() {
               {(hasToken ? savedQuery.data! : localExperiments).map((item) => (
                 <div
                   key={item.id}
-                  className="glass rounded-[14px] border-dashed p-4 flex items-center justify-between gap-3"
+                  className="clar-row-hover rounded-[14px] border border-dashed border-[var(--hairline)] bg-[var(--panel)] p-4 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <p className="text-sm font-medium text-foreground truncate">{item.name}</p>
-                    <p className="text-xs text-muted-foreground tabular-nums">
+                    <p className="text-sm font-medium text-[var(--ink)] truncate">{item.name}</p>
+                    <p className="text-xs text-[var(--ink-2)] clar-num tabular-nums">
                       {formatINR(item.amount)}/month, saved {formatDateShort(item.created_at)}
                     </p>
                   </div>
-                  {confirmDeleteId === item.id ? (
-                    <div className="inline-flex items-center gap-1.5 shrink-0">
-                      <Button
-                        type="button"
-                        size="sm"
-                        onClick={() => {
-                          setConfirmDeleteId(null);
-                          void handleDeleteSaved(item.id, !hasToken);
-                        }}
-                        className="h-8 rounded-lg bg-[var(--reflect)] text-white hover:opacity-90 text-xs px-2.5"
-                      >
-                        Confirm
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setConfirmDeleteId(null)}
-                        className="h-8 rounded-lg text-xs px-2"
-                      >
-                        Cancel
-                      </Button>
-                    </div>
-                  ) : (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Delete ${item.name}`}
-                      onClick={() => setConfirmDeleteId(item.id)}
-                      className="min-h-[38px] min-w-[38px] text-[var(--reflect)] hover:text-[var(--reflect)] shrink-0"
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" />
-                    </Button>
-                  )}
+                  <DeleteScenarioDialog
+                    name={item.name}
+                    onConfirm={() => handleDeleteSaved(item.id, !hasToken)}
+                  />
                 </div>
               ))}
             </div>
@@ -652,10 +926,10 @@ export default function PracticePage() {
       <Reveal>
         <section aria-label="Try a spend" className="max-w-[680px] space-y-5 pt-2">
           <div className="space-y-1">
-            <h2 className="text-xl font-semibold font-display text-foreground">
+            <h2 className="text-xl font-semibold font-display text-[var(--ink)]">
               Try a spend
             </h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-[var(--ink-2)]">
               Runs the exact same deterministic five-rule engine without saving to your check history.
             </p>
           </div>
@@ -672,7 +946,7 @@ export default function PracticePage() {
               hideOutcomePicker
             />
           ) : (
-            <div className="space-y-5 glass rounded-[22px] border-dashed border-[var(--clarity)]/35 p-5 sm:p-6">
+            <div className="space-y-5 rounded-[20px] border border-dashed border-[var(--brand-btn)]/40 bg-[var(--panel)] p-5 sm:p-6 shadow-[var(--shadow-sm)]">
               <PersonaToggle />
               <IntentForm
                 persona={persona}
@@ -687,99 +961,6 @@ export default function PracticePage() {
           )}
         </section>
       </Reveal>
-
-      {/* Assumptions Drawer (P2-11) */}
-      <Sheet open={assumptionsOpen} onOpenChange={setAssumptionsOpen}>
-        <SheetContent className="sm:max-w-md clar-scroll-contain">
-          <SheetHeader>
-            <SheetTitle>Practice assumptions</SheetTitle>
-            <SheetDescription>
-              Example, editable baseline numbers used by the habit shift sliders. Changing these never alters your saved profile.
-            </SheetDescription>
-          </SheetHeader>
-
-          <div className="space-y-4 py-4">
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="assump-income">Monthly income (₹)</Label>
-                <span className="text-[11px] text-ink-3">Example, editable</span>
-              </div>
-              <Input
-                id="assump-income"
-                type="number"
-                min={1000}
-                value={assumptions.monthlyIncome}
-                onChange={(e) =>
-                  setAssumptions((p) => ({
-                    ...p,
-                    monthlyIncome: Math.max(1, Number(e.target.value) || 0),
-                  }))
-                }
-                className="h-11 rounded-xl tabular-nums"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="assump-order">Average delivery order (₹)</Label>
-                <span className="text-[11px] text-ink-3">Example, editable</span>
-              </div>
-              <Input
-                id="assump-order"
-                type="number"
-                min={50}
-                value={assumptions.orderCost}
-                onChange={(e) =>
-                  setAssumptions((p) => ({
-                    ...p,
-                    orderCost: Math.max(1, Number(e.target.value) || 0),
-                  }))
-                }
-                className="h-11 rounded-xl tabular-nums"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <Label htmlFor="assump-impulse">Average impulse item (₹)</Label>
-                <span className="text-[11px] text-ink-3">Example, editable</span>
-              </div>
-              <Input
-                id="assump-impulse"
-                type="number"
-                min={100}
-                value={assumptions.impulseCost}
-                onChange={(e) =>
-                  setAssumptions((p) => ({
-                    ...p,
-                    impulseCost: Math.max(1, Number(e.target.value) || 0),
-                  }))
-                }
-                className="h-11 rounded-xl tabular-nums"
-              />
-            </div>
-          </div>
-
-          <SheetFooter className="flex flex-row gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setAssumptions(DEFAULT_ASSUMPTIONS)}
-              className="min-h-[42px] rounded-xl"
-            >
-              <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-              Reset defaults
-            </Button>
-            <Button
-              type="button"
-              onClick={() => setAssumptionsOpen(false)}
-              className="btn-primary flex-1 min-h-[42px] rounded-xl"
-            >
-              Done
-            </Button>
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
     </PageShell>
   );
 }

@@ -278,8 +278,9 @@ export function DateRangePicker({
           <PopoverContent
             align="start"
             collisionPadding={16}
+            sticky="always"
             aria-label={label}
-            className="w-auto p-3"
+            className="w-auto"
           >
             {calendarBody}
           </PopoverContent>

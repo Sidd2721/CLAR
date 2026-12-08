@@ -18,25 +18,27 @@ interface ReasonModalProps {
 export function ReasonModal({ open, onOpenChange, reasons }: ReasonModalProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md raised rounded-[20px] border border-[var(--hairline)]">
         <DialogHeader>
-          <DialogTitle>Understanding Your Decision</DialogTitle>
-          <DialogDescription>
-            Here is why we made this suggestion based on the information you provided.
+          <DialogTitle className="font-display text-ink">
+            Why this suggestion appeared
+          </DialogTitle>
+          <DialogDescription className="text-ink-2">
+            Deterministic rules evaluated against the numbers on your profile.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-3 py-4">
+        <div className="flex flex-col gap-3 py-3">
           {reasons.map((reason, index) => (
             <div key={index} className="flex items-start gap-3">
-              <div className="mt-0.5 flex-shrink-0">
-                <CheckCircle2 className="h-5 w-5 text-primary" />
+              <div className="mt-0.5 shrink-0">
+                <CheckCircle2 className="h-4 w-4 text-brand-text" aria-hidden="true" />
               </div>
-              <p className="text-sm leading-relaxed">{reason}</p>
+              <p className="text-sm leading-relaxed text-ink">{reason}</p>
             </div>
           ))}
         </div>
-        <p className="text-xs text-muted-foreground text-center">
-          These reasons come directly from our decision engine. The final choice is always yours.
+        <p className="text-xs text-ink-3 text-center">
+          These reasons come directly from our deterministic rule engine. The final choice is yours.
         </p>
       </DialogContent>
     </Dialog>

@@ -1,0 +1,16 @@
+CLAR Frontend v3 — Network Host Privacy Audit (Spec 1.4 & 11.8)
+Generated: 2026-12-07T22:06:25.134Z
+Google Client ID configured: true
+====================================================================================
+/                | hosts=[127.0.0.1:8000] | disallowed=0
+/login           | hosts=[127.0.0.1:8000, accounts.google.com, ssl.gstatic.com] | disallowed=0
+/onboarding      | hosts=[127.0.0.1:8000] | disallowed=0
+/check           | hosts=[127.0.0.1:8000] | disallowed=0
+/overview        | hosts=[127.0.0.1:8000] | disallowed=0
+/goals           | hosts=[127.0.0.1:8000] | disallowed=0
+/history         | hosts=[127.0.0.1:8000] | disallowed=0
+/insights        | hosts=[127.0.0.1:8000] | disallowed=0
+/sandbox         | hosts=[127.0.0.1:8000] | disallowed=0
+/settings        | hosts=[127.0.0.1:8000] | disallowed=0
+/data-sources    | hosts=[127.0.0.1:8000] | disallowed=0
+/design-system   | hosts=[127.0.0.1:8000] | disallowed=0

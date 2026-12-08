@@ -1,0 +1,6 @@
+CLAR Frontend v3 — Cross-Browser Verification (Chromium, Firefox, WebKit)
+Generated: 2026-12-07T22:07:46.587Z
+========================================================================================
+chromium  (159.0.8154.6) | PASS | default Playwright binary | viewTransition=true | @property=true | goo=null | heroPoster=true | heroCanvas=1 | overflow=-10 | errors=0
+firefox   (binary mismatch) | SKIPPED | Playwright 1.65.2 requires firefox-1572 (only older firefox-1509 installed; browser.newContext: Protocol error (Browser.setDownloadOptions): ERROR: failed to call method 'Browser.setDownloadOptions' with parameters {)
+webkit    (27.2) | PASS | default Playwright binary | viewTransition=true | @property=true | goo=null | heroPoster=true | heroCanvas=0 | overflow=0 | errors=0

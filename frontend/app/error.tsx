@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { AlertCircle, Check, Copy, RefreshCw } from 'lucide-react';
-import { TopBar } from '@/components/clar/top-bar';
-import { Button } from '@/components/ui/button';
+import Link from 'next/link';
+import { AlertCircle, Check, Copy, LayoutDashboard, RefreshCw } from 'lucide-react';
+import { PageShell } from '@/components/page-shell';
+import { LiquidButton } from '@/components/clar/liquid-button';
+import { Card, CardContent } from '@/components/ui/card';
 import { getDiagnosticsBuffer } from '@/lib/api/client';
 
 interface ErrorProps {
@@ -15,6 +17,7 @@ export default function GlobalError({ error, reset }: ErrorProps) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
+    document.title = 'Error — CLAR';
     console.error('CLAR route error:', error?.digest || 'Unknown error');
   }, [error]);
 
@@ -41,42 +44,56 @@ export default function GlobalError({ error, reset }: ErrorProps) {
   };
 
   return (
-    <div className="min-h-screen text-foreground flex flex-col">
-      <TopBar />
-      <main id="main" className="flex-1 container mx-auto px-4 py-16 flex items-center justify-center">
-        <div className="glass w-full max-w-md rounded-[22px] p-7 sm:p-8 text-center space-y-5">
-          <div className="mx-auto w-12 h-12 rounded-full bg-[var(--reflect-bg)] border border-[var(--reflect-line)] flex items-center justify-center">
-            <AlertCircle className="h-6 w-6 text-[var(--reflect)]" aria-hidden="true" />
-          </div>
-          <div className="space-y-1.5">
-            <h1 className="font-display text-xl font-bold text-foreground">
-              Something went wrong on our side
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Your data is safe. Reload the page to continue.
-            </p>
-          </div>
-          <div className="flex flex-col sm:flex-row gap-3">
-            <Button onClick={handleReload} className="btn-primary flex-1 min-h-[44px] rounded-[12px]">
-              <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
-              Reload
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleCopyDiag}
-              className="flex-1 min-h-[44px] rounded-[12px] bg-card"
-            >
-              {copied ? (
-                <Check className="mr-2 h-4 w-4 text-[var(--verdict-allow)]" aria-hidden="true" />
-              ) : (
-                <Copy className="mr-2 h-4 w-4" aria-hidden="true" />
-              )}
-              {copied ? 'Copied' : 'Copy diagnostics'}
-            </Button>
-          </div>
-        </div>
-      </main>
-    </div>
+    <PageShell
+      title="Something went wrong"
+      subtitle="Your saved checks and goals are safe. Reload this page or return to your overview."
+      width="max-w-[760px]"
+    >
+      <div className="flex justify-center py-6">
+        <Card tier="glass" className="w-full max-w-md text-center">
+          <CardContent className="space-y-5 pt-2">
+            <div className="mx-auto w-12 h-12 rounded-full bg-[var(--verdict-reflect-tint)] border border-[var(--verdict-reflect-line)] flex items-center justify-center">
+              <AlertCircle className="h-6 w-6 text-[var(--verdict-reflect)]" aria-hidden="true" />
+            </div>
+            <div className="space-y-1.5">
+              <h2 className="font-display text-xl font-semibold text-[var(--ink)]">
+                Could not display this view
+              </h2>
+              <p className="text-sm text-[var(--ink-2)] leading-relaxed">
+                Reload the page to try again, or copy non-identifying diagnostics.
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-3">
+              <LiquidButton onClick={handleReload} className="flex-1 min-h-[44px]">
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                Reload
+              </LiquidButton>
+              <LiquidButton
+                type="button"
+                liquidTone="surface"
+                onClick={handleCopyDiag}
+                className="flex-1 min-h-[44px]"
+              >
+                {copied ? (
+                  <Check className="h-4 w-4 text-[var(--verdict-allow)]" aria-hidden="true" />
+                ) : (
+                  <Copy className="h-4 w-4" aria-hidden="true" />
+                )}
+                {copied ? 'Copied' : 'Copy diagnostics'}
+              </LiquidButton>
+            </div>
+            <div className="pt-1">
+              <Link
+                href="/overview"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-text)] hover:underline"
+              >
+                <LayoutDashboard className="h-3.5 w-3.5" aria-hidden="true" />
+                Go to overview
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </PageShell>
   );
 }

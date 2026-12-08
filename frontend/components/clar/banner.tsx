@@ -1,13 +1,81 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { AlertCircle, CheckCircle2, Info, Sparkles, X } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  Info,
+  Lock,
+  Sparkles,
+  WifiOff,
+  X,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+export type ClarNoticeKind =
+  | 'offline'
+  | 'rate_limit'
+  | 'validation'
+  | 'server'
+  | 'auth'
+  | 'partial_benchmark';
+
+export interface NoticePreset {
+  variant: NonNullable<BannerProps['variant']>;
+  title: string;
+  description: string;
+  icon: typeof Info;
+}
+
+export const NOTICE_PRESETS: Record<ClarNoticeKind, NoticePreset> = {
+  offline: {
+    variant: 'warning',
+    title: 'You appear to be offline',
+    description:
+      'Check your connection. Drafts stay in this browser until you are back online.',
+    icon: WifiOff,
+  },
+  rate_limit: {
+    variant: 'warning',
+    title: 'Check limit reached',
+    description:
+      'Sign in to keep running checks, or wait a few minutes before trying again.',
+    icon: Clock,
+  },
+  validation: {
+    variant: 'error',
+    title: 'Check the entered values',
+    description:
+      'Review the highlighted fields and enter values within the allowed range.',
+    icon: AlertCircle,
+  },
+  server: {
+    variant: 'error',
+    title: 'Service unavailable',
+    description: 'The server could not complete this request. Try again in a moment.',
+    icon: AlertCircle,
+  },
+  auth: {
+    variant: 'warning',
+    title: 'Session expired',
+    description: 'Sign in again to access your saved checks and goals.',
+    icon: Lock,
+  },
+  partial_benchmark: {
+    variant: 'info',
+    title: 'Some reference benchmarks unavailable',
+    description:
+      'Showing available reference figures. Missing cards can be retried individually.',
+    icon: Info,
+  },
+};
 
 export interface BannerProps {
   variant?: 'info' | 'practice' | 'warning' | 'error' | 'success';
+  kind?: ClarNoticeKind;
   title?: string;
-  children: ReactNode;
+  children?: ReactNode;
   action?: ReactNode;
   onDismiss?: () => void;
   className?: string;
@@ -18,51 +86,55 @@ const VARIANT_CLASSES: Record<
   { wrapper: string; icon: typeof Info; iconClass: string }
 > = {
   info: {
-    wrapper: 'glass border-brand/30 text-ink',
+    wrapper: 'border-[var(--hairline)] bg-[var(--panel)] text-[var(--ink)] shadow-[var(--shadow-sm)]',
     icon: Info,
-    iconClass: 'text-brand-text',
+    iconClass: 'text-[var(--brand-text)]',
   },
   practice: {
-    wrapper: 'glass border-brand/35 text-ink',
+    wrapper: 'border-[var(--brand-btn)]/30 bg-[var(--brand-50)] text-[var(--ink)]',
     icon: Sparkles,
-    iconClass: 'text-brand-text',
+    iconClass: 'text-[var(--brand-text)]',
   },
   warning: {
-    wrapper:
-      'border-[var(--warn-line)] bg-[var(--warn-bg)] text-ink',
+    wrapper: 'border-[var(--verdict-warn-line)] bg-[var(--verdict-warn-tint)] text-[var(--ink)]',
     icon: AlertCircle,
-    iconClass: 'text-[var(--warn)]',
+    iconClass: 'text-[var(--verdict-warn)]',
   },
   error: {
-    wrapper:
-      'border-[var(--reflect-line)] bg-[var(--reflect-bg)] text-ink',
+    wrapper: 'border-[var(--verdict-reflect-line)] bg-[var(--verdict-reflect-tint)] text-[var(--ink)]',
     icon: AlertCircle,
-    iconClass: 'text-[var(--reflect)]',
+    iconClass: 'text-[var(--verdict-reflect)]',
   },
   success: {
-    wrapper:
-      'border-[var(--allow-line)] bg-[var(--allow-bg)] text-ink',
+    wrapper: 'border-[var(--verdict-allow-line)] bg-[var(--verdict-allow-tint)] text-[var(--ink)]',
     icon: CheckCircle2,
-    iconClass: 'text-[var(--allow)]',
+    iconClass: 'text-[var(--verdict-allow)]',
   },
 };
 
 export function Banner({
-  variant = 'info',
+  variant,
+  kind,
   title,
   children,
   action,
   onDismiss,
   className,
 }: BannerProps) {
-  const cfg = VARIANT_CLASSES[variant];
-  const Icon = cfg.icon;
+  const preset = kind ? NOTICE_PRESETS[kind] : undefined;
+  const resolvedVariant = variant ?? preset?.variant ?? 'info';
+  const cfg = VARIANT_CLASSES[resolvedVariant];
+  const Icon = preset?.icon ?? cfg.icon;
+  const resolvedTitle = title ?? preset?.title;
+  const resolvedBody = children ?? preset?.description;
 
   return (
     <div
-      role={variant === 'error' || variant === 'warning' ? 'alert' : 'status'}
+      role={resolvedVariant === 'error' || resolvedVariant === 'warning' ? 'alert' : 'status'}
+      data-slot="banner"
+      data-notice-kind={kind}
       className={cn(
-        'rounded-[14px] border px-4 py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm',
+        'rounded-[12px] border px-4 py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm',
         cfg.wrapper,
         className
       )}
@@ -73,8 +145,12 @@ export function Banner({
           aria-hidden="true"
         />
         <div className="space-y-0.5 min-w-0 flex-1">
-          {title && <p className="font-medium text-foreground">{title}</p>}
-          <div className="text-muted-foreground leading-relaxed">{children}</div>
+          {resolvedTitle && (
+            <p className="font-semibold text-[var(--ink)]">{resolvedTitle}</p>
+          )}
+          {resolvedBody && (
+            <div className="text-[var(--ink-2)] leading-relaxed">{resolvedBody}</div>
+          )}
         </div>
       </div>
 
@@ -86,7 +162,7 @@ export function Banner({
               type="button"
               onClick={onDismiss}
               aria-label="Dismiss notice"
-              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[8px] text-muted-foreground hover:text-foreground hover:bg-background/50"
+              className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-[8px] text-[var(--ink-2)] hover:text-[var(--ink)] hover:bg-[var(--sunken)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

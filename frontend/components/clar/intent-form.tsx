@@ -4,7 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ChevronDown, Loader2, HelpCircle, Pencil } from 'lucide-react';
+import { ChevronDown, HelpCircle, Pencil, ShieldCheck } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -100,6 +101,7 @@ interface IntentFormProps {
   submitLabel?: string;
   hideYourNumbersCollapse?: boolean;
   stickyMobileSubmit?: boolean;
+  amountInputRef?: React.RefObject<HTMLInputElement | null>;
 }
 
 const EXAMPLE_NUMBERS: IntentFormNumbers = {
@@ -121,21 +123,22 @@ export function IntentForm({
   isLoading,
   submitLabel = 'Check this spend',
   hideYourNumbersCollapse = false,
-  stickyMobileSubmit = true,
+  stickyMobileSubmit = false,
 }: IntentFormProps) {
-  const effectiveNumbers: IntentFormNumbers = profile && profile.monthly_income > 0
-    ? {
-        monthly_income: profile.monthly_income,
-        hourly_earnings: profile.hourly_earnings || Math.round(profile.monthly_income / 160),
-        spends_per_day: profile.spends_per_day,
-        small_spend_total: profile.small_spend_total,
-        discretionary_budget:
-          profile.discretionary_budget > 0
-            ? profile.discretionary_budget
-            : Math.round(profile.monthly_income * 0.35),
-        goal_active: profile.goal_active,
-      }
-    : EXAMPLE_NUMBERS;
+  const effectiveNumbers: IntentFormNumbers =
+    profile && profile.monthly_income > 0
+      ? {
+          monthly_income: profile.monthly_income,
+          hourly_earnings: profile.hourly_earnings || Math.round(profile.monthly_income / 160),
+          spends_per_day: profile.spends_per_day,
+          small_spend_total: profile.small_spend_total,
+          discretionary_budget:
+            profile.discretionary_budget > 0
+              ? profile.discretionary_budget
+              : Math.round(profile.monthly_income * 0.35),
+          goal_active: profile.goal_active,
+        }
+      : EXAMPLE_NUMBERS;
 
   const isUsingExamples = !profile || Boolean(profile.is_example);
 
@@ -145,10 +148,21 @@ export function IntentForm({
   const [optionalExpanded, setOptionalExpanded] = useState(true);
   const [showWhyAsk, setShowWhyAsk] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
-  const essentialManualRef = useRef(false);
 
   const draft: CheckDraft | null =
     typeof window !== 'undefined' ? loadCheckDraft() : null;
+
+  const initialCategory: Category = draft?.category ?? 'food';
+  const initialCategoryIsEssential = ESSENTIAL_CATEGORIES.includes(initialCategory);
+  const initialEssential =
+    draft?.isEssential !== undefined
+      ? Boolean(draft.isEssential)
+      : initialCategoryIsEssential;
+
+  const essentialManualRef = useRef<boolean>(
+    draft?.isEssential !== undefined &&
+      Boolean(draft.isEssential) !== initialCategoryIsEssential
+  );
 
   const {
     control,
@@ -167,8 +181,8 @@ export function IntentForm({
           : draft?.amount && draft.amount > 0
             ? draft.amount
             : (undefined as unknown as number),
-      category: draft?.category ?? 'food',
-      isEssential: draft?.isEssential ?? false,
+      category: initialCategory,
+      isEssential: initialEssential,
       monthly_income: draft?.monthlyIncome ?? effectiveNumbers.monthly_income,
       hourly_earnings: draft?.hourlyIncome ?? effectiveNumbers.hourly_earnings,
       spends_per_day: draft?.dailySpendCount ?? effectiveNumbers.spends_per_day,
@@ -230,6 +244,7 @@ export function IntentForm({
   const hourlyIncomeVal = watch('hourly_earnings');
   const goalActiveVal = watch('goal_active');
   const amountVal = watch('amount');
+  const isEssentialVal = watch('isEssential');
 
   const handleSaveNumbers = async () => {
     if (!onSaveProfile) {
@@ -286,8 +301,10 @@ export function IntentForm({
   const availableCategories =
     categories && categories.length > 0 ? categories : CANONICAL_CATEGORIES;
 
+  const amountInvalid = !amountVal || amountVal <= 0;
+
   return (
-    <form onSubmit={handleSubmit(onFormSubmit)} noValidate className="space-y-6">
+    <form onSubmit={handleSubmit(onFormSubmit)} noValidate className="space-y-5">
       {isUsingExamples && (
         <Banner variant="info">
           Using example numbers ({formatINR(EXAMPLE_NUMBERS.monthly_income)} a month,{' '}
@@ -295,11 +312,12 @@ export function IntentForm({
         </Banner>
       )}
 
-      <div className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-6">
+      <Card tier="panel" className="rounded-[20px] p-5 sm:p-6 space-y-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-            Required to check
-          </span>
+          <h2 className="font-display text-base font-semibold text-ink">
+            Spend details
+          </h2>
+          <span className="text-xs text-ink-3">Required</span>
         </div>
 
         <Controller
@@ -331,10 +349,17 @@ export function IntentForm({
                 field.onChange(nextCat);
                 const nextIsEssential = ESSENTIAL_CATEGORIES.includes(nextCat);
                 if (nextIsEssential) {
-                  setValue('isEssential', true);
+                  // Essential categories always enable calm essential handling unless user toggles it off afterward
                   essentialManualRef.current = false;
+                  setValue('isEssential', true, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
                 } else if (!essentialManualRef.current) {
-                  setValue('isEssential', false);
+                  setValue('isEssential', false, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
                 }
               }}
               categories={availableCategories}
@@ -347,7 +372,7 @@ export function IntentForm({
           control={control}
           render={({ field }) => (
             <div className="space-y-1.5">
-              <Label htmlFor="planned-date" className="text-sm font-medium text-foreground">
+              <Label htmlFor="planned-date" className="text-sm font-medium text-ink">
                 Planned date (optional)
               </Label>
               <DatePicker
@@ -367,36 +392,52 @@ export function IntentForm({
           name="isEssential"
           control={control}
           render={({ field }) => (
-            <div className="flex items-center justify-between gap-4 rounded-[12px] border border-[var(--control-border)]/70 bg-sunken/70 px-4 py-3">
-              <div className="space-y-0.5">
-                <Label
-                  htmlFor="essential-expense"
-                  className="text-sm font-medium text-foreground cursor-pointer"
-                >
-                  Essential spend
-                </Label>
-                <p className="text-xs text-muted-foreground">
-                  Essential spends get a supportive result and are never marked &apos;Pause and reconsider&apos;
+            <div
+              className={cn(
+                'flex items-center justify-between gap-4 rounded-[12px] border px-4 py-3 transition-colors',
+                isEssentialVal
+                  ? 'border-[var(--brand-btn)]/40 bg-[var(--brand-50)]/60'
+                  : 'border-[var(--hairline)] bg-[var(--sunken)]/70'
+              )}
+            >
+              <div className="space-y-0.5 min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <ShieldCheck
+                    className="h-4 w-4 text-[var(--brand-text)] shrink-0"
+                    aria-hidden="true"
+                  />
+                  <Label
+                    htmlFor="essential-expense"
+                    className="text-sm font-medium text-ink cursor-pointer"
+                  >
+                    Essential spend
+                  </Label>
+                </div>
+                <p className="text-xs text-ink-2 leading-relaxed">
+                  Essential spends receive calm, supportive framing and never show Pause and reconsider.
                 </p>
               </div>
               <Switch
                 id="essential-expense"
-                checked={field.value}
+                checked={Boolean(field.value)}
                 onCheckedChange={(checked) => {
-                  essentialManualRef.current = true;
+                  const defaultForCat = ESSENTIAL_CATEGORIES.includes(
+                    getValues('category')
+                  );
+                  essentialManualRef.current = checked !== defaultForCat;
                   field.onChange(checked);
                 }}
               />
             </div>
           )}
         />
-      </div>
+      </Card>
 
-      {/* Your numbers (Required baseline vs Optional collapsible) */}
-      <div className="rounded-[16px] border border-border bg-card p-5 sm:p-6 space-y-4">
+      {/* Your numbers */}
+      <Card tier="panel" className="rounded-[20px] p-5 sm:p-6 space-y-4">
         {!numbersExpanded ? (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-foreground tabular-nums">
+            <p className="text-sm text-ink clar-num tabular-nums">
               Using {formatINR(monthlyIncomeVal || 0)} a month,{' '}
               {formatINR(hourlyIncomeVal || 0)} an hour
               {goalActiveVal ? ', goal tracking on.' : '.'}
@@ -406,9 +447,9 @@ export function IntentForm({
               variant="outline"
               size="sm"
               onClick={() => setNumbersExpanded(true)}
-              className="min-h-[40px] rounded-[10px]"
+              className="min-h-[40px] rounded-[12px]"
             >
-              <Pencil className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
               Edit
             </Button>
           </div>
@@ -416,18 +457,18 @@ export function IntentForm({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-base font-semibold font-display text-foreground">
+                <h2 className="text-base font-semibold font-display text-ink">
                   Your numbers
                 </h2>
                 <p className="text-xs text-ink-3">
-                  Income & budget power work-hours and budget share.
+                  Income and budget power work-hours and budget share.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowWhyAsk((p) => !p)}
                 aria-expanded={showWhyAsk}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-text hover:underline min-h-[36px]"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--brand-text)] hover:underline min-h-[36px] rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
                 <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 Why we ask
@@ -435,13 +476,13 @@ export function IntentForm({
             </div>
 
             {showWhyAsk && (
-              <p className="text-xs text-muted-foreground rounded-[10px] border border-border bg-background/60 p-3 leading-relaxed">
+              <p className="text-xs text-ink-2 rounded-[12px] border border-[var(--hairline)] bg-[var(--sunken)]/70 p-3 leading-relaxed">
                 CLAR never connects to your bank. These numbers let the deterministic engine
                 compute your work-hours cost, discretionary share, and goal timeline shift.
               </p>
             )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
               <Controller
                 name="monthly_income"
                 control={control}
@@ -486,14 +527,14 @@ export function IntentForm({
               />
             </div>
 
-            <div className="rounded-xl border border-line bg-sunken/50 p-3.5 space-y-3">
+            <div className="rounded-[12px] border border-[var(--hairline)] bg-[var(--sunken)]/60 p-3.5 space-y-3">
               <button
                 type="button"
                 aria-expanded={optionalExpanded}
                 onClick={() => setOptionalExpanded((prev) => !prev)}
-                className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold text-ink-2"
+                className="w-full flex items-center justify-between gap-2 text-left text-xs font-semibold text-ink-2 min-h-[28px] rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
               >
-                <span>Optional habit details (daily pace & small spends)</span>
+                <span>Optional habit details (daily pace and small spends)</span>
                 <ChevronDown
                   className={cn(
                     'h-4 w-4 transition-transform duration-200',
@@ -545,7 +586,7 @@ export function IntentForm({
                   size="sm"
                   disabled={savingProfile}
                   onClick={handleSaveNumbers}
-                  className="min-h-[40px] rounded-[10px]"
+                  className="min-h-[40px] rounded-[12px]"
                 >
                   {savingProfile
                     ? 'Saving...'
@@ -557,29 +598,25 @@ export function IntentForm({
             )}
           </div>
         )}
-      </div>
+      </Card>
 
-      {/* Submit — sticky above mobile bottom bar */}
       <div
         className={cn(
           stickyMobileSubmit &&
-            'sticky bottom-16 md:static z-30 pt-2 pb-1 bg-background/90 md:bg-transparent backdrop-blur-sm md:backdrop-blur-none'
+            'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:static z-20 pt-2 pb-1 bg-[var(--canvas)]/90 md:bg-transparent backdrop-blur-sm md:backdrop-blur-none'
         )}
       >
         <LiquidButton
           type="submit"
           size="lg"
-          disabled={isLoading || !amountVal || amountVal <= 0}
+          loading={isLoading}
+          disabled={isLoading || amountInvalid}
+          disabledReason={
+            amountInvalid ? 'Enter an amount above ₹0 to run a check.' : undefined
+          }
           className="w-full min-h-[48px] text-base"
         >
-          {isLoading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              Checking...
-            </>
-          ) : (
-            submitLabel
-          )}
+          {submitLabel}
         </LiquidButton>
       </div>
     </form>
@@ -603,7 +640,7 @@ function NumberField({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
+      <Label htmlFor={id} className="text-xs font-medium text-ink-2">
         {label}
       </Label>
       <Input
@@ -617,7 +654,7 @@ function NumberField({
         }}
         onBlur={onBlur}
         aria-invalid={Boolean(error)}
-        className="h-11 rounded-[10px] tabular-nums bg-card border-input"
+        className="h-11 rounded-[12px] clar-num tabular-nums"
       />
       {error && (
         <p role="alert" className="text-xs text-[var(--verdict-reflect)] font-medium">

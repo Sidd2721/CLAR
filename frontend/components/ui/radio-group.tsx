@@ -1,10 +1,10 @@
-'use client'
+'use client';
 
-import * as React from 'react'
-import * as RadioGroupPrimitive from '@radix-ui/react-radio-group'
-import { CircleIcon } from 'lucide-react'
+import * as React from 'react';
+import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
 
-import { cn } from '@/lib/utils'
+import { useFxConfig } from '@/lib/motion';
+import { cn } from '@/lib/utils';
 
 function RadioGroup({
   className,
@@ -16,19 +16,24 @@ function RadioGroup({
       className={cn('grid gap-3', className)}
       {...props}
     />
-  )
+  );
 }
 
 function RadioGroupItem({
   className,
   ...props
 }: React.ComponentProps<typeof RadioGroupPrimitive.Item>) {
+  const { fx } = useFxConfig();
+
   return (
     <RadioGroupPrimitive.Item
       data-slot="radio-group-item"
+      data-fx={fx}
       className={cn(
-        'border-input text-primary focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 aria-invalid:border-destructive dark:bg-input/30 aspect-square size-4 shrink-0 rounded-full border shadow-xs transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50',
-        className,
+        'aspect-square size-5 shrink-0 rounded-full border border-[var(--input-border)] bg-[var(--surface-panel)] text-[var(--brand-btn)] shadow-[var(--shadow-sm)] transition-[border-color,box-shadow,transform] duration-150 outline-none data-[state=checked]:border-[var(--brand-btn)] focus-visible:outline-2 focus-visible:outline-[var(--focus-ring)] focus-visible:outline-offset-2 aria-invalid:border-[var(--verdict-reflect)] disabled:cursor-not-allowed disabled:opacity-50',
+        fx !== 'off' && 'active:scale-95',
+        fx === 'off' && 'transition-none',
+        className
       )}
       {...props}
     >
@@ -36,10 +41,16 @@ function RadioGroupItem({
         data-slot="radio-group-indicator"
         className="relative flex items-center justify-center"
       >
-        <CircleIcon className="fill-primary absolute top-1/2 left-1/2 size-2 -translate-x-1/2 -translate-y-1/2" />
+        <span
+          aria-hidden="true"
+          className={cn(
+            'size-2.5 rounded-full bg-[var(--brand-btn)]',
+            fx !== 'off' && 'animate-in zoom-in-50 duration-150'
+          )}
+        />
       </RadioGroupPrimitive.Indicator>
     </RadioGroupPrimitive.Item>
-  )
+  );
 }
 
-export { RadioGroup, RadioGroupItem }
+export { RadioGroup, RadioGroupItem };

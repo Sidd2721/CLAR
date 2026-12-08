@@ -1,0 +1,72 @@
+[
+  {
+    "theme": "indigo-night",
+    "mode": "light",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-indigo-night-light.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-indigo-night-light.png",
+    "check": "docs/frontend-v3/after/gallery-check-indigo-night-light.png"
+  },
+  {
+    "theme": "indigo-night",
+    "mode": "dark",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-indigo-night-dark.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-indigo-night-dark.png",
+    "check": "docs/frontend-v3/after/gallery-check-indigo-night-dark.png"
+  },
+  {
+    "theme": "ocean-ink",
+    "mode": "light",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-ocean-ink-light.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-ocean-ink-light.png",
+    "check": "docs/frontend-v3/after/gallery-check-ocean-ink-light.png"
+  },
+  {
+    "theme": "ocean-ink",
+    "mode": "dark",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-ocean-ink-dark.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-ocean-ink-dark.png",
+    "check": "docs/frontend-v3/after/gallery-check-ocean-ink-dark.png"
+  },
+  {
+    "theme": "violet-dusk",
+    "mode": "light",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-violet-dusk-light.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-violet-dusk-light.png",
+    "check": "docs/frontend-v3/after/gallery-check-violet-dusk-light.png"
+  },
+  {
+    "theme": "violet-dusk",
+    "mode": "dark",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-violet-dusk-dark.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-violet-dusk-dark.png",
+    "check": "docs/frontend-v3/after/gallery-check-violet-dusk-dark.png"
+  },
+  {
+    "theme": "graphite-ice",
+    "mode": "light",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-graphite-ice-light.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-graphite-ice-light.png",
+    "check": "docs/frontend-v3/after/gallery-check-graphite-ice-light.png"
+  },
+  {
+    "theme": "graphite-ice",
+    "mode": "dark",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-graphite-ice-dark.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-graphite-ice-dark.png",
+    "check": "docs/frontend-v3/after/gallery-check-graphite-ice-dark.png"
+  },
+  {
+    "theme": "clarity-classic",
+    "mode": "light",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-clarity-classic-light.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-clarity-classic-light.png",
+    "check": "docs/frontend-v3/after/gallery-check-clarity-classic-light.png"
+  },
+  {
+    "theme": "clarity-classic",
+    "mode": "dark",
+    "designSystem": "docs/frontend-v3/after/gallery-design-system-clarity-classic-dark.png",
+    "landing": "docs/frontend-v3/after/gallery-landing-clarity-classic-dark.png",
+    "check": "docs/frontend-v3/after/gallery-check-clarity-classic-dark.png"
+  }
+]

@@ -1,193 +1,241 @@
-PALETTE | MODE | PAIR | RATIO | MIN | STATUS
-indigo-night | light | ink on canvas | 17.33:1 | 4.5:1 | PASS
-indigo-night | light | ink on panel | 18.58:1 | 4.5:1 | PASS
-indigo-night | light | ink on raised | 18.58:1 | 4.5:1 | PASS
-indigo-night | light | ink on sunken | 16.13:1 | 4.5:1 | PASS
-indigo-night | light | ink2 on canvas | 7.48:1 | 4.5:1 | PASS
-indigo-night | light | ink2 on panel | 8.02:1 | 4.5:1 | PASS
-indigo-night | light | ink2 on raised | 8.02:1 | 4.5:1 | PASS
-indigo-night | light | ink2 on sunken | 6.96:1 | 4.5:1 | PASS
-indigo-night | light | ink2 on glass | 7.88:1 | 4.5:1 | PASS
-indigo-night | light | ink2 on glass-over-blob | 7.45:1 | 4.5:1 | PASS
-indigo-night | light | ink3 on canvas | 5.58:1 | 4.5:1 | PASS
-indigo-night | light | ink3 on panel | 5.99:1 | 4.5:1 | PASS
-indigo-night | light | ink3 on raised | 5.99:1 | 4.5:1 | PASS
-indigo-night | light | ink3 on sunken | 5.20:1 | 4.5:1 | PASS
-indigo-night | light | brandText on canvas | 7.37:1 | 4.5:1 | PASS
-indigo-night | light | brandText on panel | 7.90:1 | 4.5:1 | PASS
-indigo-night | light | onBrand on brand | 6.29:1 | 4.5:1 | PASS
-indigo-night | light | tealText on panel | 5.47:1 | 4.5:1 | PASS
-indigo-night | light | goldText on panel | 5.49:1 | 4.5:1 | PASS
-indigo-night | light | allow on allowBg | 6.49:1 | 4.5:1 | PASS
-indigo-night | light | warn on warnBg | 6.37:1 | 4.5:1 | PASS
-indigo-night | light | reflect on reflectBg | 5.30:1 | 4.5:1 | PASS
+THEME | MODE | PAIR | RATIO | MIN | STATUS
+indigo-night | light | ink/canvas | 17.33:1 | 4.5:1 | PASS
+indigo-night | light | ink2/panel | 9.52:1 | 4.5:1 | PASS
+indigo-night | light | ink3/panel | 6.21:1 | 4.5:1 | PASS
+indigo-night | light | ink3/raised | 6.21:1 | 4.5:1 | PASS
+indigo-night | light | ink2/glass | 9.36:1 | 4.5:1 | PASS
+indigo-night | light | brandtext/panel | 6.29:1 | 4.5:1 | PASS
+indigo-night | light | brandtext/canvas | 5.86:1 | 4.5:1 | PASS
+indigo-night | light | btntext/brandbtn | 6.29:1 | 4.5:1 | PASS
+indigo-night | light | brandbtn vs panel (UI) | 6.29:1 | 3.0:1 | PASS
+indigo-night | light | inputborder/panel | 3.61:1 | 3.0:1 | PASS
 indigo-night | light | hero ink on worst-case glow | 14.08:1 | 4.5:1 | PASS
-indigo-night | light | controlBorder on canvas | 3.34:1 | 3.0:1 | PASS
-indigo-night | light | controlBorder on panel | 3.58:1 | 3.0:1 | PASS
-indigo-night | light | focusRing on canvas | 7.37:1 | 3.0:1 | PASS
-indigo-night | light | focusRing on panel | 7.90:1 | 3.0:1 | PASS
-indigo-night | light | chart-1 on panel | 6.29:1 | 3.0:1 | PASS
-indigo-night | light | chart-2 on panel | 4.10:1 | 3.0:1 | PASS
-indigo-night | light | chart-3 on panel | 3.74:1 | 3.0:1 | PASS
-indigo-night | light | chart-4 on panel | 5.70:1 | 3.0:1 | PASS
-indigo-night | light | chart-5 on panel | 4.76:1 | 3.0:1 | PASS
-indigo-night | dark | ink on canvas | 16.72:1 | 4.5:1 | PASS
-indigo-night | dark | ink on panel | 15.22:1 | 4.5:1 | PASS
-indigo-night | dark | ink on raised | 13.77:1 | 4.5:1 | PASS
-indigo-night | dark | ink on sunken | 17.15:1 | 4.5:1 | PASS
-indigo-night | dark | ink2 on canvas | 9.14:1 | 4.5:1 | PASS
-indigo-night | dark | ink2 on panel | 8.32:1 | 4.5:1 | PASS
-indigo-night | dark | ink2 on raised | 7.53:1 | 4.5:1 | PASS
-indigo-night | dark | ink2 on sunken | 9.38:1 | 4.5:1 | PASS
-indigo-night | dark | ink2 on glass | 8.57:1 | 4.5:1 | PASS
-indigo-night | dark | ink2 on glass-over-blob | 7.93:1 | 4.5:1 | PASS
-indigo-night | dark | ink3 on canvas | 6.98:1 | 4.5:1 | PASS
-indigo-night | dark | ink3 on panel | 6.35:1 | 4.5:1 | PASS
-indigo-night | dark | ink3 on raised | 5.75:1 | 4.5:1 | PASS
-indigo-night | dark | ink3 on sunken | 7.16:1 | 4.5:1 | PASS
-indigo-night | dark | brandText on canvas | 9.90:1 | 4.5:1 | PASS
-indigo-night | dark | brandText on panel | 9.01:1 | 4.5:1 | PASS
-indigo-night | dark | onBrand on brand | 6.62:1 | 4.5:1 | PASS
-indigo-night | dark | tealText on panel | 9.65:1 | 4.5:1 | PASS
-indigo-night | dark | goldText on panel | 9.75:1 | 4.5:1 | PASS
-indigo-night | dark | allow on allowBg | 8.82:1 | 4.5:1 | PASS
-indigo-night | dark | warn on warnBg | 9.48:1 | 4.5:1 | PASS
-indigo-night | dark | reflect on reflectBg | 6.20:1 | 4.5:1 | PASS
-indigo-night | dark | hero ink on worst-case glow | 12.69:1 | 4.5:1 | PASS
-indigo-night | dark | controlBorder on canvas | 3.53:1 | 3.0:1 | PASS
-indigo-night | dark | controlBorder on panel | 3.22:1 | 3.0:1 | PASS
-indigo-night | dark | focusRing on canvas | 9.90:1 | 3.0:1 | PASS
-indigo-night | dark | focusRing on panel | 9.01:1 | 3.0:1 | PASS
-indigo-night | dark | chart-1 on panel | 6.02:1 | 3.0:1 | PASS
-indigo-night | dark | chart-2 on panel | 8.39:1 | 3.0:1 | PASS
-indigo-night | dark | chart-3 on panel | 9.65:1 | 3.0:1 | PASS
-indigo-night | dark | chart-4 on panel | 6.60:1 | 3.0:1 | PASS
-indigo-night | dark | chart-5 on panel | 7.01:1 | 3.0:1 | PASS
-ocean-ink | light | ink on canvas | 15.67:1 | 4.5:1 | PASS
-ocean-ink | light | ink on panel | 16.78:1 | 4.5:1 | PASS
-ocean-ink | light | ink on raised | 16.78:1 | 4.5:1 | PASS
-ocean-ink | light | ink on sunken | 14.38:1 | 4.5:1 | PASS
-ocean-ink | light | ink2 on canvas | 7.32:1 | 4.5:1 | PASS
-ocean-ink | light | ink2 on panel | 7.84:1 | 4.5:1 | PASS
-ocean-ink | light | ink2 on raised | 7.84:1 | 4.5:1 | PASS
-ocean-ink | light | ink2 on sunken | 6.72:1 | 4.5:1 | PASS
-ocean-ink | light | ink2 on glass | 7.70:1 | 4.5:1 | PASS
-ocean-ink | light | ink2 on glass-over-blob | 7.36:1 | 4.5:1 | PASS
-ocean-ink | light | ink3 on canvas | 5.50:1 | 4.5:1 | PASS
-ocean-ink | light | ink3 on panel | 5.88:1 | 4.5:1 | PASS
-ocean-ink | light | ink3 on raised | 5.88:1 | 4.5:1 | PASS
-ocean-ink | light | ink3 on sunken | 5.05:1 | 4.5:1 | PASS
-ocean-ink | light | brandText on canvas | 5.01:1 | 4.5:1 | PASS
-ocean-ink | light | brandText on panel | 5.36:1 | 4.5:1 | PASS
-ocean-ink | light | onBrand on brand | 5.36:1 | 4.5:1 | PASS
-ocean-ink | light | tealText on panel | 5.47:1 | 4.5:1 | PASS
+indigo-night | light | goldText on panel | 5.49:1 | 4.5:1 | PASS
+indigo-night | light | allow/panel | 7.13:1 | 4.5:1 | PASS
+indigo-night | light | allow/panel+tint | 6.14:1 | 4.5:1 | PASS
+indigo-night | light | allow/raised | 7.13:1 | 4.5:1 | PASS
+indigo-night | light | allow/raised+tint | 6.14:1 | 4.5:1 | PASS
+indigo-night | light | warn/panel | 7.09:1 | 4.5:1 | PASS
+indigo-night | light | warn/panel+tint | 6.08:1 | 4.5:1 | PASS
+indigo-night | light | warn/raised | 7.09:1 | 4.5:1 | PASS
+indigo-night | light | warn/raised+tint | 6.08:1 | 4.5:1 | PASS
+indigo-night | light | reflect/panel | 6.47:1 | 4.5:1 | PASS
+indigo-night | light | reflect/panel+tint | 5.45:1 | 4.5:1 | PASS
+indigo-night | light | reflect/raised | 6.47:1 | 4.5:1 | PASS
+indigo-night | light | reflect/raised+tint | 5.45:1 | 4.5:1 | PASS
+indigo-night | dark | ink/canvas | 17.66:1 | 4.5:1 | PASS
+indigo-night | dark | ink2/panel | 9.83:1 | 4.5:1 | PASS
+indigo-night | dark | ink3/panel | 6.38:1 | 4.5:1 | PASS
+indigo-night | dark | ink3/raised | 5.83:1 | 4.5:1 | PASS
+indigo-night | dark | ink2/glass | 10.04:1 | 4.5:1 | PASS
+indigo-night | dark | brandtext/panel | 9.01:1 | 4.5:1 | PASS
+indigo-night | dark | brandtext/canvas | 9.90:1 | 4.5:1 | PASS
+indigo-night | dark | btntext/brandbtn | 6.62:1 | 4.5:1 | PASS
+indigo-night | dark | brandbtn vs panel (UI) | 6.02:1 | 3.0:1 | PASS
+indigo-night | dark | inputborder/panel | 3.17:1 | 3.0:1 | PASS
+indigo-night | dark | hero ink on worst-case glow | 13.40:1 | 4.5:1 | PASS
+indigo-night | dark | goldText on panel | 10.71:1 | 4.5:1 | PASS
+indigo-night | dark | allow/panel | 10.31:1 | 4.5:1 | PASS
+indigo-night | dark | allow/panel+tint | 7.46:1 | 4.5:1 | PASS
+indigo-night | dark | allow/raised | 9.42:1 | 4.5:1 | PASS
+indigo-night | dark | allow/raised+tint | 6.71:1 | 4.5:1 | PASS
+indigo-night | dark | warn/panel | 7.94:1 | 4.5:1 | PASS
+indigo-night | dark | warn/panel+tint | 6.15:1 | 4.5:1 | PASS
+indigo-night | dark | warn/raised | 7.25:1 | 4.5:1 | PASS
+indigo-night | dark | warn/raised+tint | 5.54:1 | 4.5:1 | PASS
+indigo-night | dark | reflect/panel | 9.47:1 | 4.5:1 | PASS
+indigo-night | dark | reflect/panel+tint | 6.97:1 | 4.5:1 | PASS
+indigo-night | dark | reflect/raised | 8.65:1 | 4.5:1 | PASS
+indigo-night | dark | reflect/raised+tint | 6.26:1 | 4.5:1 | PASS
+ocean-ink | light | ink/canvas | 15.64:1 | 4.5:1 | PASS
+ocean-ink | light | ink2/panel | 9.37:1 | 4.5:1 | PASS
+ocean-ink | light | ink3/panel | 5.88:1 | 4.5:1 | PASS
+ocean-ink | light | ink3/raised | 5.88:1 | 4.5:1 | PASS
+ocean-ink | light | ink2/glass | 9.20:1 | 4.5:1 | PASS
+ocean-ink | light | brandtext/panel | 5.36:1 | 4.5:1 | PASS
+ocean-ink | light | brandtext/canvas | 5.00:1 | 4.5:1 | PASS
+ocean-ink | light | btntext/brandbtn | 5.36:1 | 4.5:1 | PASS
+ocean-ink | light | brandbtn vs panel (UI) | 5.36:1 | 3.0:1 | PASS
+ocean-ink | light | inputborder/panel | 3.48:1 | 3.0:1 | PASS
+ocean-ink | light | hero ink on worst-case glow | 12.62:1 | 4.5:1 | PASS
 ocean-ink | light | goldText on panel | 5.49:1 | 4.5:1 | PASS
-ocean-ink | light | allow on allowBg | 6.49:1 | 4.5:1 | PASS
-ocean-ink | light | warn on warnBg | 6.37:1 | 4.5:1 | PASS
-ocean-ink | light | reflect on reflectBg | 5.30:1 | 4.5:1 | PASS
-ocean-ink | light | hero ink on worst-case glow | 13.39:1 | 4.5:1 | PASS
-ocean-ink | light | controlBorder on canvas | 3.56:1 | 3.0:1 | PASS
-ocean-ink | light | controlBorder on panel | 3.81:1 | 3.0:1 | PASS
-ocean-ink | light | focusRing on canvas | 5.01:1 | 3.0:1 | PASS
-ocean-ink | light | focusRing on panel | 5.36:1 | 3.0:1 | PASS
-ocean-ink | light | chart-1 on panel | 5.36:1 | 3.0:1 | PASS
-ocean-ink | light | chart-2 on panel | 5.17:1 | 3.0:1 | PASS
-ocean-ink | light | chart-3 on panel | 3.74:1 | 3.0:1 | PASS
-ocean-ink | light | chart-4 on panel | 7.10:1 | 3.0:1 | PASS
-ocean-ink | light | chart-5 on panel | 4.76:1 | 3.0:1 | PASS
-ocean-ink | dark | ink on canvas | 16.88:1 | 4.5:1 | PASS
-ocean-ink | dark | ink on panel | 15.22:1 | 4.5:1 | PASS
-ocean-ink | dark | ink on raised | 13.30:1 | 4.5:1 | PASS
-ocean-ink | dark | ink on sunken | 17.54:1 | 4.5:1 | PASS
-ocean-ink | dark | ink2 on canvas | 9.22:1 | 4.5:1 | PASS
-ocean-ink | dark | ink2 on panel | 8.31:1 | 4.5:1 | PASS
-ocean-ink | dark | ink2 on raised | 7.26:1 | 4.5:1 | PASS
-ocean-ink | dark | ink2 on sunken | 9.57:1 | 4.5:1 | PASS
-ocean-ink | dark | ink2 on glass | 8.57:1 | 4.5:1 | PASS
-ocean-ink | dark | ink2 on glass-over-blob | 7.60:1 | 4.5:1 | PASS
-ocean-ink | dark | ink3 on canvas | 7.13:1 | 4.5:1 | PASS
-ocean-ink | dark | ink3 on panel | 6.43:1 | 4.5:1 | PASS
-ocean-ink | dark | ink3 on raised | 5.62:1 | 4.5:1 | PASS
-ocean-ink | dark | ink3 on sunken | 7.40:1 | 4.5:1 | PASS
-ocean-ink | dark | brandText on canvas | 13.24:1 | 4.5:1 | PASS
-ocean-ink | dark | brandText on panel | 11.93:1 | 4.5:1 | PASS
-ocean-ink | dark | onBrand on brand | 10.62:1 | 4.5:1 | PASS
-ocean-ink | dark | tealText on panel | 9.29:1 | 4.5:1 | PASS
-ocean-ink | dark | goldText on panel | 9.39:1 | 4.5:1 | PASS
-ocean-ink | dark | allow on allowBg | 8.82:1 | 4.5:1 | PASS
-ocean-ink | dark | warn on warnBg | 9.48:1 | 4.5:1 | PASS
-ocean-ink | dark | reflect on reflectBg | 6.20:1 | 4.5:1 | PASS
-ocean-ink | dark | hero ink on worst-case glow | 10.48:1 | 4.5:1 | PASS
-ocean-ink | dark | controlBorder on canvas | 3.75:1 | 3.0:1 | PASS
-ocean-ink | dark | controlBorder on panel | 3.38:1 | 3.0:1 | PASS
-ocean-ink | dark | focusRing on canvas | 13.24:1 | 3.0:1 | PASS
-ocean-ink | dark | focusRing on panel | 11.93:1 | 3.0:1 | PASS
-ocean-ink | dark | chart-1 on panel | 9.57:1 | 3.0:1 | PASS
-ocean-ink | dark | chart-2 on panel | 6.80:1 | 3.0:1 | PASS
-ocean-ink | dark | chart-3 on panel | 9.29:1 | 3.0:1 | PASS
-ocean-ink | dark | chart-4 on panel | 6.36:1 | 3.0:1 | PASS
-ocean-ink | dark | chart-5 on panel | 6.75:1 | 3.0:1 | PASS
-violet-dusk | light | ink on canvas | 17.50:1 | 4.5:1 | PASS
-violet-dusk | light | ink on panel | 18.76:1 | 4.5:1 | PASS
-violet-dusk | light | ink on raised | 18.76:1 | 4.5:1 | PASS
-violet-dusk | light | ink on sunken | 16.01:1 | 4.5:1 | PASS
-violet-dusk | light | ink2 on canvas | 8.30:1 | 4.5:1 | PASS
-violet-dusk | light | ink2 on panel | 8.90:1 | 4.5:1 | PASS
-violet-dusk | light | ink2 on raised | 8.90:1 | 4.5:1 | PASS
-violet-dusk | light | ink2 on sunken | 7.60:1 | 4.5:1 | PASS
-violet-dusk | light | ink2 on glass | 8.70:1 | 4.5:1 | PASS
-violet-dusk | light | ink2 on glass-over-blob | 8.26:1 | 4.5:1 | PASS
-violet-dusk | light | ink3 on canvas | 6.15:1 | 4.5:1 | PASS
-violet-dusk | light | ink3 on panel | 6.59:1 | 4.5:1 | PASS
-violet-dusk | light | ink3 on raised | 6.59:1 | 4.5:1 | PASS
-violet-dusk | light | ink3 on sunken | 5.62:1 | 4.5:1 | PASS
-violet-dusk | light | brandText on canvas | 6.63:1 | 4.5:1 | PASS
-violet-dusk | light | brandText on panel | 7.10:1 | 4.5:1 | PASS
-violet-dusk | light | onBrand on brand | 5.70:1 | 4.5:1 | PASS
-violet-dusk | light | tealText on panel | 5.47:1 | 4.5:1 | PASS
+ocean-ink | light | allow/panel | 7.13:1 | 4.5:1 | PASS
+ocean-ink | light | allow/panel+tint | 6.14:1 | 4.5:1 | PASS
+ocean-ink | light | allow/raised | 7.13:1 | 4.5:1 | PASS
+ocean-ink | light | allow/raised+tint | 6.14:1 | 4.5:1 | PASS
+ocean-ink | light | warn/panel | 7.09:1 | 4.5:1 | PASS
+ocean-ink | light | warn/panel+tint | 6.08:1 | 4.5:1 | PASS
+ocean-ink | light | warn/raised | 7.09:1 | 4.5:1 | PASS
+ocean-ink | light | warn/raised+tint | 6.08:1 | 4.5:1 | PASS
+ocean-ink | light | reflect/panel | 6.47:1 | 4.5:1 | PASS
+ocean-ink | light | reflect/panel+tint | 5.45:1 | 4.5:1 | PASS
+ocean-ink | light | reflect/raised | 6.47:1 | 4.5:1 | PASS
+ocean-ink | light | reflect/raised+tint | 5.45:1 | 4.5:1 | PASS
+ocean-ink | dark | ink/canvas | 16.88:1 | 4.5:1 | PASS
+ocean-ink | dark | ink2/panel | 9.26:1 | 4.5:1 | PASS
+ocean-ink | dark | ink3/panel | 6.24:1 | 4.5:1 | PASS
+ocean-ink | dark | ink3/raised | 5.40:1 | 4.5:1 | PASS
+ocean-ink | dark | ink2/glass | 9.57:1 | 4.5:1 | PASS
+ocean-ink | dark | brandtext/panel | 11.28:1 | 4.5:1 | PASS
+ocean-ink | dark | brandtext/canvas | 12.91:1 | 4.5:1 | PASS
+ocean-ink | dark | btntext/brandbtn | 10.36:1 | 4.5:1 | PASS
+ocean-ink | dark | brandbtn vs panel (UI) | 9.05:1 | 3.0:1 | PASS
+ocean-ink | dark | inputborder/panel | 3.22:1 | 3.0:1 | PASS
+ocean-ink | dark | hero ink on worst-case glow | 13.07:1 | 4.5:1 | PASS
+ocean-ink | dark | goldText on panel | 9.74:1 | 4.5:1 | PASS
+ocean-ink | dark | allow/panel | 9.38:1 | 4.5:1 | PASS
+ocean-ink | dark | allow/panel+tint | 6.58:1 | 4.5:1 | PASS
+ocean-ink | dark | allow/raised | 8.11:1 | 4.5:1 | PASS
+ocean-ink | dark | allow/raised+tint | 5.69:1 | 4.5:1 | PASS
+ocean-ink | dark | warn/panel | 7.22:1 | 4.5:1 | PASS
+ocean-ink | dark | warn/panel+tint | 5.56:1 | 4.5:1 | PASS
+ocean-ink | dark | warn/raised | 6.25:1 | 4.5:1 | PASS
+ocean-ink | dark | warn/raised+tint | 4.85:1 | 4.5:1 | PASS
+ocean-ink | dark | reflect/panel | 8.61:1 | 4.5:1 | PASS
+ocean-ink | dark | reflect/panel+tint | 6.29:1 | 4.5:1 | PASS
+ocean-ink | dark | reflect/raised | 7.45:1 | 4.5:1 | PASS
+ocean-ink | dark | reflect/raised+tint | 5.47:1 | 4.5:1 | PASS
+violet-dusk | light | ink/canvas | 16.67:1 | 4.5:1 | PASS
+violet-dusk | light | ink2/panel | 9.48:1 | 4.5:1 | PASS
+violet-dusk | light | ink3/panel | 5.79:1 | 4.5:1 | PASS
+violet-dusk | light | ink3/raised | 5.79:1 | 4.5:1 | PASS
+violet-dusk | light | ink2/glass | 9.33:1 | 4.5:1 | PASS
+violet-dusk | light | brandtext/panel | 7.10:1 | 4.5:1 | PASS
+violet-dusk | light | brandtext/canvas | 6.58:1 | 4.5:1 | PASS
+violet-dusk | light | btntext/brandbtn | 5.70:1 | 4.5:1 | PASS
+violet-dusk | light | brandbtn vs panel (UI) | 5.70:1 | 3.0:1 | PASS
+violet-dusk | light | inputborder/panel | 3.67:1 | 3.0:1 | PASS
+violet-dusk | light | hero ink on worst-case glow | 13.28:1 | 4.5:1 | PASS
 violet-dusk | light | goldText on panel | 5.49:1 | 4.5:1 | PASS
-violet-dusk | light | allow on allowBg | 6.49:1 | 4.5:1 | PASS
-violet-dusk | light | warn on warnBg | 6.37:1 | 4.5:1 | PASS
-violet-dusk | light | reflect on reflectBg | 5.30:1 | 4.5:1 | PASS
-violet-dusk | light | hero ink on worst-case glow | 14.32:1 | 4.5:1 | PASS
-violet-dusk | light | controlBorder on canvas | 3.67:1 | 3.0:1 | PASS
-violet-dusk | light | controlBorder on panel | 3.94:1 | 3.0:1 | PASS
-violet-dusk | light | focusRing on canvas | 6.63:1 | 3.0:1 | PASS
-violet-dusk | light | focusRing on panel | 7.10:1 | 3.0:1 | PASS
-violet-dusk | light | chart-1 on panel | 5.70:1 | 3.0:1 | PASS
-violet-dusk | light | chart-2 on panel | 4.10:1 | 3.0:1 | PASS
-violet-dusk | light | chart-3 on panel | 3.74:1 | 3.0:1 | PASS
-violet-dusk | light | chart-4 on panel | 6.29:1 | 3.0:1 | PASS
-violet-dusk | light | chart-5 on panel | 4.76:1 | 3.0:1 | PASS
-violet-dusk | dark | ink on canvas | 16.88:1 | 4.5:1 | PASS
-violet-dusk | dark | ink on panel | 15.81:1 | 4.5:1 | PASS
-violet-dusk | dark | ink on raised | 14.74:1 | 4.5:1 | PASS
-violet-dusk | dark | ink on sunken | 17.37:1 | 4.5:1 | PASS
-violet-dusk | dark | ink2 on canvas | 8.90:1 | 4.5:1 | PASS
-violet-dusk | dark | ink2 on panel | 8.34:1 | 4.5:1 | PASS
-violet-dusk | dark | ink2 on raised | 7.78:1 | 4.5:1 | PASS
-violet-dusk | dark | ink2 on sunken | 9.16:1 | 4.5:1 | PASS
-violet-dusk | dark | ink2 on glass | 8.52:1 | 4.5:1 | PASS
-violet-dusk | dark | ink2 on glass-over-blob | 7.89:1 | 4.5:1 | PASS
-violet-dusk | dark | ink3 on canvas | 6.65:1 | 4.5:1 | PASS
-violet-dusk | dark | ink3 on panel | 6.22:1 | 4.5:1 | PASS
-violet-dusk | dark | ink3 on raised | 5.80:1 | 4.5:1 | PASS
-violet-dusk | dark | ink3 on sunken | 6.84:1 | 4.5:1 | PASS
-violet-dusk | dark | brandText on canvas | 10.77:1 | 4.5:1 | PASS
-violet-dusk | dark | brandText on panel | 10.08:1 | 4.5:1 | PASS
-violet-dusk | dark | onBrand on brand | 7.31:1 | 4.5:1 | PASS
-violet-dusk | dark | tealText on panel | 10.00:1 | 4.5:1 | PASS
-violet-dusk | dark | goldText on panel | 10.10:1 | 4.5:1 | PASS
-violet-dusk | dark | allow on allowBg | 8.82:1 | 4.5:1 | PASS
-violet-dusk | dark | warn on warnBg | 9.48:1 | 4.5:1 | PASS
-violet-dusk | dark | reflect on reflectBg | 6.20:1 | 4.5:1 | PASS
-violet-dusk | dark | hero ink on worst-case glow | 12.50:1 | 4.5:1 | PASS
-violet-dusk | dark | controlBorder on canvas | 3.47:1 | 3.0:1 | PASS
-violet-dusk | dark | controlBorder on panel | 3.24:1 | 3.0:1 | PASS
-violet-dusk | dark | focusRing on canvas | 10.77:1 | 3.0:1 | PASS
-violet-dusk | dark | focusRing on panel | 10.08:1 | 3.0:1 | PASS
-violet-dusk | dark | chart-1 on panel | 6.84:1 | 3.0:1 | PASS
-violet-dusk | dark | chart-2 on panel | 8.69:1 | 3.0:1 | PASS
-violet-dusk | dark | chart-3 on panel | 10.00:1 | 3.0:1 | PASS
-violet-dusk | dark | chart-4 on panel | 6.24:1 | 3.0:1 | PASS
-violet-dusk | dark | chart-5 on panel | 7.26:1 | 3.0:1 | PASS
+violet-dusk | light | allow/panel | 7.13:1 | 4.5:1 | PASS
+violet-dusk | light | allow/panel+tint | 6.14:1 | 4.5:1 | PASS
+violet-dusk | light | allow/raised | 7.13:1 | 4.5:1 | PASS
+violet-dusk | light | allow/raised+tint | 6.14:1 | 4.5:1 | PASS
+violet-dusk | light | warn/panel | 7.09:1 | 4.5:1 | PASS
+violet-dusk | light | warn/panel+tint | 6.08:1 | 4.5:1 | PASS
+violet-dusk | light | warn/raised | 7.09:1 | 4.5:1 | PASS
+violet-dusk | light | warn/raised+tint | 6.08:1 | 4.5:1 | PASS
+violet-dusk | light | reflect/panel | 6.47:1 | 4.5:1 | PASS
+violet-dusk | light | reflect/panel+tint | 5.45:1 | 4.5:1 | PASS
+violet-dusk | light | reflect/raised | 6.47:1 | 4.5:1 | PASS
+violet-dusk | light | reflect/raised+tint | 5.45:1 | 4.5:1 | PASS
+violet-dusk | dark | ink/canvas | 17.53:1 | 4.5:1 | PASS
+violet-dusk | dark | ink2/panel | 10.11:1 | 4.5:1 | PASS
+violet-dusk | dark | ink3/panel | 6.94:1 | 4.5:1 | PASS
+violet-dusk | dark | ink3/raised | 6.45:1 | 4.5:1 | PASS
+violet-dusk | dark | ink2/glass | 10.28:1 | 4.5:1 | PASS
+violet-dusk | dark | brandtext/panel | 10.13:1 | 4.5:1 | PASS
+violet-dusk | dark | brandtext/canvas | 10.78:1 | 4.5:1 | PASS
+violet-dusk | dark | btntext/brandbtn | 7.32:1 | 4.5:1 | PASS
+violet-dusk | dark | brandbtn vs panel (UI) | 6.87:1 | 3.0:1 | PASS
+violet-dusk | dark | inputborder/panel | 3.28:1 | 3.0:1 | PASS
+violet-dusk | dark | hero ink on worst-case glow | 13.89:1 | 4.5:1 | PASS
+violet-dusk | dark | goldText on panel | 11.15:1 | 4.5:1 | PASS
+violet-dusk | dark | allow/panel | 10.73:1 | 4.5:1 | PASS
+violet-dusk | dark | allow/panel+tint | 7.99:1 | 4.5:1 | PASS
+violet-dusk | dark | allow/raised | 9.97:1 | 4.5:1 | PASS
+violet-dusk | dark | allow/raised+tint | 7.31:1 | 4.5:1 | PASS
+violet-dusk | dark | warn/panel | 8.26:1 | 4.5:1 | PASS
+violet-dusk | dark | warn/panel+tint | 6.38:1 | 4.5:1 | PASS
+violet-dusk | dark | warn/raised | 7.68:1 | 4.5:1 | PASS
+violet-dusk | dark | warn/raised+tint | 5.86:1 | 4.5:1 | PASS
+violet-dusk | dark | reflect/panel | 9.86:1 | 4.5:1 | PASS
+violet-dusk | dark | reflect/panel+tint | 7.29:1 | 4.5:1 | PASS
+violet-dusk | dark | reflect/raised | 9.16:1 | 4.5:1 | PASS
+violet-dusk | dark | reflect/raised+tint | 6.62:1 | 4.5:1 | PASS
+graphite-ice | light | ink/canvas | 17.32:1 | 4.5:1 | PASS
+graphite-ice | light | ink2/panel | 10.55:1 | 4.5:1 | PASS
+graphite-ice | light | ink3/panel | 6.32:1 | 4.5:1 | PASS
+graphite-ice | light | ink3/raised | 6.32:1 | 4.5:1 | PASS
+graphite-ice | light | ink2/glass | 10.38:1 | 4.5:1 | PASS
+graphite-ice | light | brandtext/panel | 5.17:1 | 4.5:1 | PASS
+graphite-ice | light | brandtext/canvas | 4.74:1 | 4.5:1 | PASS
+graphite-ice | light | btntext/brandbtn | 5.17:1 | 4.5:1 | PASS
+graphite-ice | light | brandbtn vs panel (UI) | 5.17:1 | 3.0:1 | PASS
+graphite-ice | light | inputborder/panel | 3.71:1 | 3.0:1 | PASS
+graphite-ice | light | hero ink on worst-case glow | 14.69:1 | 4.5:1 | PASS
+graphite-ice | light | goldText on panel | 5.49:1 | 4.5:1 | PASS
+graphite-ice | light | allow/panel | 7.13:1 | 4.5:1 | PASS
+graphite-ice | light | allow/panel+tint | 6.14:1 | 4.5:1 | PASS
+graphite-ice | light | allow/raised | 7.13:1 | 4.5:1 | PASS
+graphite-ice | light | allow/raised+tint | 6.14:1 | 4.5:1 | PASS
+graphite-ice | light | warn/panel | 7.09:1 | 4.5:1 | PASS
+graphite-ice | light | warn/panel+tint | 6.08:1 | 4.5:1 | PASS
+graphite-ice | light | warn/raised | 7.09:1 | 4.5:1 | PASS
+graphite-ice | light | warn/raised+tint | 6.08:1 | 4.5:1 | PASS
+graphite-ice | light | reflect/panel | 6.47:1 | 4.5:1 | PASS
+graphite-ice | light | reflect/panel+tint | 5.45:1 | 4.5:1 | PASS
+graphite-ice | light | reflect/raised | 6.47:1 | 4.5:1 | PASS
+graphite-ice | light | reflect/raised+tint | 5.45:1 | 4.5:1 | PASS
+graphite-ice | dark | ink/canvas | 17.61:1 | 4.5:1 | PASS
+graphite-ice | dark | ink2/panel | 9.29:1 | 4.5:1 | PASS
+graphite-ice | dark | ink3/panel | 6.01:1 | 4.5:1 | PASS
+graphite-ice | dark | ink3/raised | 5.54:1 | 4.5:1 | PASS
+graphite-ice | dark | ink2/glass | 9.46:1 | 4.5:1 | PASS
+graphite-ice | dark | brandtext/panel | 10.04:1 | 4.5:1 | PASS
+graphite-ice | dark | brandtext/canvas | 10.85:1 | 4.5:1 | PASS
+graphite-ice | dark | btntext/brandbtn | 7.69:1 | 4.5:1 | PASS
+graphite-ice | dark | brandbtn vs panel (UI) | 7.12:1 | 3.0:1 | PASS
+graphite-ice | dark | inputborder/panel | 3.62:1 | 3.0:1 | PASS
+graphite-ice | dark | hero ink on worst-case glow | 13.65:1 | 4.5:1 | PASS
+graphite-ice | dark | goldText on panel | 10.78:1 | 4.5:1 | PASS
+graphite-ice | dark | allow/panel | 10.39:1 | 4.5:1 | PASS
+graphite-ice | dark | allow/panel+tint | 7.46:1 | 4.5:1 | PASS
+graphite-ice | dark | allow/raised | 9.57:1 | 4.5:1 | PASS
+graphite-ice | dark | allow/raised+tint | 6.74:1 | 4.5:1 | PASS
+graphite-ice | dark | warn/panel | 8.00:1 | 4.5:1 | PASS
+graphite-ice | dark | warn/panel+tint | 6.08:1 | 4.5:1 | PASS
+graphite-ice | dark | warn/raised | 7.37:1 | 4.5:1 | PASS
+graphite-ice | dark | warn/raised+tint | 5.51:1 | 4.5:1 | PASS
+graphite-ice | dark | reflect/panel | 9.54:1 | 4.5:1 | PASS
+graphite-ice | dark | reflect/panel+tint | 6.94:1 | 4.5:1 | PASS
+graphite-ice | dark | reflect/raised | 8.79:1 | 4.5:1 | PASS
+graphite-ice | dark | reflect/raised+tint | 6.28:1 | 4.5:1 | PASS
+clarity-classic | light | ink/canvas | 17.06:1 | 4.5:1 | PASS
+clarity-classic | light | ink2/panel | 9.47:1 | 4.5:1 | PASS
+clarity-classic | light | ink3/panel | 6.31:1 | 4.5:1 | PASS
+clarity-classic | light | ink3/raised | 6.31:1 | 4.5:1 | PASS
+clarity-classic | light | ink2/glass | 9.38:1 | 4.5:1 | PASS
+clarity-classic | light | brandtext/panel | 5.47:1 | 4.5:1 | PASS
+clarity-classic | light | brandtext/canvas | 5.23:1 | 4.5:1 | PASS
+clarity-classic | light | btntext/brandbtn | 5.47:1 | 4.5:1 | PASS
+clarity-classic | light | brandbtn vs panel (UI) | 5.47:1 | 3.0:1 | PASS
+clarity-classic | light | inputborder/panel | 3.61:1 | 3.0:1 | PASS
+clarity-classic | light | hero ink on worst-case glow | 14.46:1 | 4.5:1 | PASS
+clarity-classic | light | goldText on panel | 5.49:1 | 4.5:1 | PASS
+clarity-classic | light | allow/panel | 7.13:1 | 4.5:1 | PASS
+clarity-classic | light | allow/panel+tint | 6.14:1 | 4.5:1 | PASS
+clarity-classic | light | allow/raised | 7.13:1 | 4.5:1 | PASS
+clarity-classic | light | allow/raised+tint | 6.14:1 | 4.5:1 | PASS
+clarity-classic | light | warn/panel | 7.09:1 | 4.5:1 | PASS
+clarity-classic | light | warn/panel+tint | 6.08:1 | 4.5:1 | PASS
+clarity-classic | light | warn/raised | 7.09:1 | 4.5:1 | PASS
+clarity-classic | light | warn/raised+tint | 6.08:1 | 4.5:1 | PASS
+clarity-classic | light | reflect/panel | 6.47:1 | 4.5:1 | PASS
+clarity-classic | light | reflect/panel+tint | 5.45:1 | 4.5:1 | PASS
+clarity-classic | light | reflect/raised | 6.47:1 | 4.5:1 | PASS
+clarity-classic | light | reflect/raised+tint | 5.45:1 | 4.5:1 | PASS
+clarity-classic | dark | ink/canvas | 17.09:1 | 4.5:1 | PASS
+clarity-classic | dark | ink2/panel | 9.27:1 | 4.5:1 | PASS
+clarity-classic | dark | ink3/panel | 6.08:1 | 4.5:1 | PASS
+clarity-classic | dark | ink3/raised | 5.43:1 | 4.5:1 | PASS
+clarity-classic | dark | ink2/glass | 9.49:1 | 4.5:1 | PASS
+clarity-classic | dark | brandtext/panel | 11.50:1 | 4.5:1 | PASS
+clarity-classic | dark | brandtext/canvas | 12.66:1 | 4.5:1 | PASS
+clarity-classic | dark | btntext/brandbtn | 10.06:1 | 4.5:1 | PASS
+clarity-classic | dark | brandbtn vs panel (UI) | 9.14:1 | 3.0:1 | PASS
+clarity-classic | dark | inputborder/panel | 3.44:1 | 3.0:1 | PASS
+clarity-classic | dark | hero ink on worst-case glow | 12.83:1 | 4.5:1 | PASS
+clarity-classic | dark | goldText on panel | 10.14:1 | 4.5:1 | PASS
+clarity-classic | dark | allow/panel | 9.76:1 | 4.5:1 | PASS
+clarity-classic | dark | allow/panel+tint | 6.93:1 | 4.5:1 | PASS
+clarity-classic | dark | allow/raised | 8.72:1 | 4.5:1 | PASS
+clarity-classic | dark | allow/raised+tint | 6.12:1 | 4.5:1 | PASS
+clarity-classic | dark | warn/panel | 7.52:1 | 4.5:1 | PASS
+clarity-classic | dark | warn/panel+tint | 5.74:1 | 4.5:1 | PASS
+clarity-classic | dark | warn/raised | 6.71:1 | 4.5:1 | PASS
+clarity-classic | dark | warn/raised+tint | 5.14:1 | 4.5:1 | PASS
+clarity-classic | dark | reflect/panel | 8.96:1 | 4.5:1 | PASS
+clarity-classic | dark | reflect/panel+tint | 6.51:1 | 4.5:1 | PASS
+clarity-classic | dark | reflect/raised | 8.00:1 | 4.5:1 | PASS
+clarity-classic | dark | reflect/raised+tint | 5.81:1 | 4.5:1 | PASS

@@ -1,0 +1,153 @@
+{
+  "sharedBase": {
+    "rawBytes": 527303,
+    "gzipBytes": 162465,
+    "gzipKB": 158.66
+  },
+  "routes": {
+    "/": {
+      "chunkCount": 22,
+      "rawBytes": 1630153,
+      "gzipBytes": 496338,
+      "gzipKB": 484.71
+    },
+    "/login": {
+      "chunkCount": 19,
+      "rawBytes": 1147317,
+      "gzipBytes": 360829,
+      "gzipKB": 352.37
+    },
+    "/check": {
+      "chunkCount": 25,
+      "rawBytes": 1800248,
+      "gzipBytes": 546329,
+      "gzipKB": 533.52
+    },
+    "/overview": {
+      "chunkCount": 22,
+      "rawBytes": 1618736,
+      "gzipBytes": 491130,
+      "gzipKB": 479.62
+    },
+    "/goals": {
+      "chunkCount": 22,
+      "rawBytes": 1222869,
+      "gzipBytes": 384119,
+      "gzipKB": 375.12
+    },
+    "/history": {
+      "chunkCount": 23,
+      "rawBytes": 1242207,
+      "gzipBytes": 392490,
+      "gzipKB": 383.29
+    },
+    "/insights": {
+      "chunkCount": 23,
+      "rawBytes": 1664824,
+      "gzipBytes": 504991,
+      "gzipKB": 493.16
+    },
+    "/sandbox": {
+      "chunkCount": 25,
+      "rawBytes": 1822688,
+      "gzipBytes": 553242,
+      "gzipKB": 540.28
+    },
+    "/settings": {
+      "chunkCount": 20,
+      "rawBytes": 1151647,
+      "gzipBytes": 362244,
+      "gzipKB": 353.75
+    },
+    "/data-sources": {
+      "chunkCount": 20,
+      "rawBytes": 1147235,
+      "gzipBytes": 360832,
+      "gzipKB": 352.38
+    },
+    "/design-system": {
+      "chunkCount": 25,
+      "rawBytes": 1757279,
+      "gzipBytes": 533005,
+      "gzipKB": 520.51
+    }
+  },
+  "oglHeroChunk": {
+    "chunk": "static/chunks/2a2db9ed445b52bb.js",
+    "inInitialBundle": false,
+    "rawBytes": 71601,
+    "gzipBytes": 21477,
+    "gzipKB": 20.97
+  },
+  "comparisonVsBefore": {
+    "sharedBaseDeltaKB": 0,
+    "routes": {
+      "/": {
+        "beforeGzipKB": 307.85,
+        "afterGzipKB": 484.71,
+        "deltaKB": 176.86,
+        "deltaPct": 57.5
+      },
+      "/login": {
+        "beforeGzipKB": 305.53,
+        "afterGzipKB": 352.37,
+        "deltaKB": 46.84,
+        "deltaPct": 15.3
+      },
+      "/check": {
+        "beforeGzipKB": 393.99,
+        "afterGzipKB": 533.52,
+        "deltaKB": 139.53,
+        "deltaPct": 35.4
+      },
+      "/overview": {
+        "beforeGzipKB": 442.55,
+        "afterGzipKB": 479.62,
+        "deltaKB": 37.07,
+        "deltaPct": 8.4
+      },
+      "/goals": {
+        "beforeGzipKB": 366.63,
+        "afterGzipKB": 375.12,
+        "deltaKB": 8.49,
+        "deltaPct": 2.3
+      },
+      "/history": {
+        "beforeGzipKB": 375.86,
+        "afterGzipKB": 383.29,
+        "deltaKB": 7.43,
+        "deltaPct": 2
+      },
+      "/insights": {
+        "beforeGzipKB": 447.73,
+        "afterGzipKB": 493.16,
+        "deltaKB": 45.43,
+        "deltaPct": 10.1
+      },
+      "/sandbox": {
+        "beforeGzipKB": 420.38,
+        "afterGzipKB": 540.28,
+        "deltaKB": 119.9,
+        "deltaPct": 28.5
+      },
+      "/settings": {
+        "beforeGzipKB": 319,
+        "afterGzipKB": 353.75,
+        "deltaKB": 34.75,
+        "deltaPct": 10.9
+      },
+      "/data-sources": {
+        "beforeGzipKB": 327.39,
+        "afterGzipKB": 352.38,
+        "deltaKB": 24.99,
+        "deltaPct": 7.6
+      },
+      "/design-system": {
+        "beforeGzipKB": 344.71,
+        "afterGzipKB": 520.51,
+        "deltaKB": 175.8,
+        "deltaPct": 51
+      }
+    }
+  }
+}

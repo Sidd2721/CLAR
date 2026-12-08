@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Lock, LogIn } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { LiquidButton } from '@/components/clar/liquid-button';
 
 interface SamplePreviewShellProps {
   nextPath: string;
@@ -22,13 +23,14 @@ export function SamplePreviewShell({
 }: SamplePreviewShellProps) {
   return (
     <div className="space-y-5">
-      <div
+      <Card
+        tier="raised"
         role="region"
         aria-label="Sample preview notice — sign in to save and see your own data"
-        className="raised gborder rounded-[20px] p-4 sm:p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+        className="rounded-[20px] p-4 sm:p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex items-start gap-3 min-w-0">
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-50)] text-[var(--brand-text)]">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-[var(--brand-50)] text-[var(--brand-text)]">
             <Lock className="h-4 w-4" aria-hidden="true" />
           </span>
           <div className="space-y-0.5 min-w-0">
@@ -42,26 +44,26 @@ export function SamplePreviewShell({
         </div>
 
         <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <Button asChild className="btn-primary min-h-[42px] rounded-xl px-4">
+          <LiquidButton asChild size="sm" className="min-h-[42px] px-4">
             <Link href={`/login?next=${encodeURIComponent(nextPath)}`}>
-              <LogIn className="mr-2 h-4 w-4" aria-hidden="true" />
+              <LogIn className="h-4 w-4" aria-hidden="true" />
               {ctaLabel}
             </Link>
-          </Button>
+          </LiquidButton>
           <Link
             href={secondaryHref}
-            className="inline-flex items-center min-h-[36px] px-1 text-sm font-medium text-brand-text hover:underline underline-offset-4"
+            className="inline-flex items-center min-h-[36px] px-1 text-sm font-medium text-[var(--brand-text)] hover:underline underline-offset-4 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
             {secondaryLabel}
           </Link>
         </div>
-      </div>
+      </Card>
 
       <div
         aria-label="Sample preview content"
         className="relative opacity-90 select-none"
       >
-        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--control-border)] bg-surface px-3 py-1 text-xs font-medium text-ink-2">
+        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-[var(--hairline)] bg-[var(--panel)] px-3 py-1 text-xs font-medium text-ink-2">
           Sample data preview (illustrative only)
         </div>
         <div className="pointer-events-none">{children}</div>

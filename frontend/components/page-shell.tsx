@@ -7,6 +7,8 @@ import { motion } from 'motion/react';
 import { ChevronRight } from 'lucide-react';
 import { TopBar } from '@/components/clar/top-bar';
 import { BottomBar } from '@/components/clar/bottom-bar';
+import { useClarTheme } from '@/components/providers';
+import { EASE_STANDARD, spring, useFxConfig } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 
 export function Reveal({
@@ -16,11 +18,21 @@ export function Reveal({
   children: React.ReactNode;
   className?: string;
 }) {
+  const { fx } = useFxConfig();
+
+  if (fx === 'off') {
+    return <div className={className}>{children}</div>;
+  }
+
   return (
     <motion.div
-      initial={{ opacity: 1, y: 6 }}
+      initial={{ opacity: 1, y: fx === 'lite' ? 4 : 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.2 }}
+      transition={
+        fx === 'lite'
+          ? { duration: 0.15, ease: EASE_STANDARD }
+          : spring.snappy
+      }
       className={className}
     >
       {children}
@@ -47,12 +59,20 @@ export function PageHeader({
     <header className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
       <div className="space-y-2 min-w-0">
         {breadcrumb && breadcrumb.length > 0 && (
-          <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-ink-3">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex flex-wrap items-center gap-1.5 text-xs text-ink-3"
+          >
             {breadcrumb.map((item, idx) => (
               <React.Fragment key={item.label}>
-                {idx > 0 && <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />}
+                {idx > 0 && (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                )}
                 {item.href ? (
-                  <Link href={item.href} className="hover:text-ink transition-colors">
+                  <Link
+                    href={item.href}
+                    className="hover:text-ink transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                  >
                     {item.label}
                   </Link>
                 ) : (
@@ -65,12 +85,12 @@ export function PageHeader({
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="font-display text-[32px] md:text-[44px] font-bold leading-[1.08] text-ink outline-none"
+          className="font-display text-[32px] md:text-[40px] font-bold leading-[1.1] tracking-[-0.03em] text-ink outline-none"
         >
           {title}
         </h1>
         {subtitle && (
-          <p className="max-w-[60ch] text-base text-ink-2 leading-relaxed">
+          <p className="max-w-[64ch] text-base text-ink-2 leading-relaxed">
             {subtitle}
           </p>
         )}
@@ -80,6 +100,8 @@ export function PageHeader({
   );
 }
 
+export type SectionSurface = 'none' | 'panel' | 'raised' | 'glass';
+
 export interface SectionProps {
   title?: string;
   description?: string;
@@ -87,7 +109,16 @@ export interface SectionProps {
   children: React.ReactNode;
   className?: string;
   id?: string;
+  surface?: SectionSurface;
 }
+
+const SURFACE_CLASSES: Record<SectionSurface, string> = {
+  none: '',
+  panel:
+    'rounded-[20px] border border-line bg-panel p-5 sm:p-6 shadow-[var(--shadow-sm)]',
+  raised: 'raised rounded-[20px] p-5 sm:p-6',
+  glass: 'glass-tier-a rounded-[20px] p-5 sm:p-6',
+};
 
 export function Section({
   title,
@@ -96,9 +127,14 @@ export function Section({
   children,
   className,
   id,
+  surface = 'none',
 }: SectionProps) {
   return (
-    <section id={id} aria-label={title} className={cn('space-y-4', className)}>
+    <section
+      id={id}
+      aria-label={title}
+      className={cn('space-y-4', SURFACE_CLASSES[surface], className)}
+    >
       {(title || description || action) && (
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div className="space-y-1 min-w-0">
@@ -108,7 +144,7 @@ export function Section({
               </h2>
             )}
             {description && (
-              <p className="text-sm text-ink-2 max-w-[60ch]">{description}</p>
+              <p className="text-sm text-ink-2 max-w-[64ch]">{description}</p>
             )}
           </div>
           {action && <div className="shrink-0">{action}</div>}
@@ -116,6 +152,20 @@ export function Section({
       )}
       {children}
     </section>
+  );
+}
+
+export function ShellGrid({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cn('grid grid-cols-1 md:grid-cols-12 gap-6', className)}>
+      {children}
+    </div>
   );
 }
 
@@ -128,6 +178,7 @@ export interface PageShellProps {
   width?: string;
   className?: string;
   withChrome?: boolean;
+  columns?: 1 | 12;
 }
 
 export function PageShell({
@@ -136,39 +187,109 @@ export function PageShell({
   action,
   breadcrumb,
   children,
-  width = 'max-w-[1120px]',
+  width = 'max-w-[1200px]',
   className,
   withChrome = true,
+  columns = 1,
 }: PageShellProps) {
   const pathname = usePathname();
+  const { announce } = useClarTheme();
   const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const lastAnnouncedPath = useRef<string | null>(null);
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
-  }, [pathname]);
+    if (
+      lastAnnouncedPath.current !== null &&
+      lastAnnouncedPath.current !== pathname
+    ) {
+      announce(`${title} page`);
+    }
+    lastAnnouncedPath.current = pathname;
+  }, [pathname, title, announce]);
 
   return (
     <div className={withChrome ? 'min-h-screen flex flex-col' : undefined}>
-      {withChrome && <TopBar />}
+      {withChrome && <TopBar pageTitle={title} />}
 
-      <main
-        id="main"
+      <div
         className={cn(
-          'relative z-10 flex-1 mx-auto w-full px-5 md:px-8 pt-10 pb-28 md:pb-16',
-          width,
-          className
+          'flex-1 flex flex-col',
+          withChrome && 'lg:pl-[68px]'
         )}
       >
-        <PageHeader
-          title={title}
-          subtitle={subtitle}
-          action={action}
-          breadcrumb={breadcrumb}
-          headingRef={headingRef}
-        />
+        <main
+          id="main"
+          className={cn(
+            'relative z-10 flex-1 mx-auto w-full px-4 sm:px-6 lg:px-8 pt-8 md:pt-10 pb-24 md:pb-12',
+            width,
+            className
+          )}
+        >
+          <PageHeader
+            title={title}
+            subtitle={subtitle}
+            action={action}
+            breadcrumb={breadcrumb}
+            headingRef={headingRef}
+          />
 
-        <div className="space-y-8">{children}</div>
-      </main>
+          <div
+            className={
+              columns === 12
+                ? 'grid grid-cols-1 md:grid-cols-12 gap-6'
+                : 'space-y-8'
+            }
+          >
+            {children}
+          </div>
+        </main>
+
+        {withChrome && (
+          <footer className="relative z-10 border-t border-line bg-panel/60 pb-24 md:pb-6">
+            <div
+              className={cn(
+                'mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-ink-3',
+                width
+              )}
+            >
+              <div className="flex items-center gap-3">
+                <span className="font-display font-bold text-ink">CLAR</span>
+                <span>Think before you spend</span>
+              </div>
+              <nav
+                aria-label="Footer navigation"
+                className="flex flex-wrap items-center justify-center gap-4"
+              >
+                <Link
+                  href="/settings"
+                  className="min-h-[32px] inline-flex items-center hover:text-ink transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                >
+                  Settings and privacy
+                </Link>
+                <Link
+                  href="/data-sources"
+                  className="min-h-[32px] inline-flex items-center hover:text-ink transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                >
+                  Data sources
+                </Link>
+                <Link
+                  href="/sandbox"
+                  className="min-h-[32px] inline-flex items-center hover:text-ink transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                >
+                  Practice mode
+                </Link>
+                <Link
+                  href="/onboarding"
+                  className="min-h-[32px] inline-flex items-center hover:text-ink transition-colors rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                >
+                  Setup guide
+                </Link>
+              </nav>
+            </div>
+          </footer>
+        )}
+      </div>
 
       {withChrome && <BottomBar />}
     </div>

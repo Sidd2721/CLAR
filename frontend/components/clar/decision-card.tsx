@@ -13,6 +13,8 @@ import { VerdictBadge } from './verdict-badge';
 import { VerdictOrb, IsometricSlabs } from './verdict-orb';
 import { Vessel } from './vessel';
 import { TimeRibbon } from './time-ribbon';
+import { GoldCoin, useLiquidTilt } from './gold-coin';
+import { FdCurve } from './fd-curve';
 import { ProgressBar } from './progress-bar';
 import { SourceNote } from './source-note';
 import { ReasonList } from './reason-list';
@@ -20,8 +22,7 @@ import { OutcomePicker } from './outcome-picker';
 import { Banner } from './banner';
 import { Ticker } from './ticker';
 import { LiquidButton } from './liquid-button';
-import { useTilt } from '@/hooks/use-tilt';
-import { rise, stagger } from '@/lib/motion';
+import { rise, stagger, useFxConfig } from '@/lib/motion';
 import { COPY, VERDICT_EXPLAINERS } from '@/lib/copy';
 import { formatDateShortIN, isValidISODate, todayIST } from '@/lib/dates';
 import {
@@ -86,7 +87,11 @@ export function pickStrongestReason(
   }
   const lowerAll = substantive.map((s) => s.toLowerCase());
   const delayMonths = result.alignment?.goal_delay_months;
-  if (lowerAll.some((s) => s.includes('delays ')) && typeof delayMonths === 'number' && delayMonths > 0) {
+  if (
+    lowerAll.some((s) => s.includes('delays ')) &&
+    typeof delayMonths === 'number' &&
+    delayMonths > 0
+  ) {
     return `Main factor: delays ${goalName} by ${delayMonths} ${delayMonths === 1 ? 'month' : 'months'}.`;
   }
   if (lowerAll.some((s) => s.includes('discretionary budget')) && budgetSharePct !== null) {
@@ -105,7 +110,7 @@ export function pickStrongestReason(
   return VERDICT_META[result.verdict].shortSummary;
 }
 
-interface DecisionCardProps {
+export interface DecisionCardProps {
   result: SimulateResponse;
   category: Category;
   hourlyIncome?: number;
@@ -153,8 +158,11 @@ export function DecisionCard({
 }: DecisionCardProps) {
   const queryClient = useQueryClient();
   const prefersReducedMotion = useReducedMotion();
-  const headerTiltRef = useTilt<HTMLDivElement>(5);
-  const goalTiltRef = useTilt<HTMLDivElement>(5);
+  const { isOff } = useFxConfig();
+  const disableEntrance = Boolean(prefersReducedMotion || isOff);
+
+  // Tilt (<= 6deg + gloss follow) ONLY on the verdict card and GoldCoin (Spec 7.3)
+  const headerTiltRef = useLiquidTilt<HTMLDivElement>(interactiveTilt, 5);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const outcomeSectionRef = useRef<HTMLElement | null>(null);
   const amount = Number(result.awareness?.amount ?? 0);
@@ -165,7 +173,6 @@ export function DecisionCard({
   const [showFormula, setShowFormula] = useState(false);
   const [showHowDecides, setShowHowDecides] = useState(false);
 
-  // Inline goal creation state (P2-8)
   const [inlineGoalOpen, setInlineGoalOpen] = useState(false);
   const [goalTitle, setGoalTitle] = useState('Emergency fund');
   const [goalTarget, setGoalTarget] = useState('100000');
@@ -201,18 +208,24 @@ export function DecisionCard({
     };
   }, [verdict, syncAtmosphere]);
 
-  const hours = Number(result.awareness?.hours ?? 0);
-  const rawIncomeShare = result.awareness?.income_share;
+  // Handle null awareness fields safely per API_CONTRACTS.md
+  const rawHours = result.awareness?.hours as number | null | undefined;
+  const hours: number | null =
+    typeof rawHours === 'number' && Number.isFinite(rawHours) ? rawHours : null;
+  const numericHours = hours ?? 0;
+
+  const rawIncomeShare = result.awareness?.income_share as number | null | undefined;
   const incomeSharePct =
-    typeof rawIncomeShare === 'number'
+    typeof rawIncomeShare === 'number' && Number.isFinite(rawIncomeShare)
       ? rawIncomeShare === 0 && amount > 0 && monthlyIncome > 0
         ? (amount / monthlyIncome) * 100
         : rawIncomeShare * 100
       : monthlyIncome > 0 && amount > 0
         ? (amount / monthlyIncome) * 100
         : null;
+
   const effectiveHourlyRate =
-    hourlyIncome > 0 ? hourlyIncome : hours > 0 ? Math.round(amount / hours) : 0;
+    hourlyIncome > 0 ? hourlyIncome : numericHours > 0 ? Math.round(amount / numericHours) : 0;
 
   const activeGoal = localGoal ?? goal;
   const delayMonths = result.alignment?.goal_delay_months ?? null;
@@ -225,24 +238,29 @@ export function DecisionCard({
   const budgetSharePct =
     discretionaryBudget > 0 && amount > 0
       ? (amount / discretionaryBudget) * 100
-      : typeof rawBudgetShare === 'number'
+      : typeof rawBudgetShare === 'number' && Number.isFinite(rawBudgetShare)
         ? rawBudgetShare * 100
         : null;
 
   const categoryLabel = CATEGORY_META[category]?.label ?? category;
   const strongestReason = pickStrongestReason(result, goalName, budgetSharePct);
 
-  const goalTargetVal = activeGoal?.target_amount ?? guestGoalDraft?.target_amount ?? Math.max(amount * 4, 60000);
+  const goalTargetVal =
+    activeGoal?.target_amount ?? guestGoalDraft?.target_amount ?? Math.max(amount * 4, 60000);
   const goalSavedVal = activeGoal?.saved_amount ?? guestGoalDraft?.saved_amount ?? 0;
-  const goalMonthlyVal = activeGoal?.monthly_contribution ?? guestGoalDraft?.monthly_contribution ?? 0;
-  const goalProgressPct = Math.min(100, Math.max(8, Math.round((goalSavedVal / Math.max(goalTargetVal, 1)) * 100)));
+  const goalMonthlyVal =
+    activeGoal?.monthly_contribution ?? guestGoalDraft?.monthly_contribution ?? 0;
+  const goalProgressPct = Math.min(
+    100,
+    Math.max(0, Math.round((goalSavedVal / Math.max(goalTargetVal, 1)) * 100))
+  );
   const goalAfterSpendPct = Math.max(
     0,
-    Math.min(100, Math.round(((Math.max(0, goalSavedVal - amount)) / Math.max(goalTargetVal, 1)) * 100))
+    Math.min(
+      100,
+      Math.round((Math.max(0, goalSavedVal - amount) / Math.max(goalTargetVal, 1)) * 100)
+    )
   );
-
-  const verdictVesselLevel = verdict === 'ALLOW' ? 82 : verdict === 'WARN' ? 52 : 24;
-  const verdictHue = verdict === 'ALLOW' ? 'allow' : verdict === 'WARN' ? 'warn' : 'reflect';
 
   const handleChooseOutcome = async (next: SpendOutcome) => {
     const previous = outcome;
@@ -347,21 +365,21 @@ export function DecisionCard({
 
   const verdictColorVar =
     verdict === 'ALLOW'
-      ? 'var(--allow)'
+      ? 'var(--verdict-allow)'
       : verdict === 'WARN'
-        ? 'var(--warn)'
-        : 'var(--reflect)';
+        ? 'var(--verdict-warn)'
+        : 'var(--verdict-reflect)';
 
   return (
     <motion.article
       aria-label="Spending check result"
-      variants={stagger(0.05)}
-      initial={prefersReducedMotion ? false : 'hidden'}
+      variants={stagger(0.04)}
+      initial={disableEntrance ? false : 'hidden'}
       animate="show"
       className="space-y-5"
       data-pause-zone
     >
-      {/* Dedicated polite aria-live summary (P2-10) */}
+      {/* Dedicated polite aria-live summary */}
       <div role="status" aria-live="polite" className="sr-only">
         {`Result ready: ${VERDICT_META[verdict].label} for ${formatINR(amount)}. ${strongestReason}`}
       </div>
@@ -379,7 +397,7 @@ export function DecisionCard({
         <div className="result-head relative p-6 sm:p-7">
           <div className="relative z-10 flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
             <div className="flex items-center shrink-0">
-              <VerdictOrb verdict={verdict} />
+              <VerdictOrb verdict={verdict} showLabel={false} />
             </div>
 
             <div className="flex-1 min-w-0 space-y-2">
@@ -387,11 +405,11 @@ export function DecisionCard({
                 <VerdictBadge verdict={verdict} size="md" />
                 <div className="flex flex-wrap items-center gap-2">
                   {plannedDate && isValidISODate(plannedDate) && plannedDate !== todayIST() && (
-                    <span className="rounded-full border border-line bg-surface/85 px-2.5 py-0.5 text-xs font-medium text-ink-2">
+                    <span className="rounded-full border border-[var(--hairline)] bg-[var(--panel)]/85 px-2.5 py-0.5 text-xs font-medium text-ink-2">
                       Planned for {formatDateShortIN(plannedDate)}
                     </span>
                   )}
-                  <span className="rounded-full border border-line bg-surface/85 px-2.5 py-0.5 text-xs font-medium text-ink-2">
+                  <span className="rounded-full border border-[var(--hairline)] bg-[var(--panel)]/85 px-2.5 py-0.5 text-xs font-medium text-ink-2">
                     {categoryLabel}
                   </span>
                 </div>
@@ -400,7 +418,7 @@ export function DecisionCard({
               <h2
                 ref={headingRef}
                 tabIndex={-1}
-                className="font-display text-[36px] sm:text-[40px] font-bold leading-none text-ink tabular-nums pt-0.5 focus:outline-none"
+                className="font-display text-[36px] sm:text-[40px] font-bold leading-none text-ink clar-num tabular-nums pt-0.5 focus:outline-none"
               >
                 <Ticker value={amount} format={formatINR} />
               </h2>
@@ -428,7 +446,10 @@ export function DecisionCard({
                       type="button"
                       size="sm"
                       onClick={() =>
-                        outcomeSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                        outcomeSectionRef.current?.scrollIntoView({
+                          behavior: isOff ? 'auto' : 'smooth',
+                          block: 'center',
+                        })
                       }
                       className="min-h-[38px] rounded-[12px] px-4 text-xs"
                     >
@@ -450,12 +471,12 @@ export function DecisionCard({
               )}
             </div>
 
-            {hours > 0 && <IsometricSlabs hours={hours} />}
+            {numericHours > 0 && <IsometricSlabs hours={numericHours} />}
           </div>
         </div>
       </motion.div>
 
-      {/* 1. Time cost */}
+      {/* 1. Awareness: Time cost */}
       <motion.section
         aria-label="What it costs in your time"
         variants={rise}
@@ -467,7 +488,7 @@ export function DecisionCard({
           </h3>
           <div className="flex items-center gap-3">
             {incomeSharePct !== null && (
-              <span className="text-sm font-medium text-ink-2 tabular-nums">
+              <span className="text-sm font-medium text-ink-2 clar-num tabular-nums">
                 {formatPct(incomeSharePct)} of monthly income
               </span>
             )}
@@ -484,18 +505,18 @@ export function DecisionCard({
         </div>
 
         {showFormula && (
-          <p className="rounded-xl bg-canvas-2 px-3 py-2 text-xs text-ink-2 leading-relaxed">
+          <p className="rounded-xl bg-[var(--sunken)] px-3 py-2 text-xs text-ink-2 leading-relaxed">
             Work hours = purchase amount divided by your hourly earnings (1 workday = 8 hours).
             Income share = purchase amount divided by monthly take-home income.
           </p>
         )}
 
-        {hours > 0 && effectiveHourlyRate > 0 ? (
+        {numericHours > 0 && effectiveHourlyRate > 0 ? (
           <TimeRibbon
             hours={hours}
             hourlyRate={effectiveHourlyRate}
             amount={amount}
-            animate={!prefersReducedMotion}
+            animate={!disableEntrance}
             interactive={syncAtmosphere}
           />
         ) : (
@@ -505,7 +526,7 @@ export function DecisionCard({
         )}
       </motion.section>
 
-      {/* 2. Goal effect ghost vessel + inline goal creation (P2-8) */}
+      {/* 2. Alignment: Goal effect vessel (brand gradient ONLY, never verdict hues) */}
       <motion.section
         aria-label="What it does to your goal"
         variants={rise}
@@ -516,7 +537,7 @@ export function DecisionCard({
             What it does to your goal
           </h3>
           {budgetSharePct !== null && (
-            <span className="text-sm font-medium text-ink-2 tabular-nums">
+            <span className="text-sm font-medium text-ink-2 clar-num tabular-nums">
               {formatPct(budgetSharePct)} of flexible budget
             </span>
           )}
@@ -524,16 +545,16 @@ export function DecisionCard({
 
         {(delayMonths !== null && delayMonths > 0) || activeGoal || guestGoalDraft ? (
           <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-            <div ref={interactiveTilt ? goalTiltRef : undefined} className={cn('rounded-2xl p-1', interactiveTilt && 'tilt')}>
-              <Vessel
-                level={goalProgressPct}
-                ghostLevel={goalAfterSpendPct}
-                hue={verdictHue === 'allow' ? 'teal' : verdictHue}
-                label="Goal vessel"
-                valueText={`${goalProgressPct}%`}
-                size="sm"
-              />
-            </div>
+            <Vessel
+              level={goalProgressPct}
+              ghostLevel={goalAfterSpendPct}
+              hue="brand"
+              label={goalName}
+              savedAmount={goalSavedVal}
+              targetAmount={goalTargetVal}
+              valueText={`${goalProgressPct}%`}
+              size="sm"
+            />
             <div className="flex-1 min-w-0 space-y-2">
               <ProgressBar
                 label={goalName}
@@ -557,13 +578,7 @@ export function DecisionCard({
                         ? `Adds about ${delayMonths} months to ${goalName}.`
                         : undefined
                 }
-                tone={
-                  verdict === 'REFLECT'
-                    ? 'reflect'
-                    : verdict === 'WARN'
-                      ? 'warn'
-                      : 'clarity'
-                }
+                tone="clarity"
               />
               {guestGoalDraft && !activeGoal && (
                 <p className="text-xs text-ink-2">
@@ -598,7 +613,7 @@ export function DecisionCard({
             {inlineGoalOpen && (
               <form
                 onSubmit={handleInlineGoalSubmit}
-                className="rounded-2xl border border-line bg-sunken/60 p-4 space-y-3"
+                className="rounded-2xl border border-[var(--hairline)] bg-[var(--sunken)]/60 p-4 space-y-3"
               >
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
@@ -611,7 +626,7 @@ export function DecisionCard({
                       value={goalTitle}
                       onChange={(e) => setGoalTitle(e.target.value)}
                       placeholder="Emergency fund"
-                      className="h-10 rounded-xl bg-card"
+                      className="h-10 rounded-xl bg-[var(--panel)]"
                     />
                   </div>
                   <div className="space-y-1">
@@ -625,7 +640,7 @@ export function DecisionCard({
                       required
                       value={goalTarget}
                       onChange={(e) => setGoalTarget(e.target.value)}
-                      className="h-10 rounded-xl bg-card tabular-nums"
+                      className="h-10 rounded-xl bg-[var(--panel)] clar-num tabular-nums"
                     />
                   </div>
                   <div className="space-y-1">
@@ -638,7 +653,7 @@ export function DecisionCard({
                       min={0}
                       value={goalMonthly}
                       onChange={(e) => setGoalMonthly(e.target.value)}
-                      className="h-10 rounded-xl bg-card tabular-nums"
+                      className="h-10 rounded-xl bg-[var(--panel)] clar-num tabular-nums"
                     />
                   </div>
                 </div>
@@ -659,7 +674,7 @@ export function DecisionCard({
         )}
       </motion.section>
 
-      {/* 3. What else this money could be (Personal alternatives first, then illustrative gold/FD - P2-7) */}
+      {/* 3. Alternatives: Personal first, then GoldCoin & FdCurve illustration */}
       <motion.section
         aria-label="What else this money could be"
         variants={rise}
@@ -676,30 +691,28 @@ export function DecisionCard({
 
         {hasPersonalInputs && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">
-              In your own numbers
-            </p>
+            <p className="text-xs font-semibold text-ink-2">In your own numbers</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {hours > 0 && (
-                <div className="rounded-2xl border border-line bg-brand/5 p-3.5 space-y-1">
+              {numericHours > 0 && (
+                <div className="clar-hover rounded-2xl border border-[var(--hairline)] bg-[var(--brand-50)]/45 p-3.5 space-y-1">
                   <p className="text-xs font-medium text-ink-2">Your work time</p>
-                  <p className="text-base font-semibold font-display text-ink tabular-nums">
-                    {formatHours(hours)}
+                  <p className="text-base font-semibold font-display text-ink clar-num tabular-nums">
+                    {formatHours(numericHours)}
                   </p>
                 </div>
               )}
               {budgetSharePct !== null && (
-                <div className="rounded-2xl border border-line bg-brand/5 p-3.5 space-y-1">
+                <div className="clar-hover rounded-2xl border border-[var(--hairline)] bg-[var(--brand-50)]/45 p-3.5 space-y-1">
                   <p className="text-xs font-medium text-ink-2">Flexible budget share</p>
-                  <p className="text-base font-semibold font-display text-ink tabular-nums">
+                  <p className="text-base font-semibold font-display text-ink clar-num tabular-nums">
                     {formatPct(budgetSharePct)}
                   </p>
                 </div>
               )}
               {goalEquivalentMonths !== null && (
-                <div className="rounded-2xl border border-line bg-brand/5 p-3.5 space-y-1">
+                <div className="clar-hover rounded-2xl border border-[var(--hairline)] bg-[var(--brand-50)]/45 p-3.5 space-y-1">
                   <p className="text-xs font-medium text-ink-2">Toward {goalName}</p>
-                  <p className="text-base font-semibold font-display text-ink tabular-nums">
+                  <p className="text-base font-semibold font-display text-ink clar-num tabular-nums">
                     {goalEquivalentMonths} months of saving
                   </p>
                 </div>
@@ -708,57 +721,72 @@ export function DecisionCard({
           </div>
         )}
 
-        <div className="space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-ink-3">
+        <div className="space-y-3">
+          <p className="text-xs font-semibold text-ink-2">
             Illustrative reference benchmarks (zero verdict weight)
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-line bg-canvas-2/60 p-4 space-y-2">
-              <p className="text-sm font-medium text-ink">24K gold equivalent</p>
-              <p className="text-xl font-semibold font-display text-ink tabular-nums">
-                {gold ? `${Number(gold.grams).toFixed(3)} g` : COPY.errors.benchmarkUnavailable}
-                {gold?.inr_per_gram ? (
-                  <span className="text-xs font-sans font-normal text-ink-2 ml-1.5">
-                    (at {formatINR(Number(gold.inr_per_gram))}/g)
-                  </span>
-                ) : null}
-              </p>
+            <div
+              data-spot=""
+              className="clar-hover rounded-2xl border border-[var(--hairline)] bg-[var(--sunken)]/60 p-4 space-y-3 flex flex-col justify-between"
+            >
+              {gold ? (
+                <GoldCoin
+                  grams={Number(gold.grams)}
+                  inrPerGram={gold.inr_per_gram ? Number(gold.inr_per_gram) : null}
+                  tilt={interactiveTilt}
+                  size="md"
+                />
+              ) : (
+                <p className="text-sm text-ink-2">{COPY.errors.benchmarkUnavailable}</p>
+              )}
               <SourceNote
                 source={gold?.source || 'Illustrative benchmark'}
                 freshness={gold?.freshness || 'illustrative'}
               />
             </div>
 
-            <div className="rounded-2xl border border-line bg-canvas-2/60 p-4 space-y-2">
-              <p className="text-sm font-medium text-ink">Fixed deposit growth</p>
-              <p className="text-xl font-semibold font-display text-ink tabular-nums">
-                {fdOneYear ? formatINR(Number(fdOneYear.maturity)) : COPY.errors.benchmarkUnavailable}
-                {fdOneYear ? (
-                  <span className="text-xs font-sans font-normal text-ink-2 ml-1.5">
-                    in 1y ({formatNumberIN(fdOneYear.rate * 100, { maximumFractionDigits: 2 })}%)
-                  </span>
-                ) : null}
-              </p>
-              {(fdThreeYear || fdFiveYear) && (
-                <p className="text-xs text-ink-2 tabular-nums">
-                  {fdThreeYear ? `3y: ${formatINR(Number(fdThreeYear.maturity))}` : ''}
-                  {fdThreeYear && fdFiveYear ? ' | ' : ''}
-                  {fdFiveYear ? `5y: ${formatINR(Number(fdFiveYear.maturity))}` : ''}
+            <div
+              data-spot=""
+              className="clar-hover rounded-2xl border border-[var(--hairline)] bg-[var(--sunken)]/60 p-4 space-y-2 flex flex-col justify-between"
+            >
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-ink">Fixed deposit growth</p>
+                <p className="text-xl font-semibold font-display text-ink clar-num tabular-nums">
+                  {fdOneYear
+                    ? formatINR(Number(fdOneYear.maturity))
+                    : COPY.errors.benchmarkUnavailable}
+                  {fdOneYear ? (
+                    <span className="text-xs font-sans font-normal text-ink-2 ml-1.5">
+                      in 1y ({formatNumberIN(fdOneYear.rate * 100, { maximumFractionDigits: 2 })}%)
+                    </span>
+                  ) : null}
                 </p>
-              )}
-              <p className="text-[11px] text-ink-3">
-                Quarterly compounding illustration; no tax or charges deducted.
-              </p>
+                {(fdThreeYear || fdFiveYear) && (
+                  <p className="text-xs text-ink-2 clar-num tabular-nums">
+                    {fdThreeYear ? `3y: ${formatINR(Number(fdThreeYear.maturity))}` : ''}
+                    {fdThreeYear && fdFiveYear ? ' | ' : ''}
+                    {fdFiveYear ? `5y: ${formatINR(Number(fdFiveYear.maturity))}` : ''}
+                  </p>
+                )}
+                <p className="text-[11px] text-ink-3">
+                  Quarterly compounding illustration; no tax or charges deducted.
+                </p>
+              </div>
               <SourceNote
                 source={fd?.source || 'Illustrative benchmark'}
                 freshness={fd?.freshness || 'illustrative'}
               />
             </div>
           </div>
+
+          {amount > 0 && (
+            <FdCurve amount={amount} fd={fd} compact className="mt-1" />
+          )}
         </div>
       </motion.section>
 
-      {/* 4. Why we said this (collapsed by default - P2-1) */}
+      {/* 4. Why we said this (collapsed by default) */}
       <motion.div variants={rise}>
         <ReasonList reasons={result.reasons} defaultOpen={false} />
       </motion.div>
@@ -782,7 +810,7 @@ export function DecisionCard({
               variant="info"
               title="Guest check — not saved to history"
               action={
-                <Button asChild size="sm" variant="outline" className="min-h-[36px] rounded-xl bg-surface">
+                <Button asChild size="sm" variant="outline" className="min-h-[36px] rounded-xl bg-[var(--panel)]">
                   <Link href="/login?next=/check">
                     <LogIn className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
                     Sign in
@@ -797,7 +825,7 @@ export function DecisionCard({
       )}
 
       {/* Footer reset, How CLAR decides, & quiet disclaimer */}
-      <div className="space-y-3 pt-2 border-t border-line/60">
+      <div className="space-y-3 pt-2 border-t border-[var(--hairline)]">
         <div className="flex flex-col sm:flex-row gap-2.5">
           <Button
             type="button"
@@ -821,7 +849,7 @@ export function DecisionCard({
         </div>
 
         {showHowDecides && (
-          <div className="rounded-2xl border border-line bg-surface p-4 space-y-2 text-xs text-ink-2">
+          <div className="rounded-2xl border border-[var(--hairline)] bg-[var(--panel)] p-4 space-y-2 text-xs text-ink-2">
             <p className="font-semibold text-ink">{COPY.howClarDecides.title}</p>
             <ul className="list-disc pl-4 space-y-1">
               {COPY.howClarDecides.points.map((pt) => (
@@ -831,9 +859,7 @@ export function DecisionCard({
           </div>
         )}
 
-        <p className="text-center text-xs text-ink-3">
-          {COPY.suggestionReminder}
-        </p>
+        <p className="text-center text-xs text-ink-3">{COPY.suggestionReminder}</p>
       </div>
     </motion.article>
   );
